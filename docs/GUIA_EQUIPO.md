@@ -33,6 +33,8 @@ El ZIP y la carpeta descargada contienen los mismos cuatro archivos. En GFS la f
 
 ## Entrenamiento y evaluación
 
+La [copia del starter de Kaggle](../train/starter-notebook.ipynb) conserva las 16 celdas de la descarga con las salidas limpiadas. La sesión descargada llegó a un *skill score* de validación local de **0,3377** tras 25 épocas y se detuvo al buscar `sample_submission.csv`. Antes de correrla, verifica que Kaggle haya montado los cuatro archivos. El notebook de la plantilla añade búsqueda en `data/` y exportación de pesos, así que es el punto de partida para trabajar localmente. [Notebook en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook) · [Vista incrustada de la sesión](https://www.kaggle.com/embed/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
+
 1. Corre el [starter oficial](../train/starter_notebook.ipynb) con los archivos de `data/`. Para comprobar el flujo con dos épocas, inicia Jupyter con `QUICK=1 jupyter notebook train/starter_notebook.ipynb` desde un entorno activado. El entrenamiento normal usa 25 épocas. El starter de la organización reporta una referencia aproximada de 0,40 en Kaggle.
 2. Mantén un corte temporal. El starter entrena con las horas anteriores al **16 de junio de 2024 a las 00:00 UTC** y valida desde ese corte. Ajusta las estadísticas y la climatología únicamente con el tramo de entrenamiento. Compara cada variante con el mismo corte.
 3. El *skill score* del starter es `1 − promedio(RMSE del modelo / RMSE de la climatología)` sobre las cuatro variables. Más alto es mejor. Registra también el error por variable para identificar qué cambios ayudan.
@@ -40,6 +42,8 @@ El ZIP y la carpeta descargada contienen los mismos cuatro archivos. En GFS la f
 5. Antes de la entrega, guarda el pipeline definitivo en `train/submission_notebook.ipynb`. Incluye semillas, dependencias con versión y salidas de ejecución. Debe reproducir `submission.csv` con los datos oficiales. Registra qué versión del código y qué pesos generaron cada envío que consideres final.
 
 **Datos permitidos.** Las bases permiten herramientas de IA y prohíben compartir código o predicciones entre equipos. Para entrenar y generar envíos a Kaggle usa exclusivamente los datos oficiales. El GFS de Open-Meteo entra en la inferencia del producto. Las fuentes adicionales que la organización permite alrededor del producto quedan fuera del entrenamiento y de la generación del CSV para Kaggle.
+
+**Prueba local del 29 de noviembre.** El starter de la plantilla completó dos épocas en CPU con Python 3.13. Obtuvo **0,2256** en validación local y generó pesos y un CSV con las 646 800 filas en el orden exacto del ejemplo. El ejemplo oficial también descargó el GFS actual y generó el mapa de demostración. La entrega aún requiere evaluar el modelo elegido en Kaggle y conectarlo con el producto.
 
 ## Del notebook al producto
 
