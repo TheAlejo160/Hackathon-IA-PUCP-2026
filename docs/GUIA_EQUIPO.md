@@ -1,0 +1,79 @@
+# Guía del equipo para la Hackathon IA PUCP 2026
+
+## Acceso y propiedad en GitHub
+
+El repositorio [TheAlejo160/Hackathon-IA-PUCP-2026](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026) se creó desde la plantilla oficial en la cuenta personal de `TheAlejo160`. Empieza con un historial propio. Se mantiene privado durante el desarrollo y el dueño decide a quién invitar.
+
+- Para dar acceso a un integrante, abre **Settings → Collaborators → Add people**, busca su usuario exacto e invítalo. Revisa la lista de accesos y las invitaciones pendientes en esa misma pantalla.
+- **Collaborators** controla el acceso al repositorio. La lista **Contributors** se construye a partir de los commits integrados en la rama predeterminada. Antes de fusionar cambios, revisa su autor y los créditos de coautoría. Usa tu propia identidad de Git al guardar tus cambios.
+- La entrega B exige un repositorio **público**. Cuando se cumpla la lista de entrega, el dueño puede cambiar la visibilidad desde **Settings → General → Danger Zone → Change repository visibility**. En público cualquiera podrá leer y bifurcar el código. La escritura directa en el original queda bajo los accesos que conceda el dueño. [Permisos de un repositorio personal en GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
+
+## Inscripción y equipo en Kaggle
+
+1. Reúne **2 a 4 integrantes**. Pueden ser estudiantes de pregrado o posgrado de cualquier universidad, o egresados del ciclo 2026-1. Cada uno necesita cuentas en GitHub y Kaggle y se inscribe individualmente en [Luma](https://luma.com/rdg0awcq).
+2. El líder registra al equipo en el formulario oficial. Guarda el nombre exacto del equipo. Las bases indican que los equipos son fijos desde la inscripción.
+3. Tras el correo de confirmación, cada integrante entra a la competencia con su propia cuenta y acepta sus reglas. La invitación oficial se recibe por el canal de participantes.
+4. El líder abre **Team** en Kaggle. Escribe en **Team Name** exactamente el nombre del formulario y pulsa **Save Changes**. En **Team Members → Send Invitation** invita a los integrantes ya inscritos en la competencia. Comprueba que todos aceptaron.
+5. Genera un envío inicial y comprueba que Kaggle lo asocia al equipo registrado. Guarda un registro del puntaje local y de cada envío. La guía indica que se eligen **dos envíos finales** y que el ranking válido se conoce en el leaderboard privado.
+
+**Discrepancias de los materiales.** La Guía del participante (pág. 5) indica **5 envíos al día**. La presentación del reto (lámina 6) indica **10**. Planifica con 5 hasta confirmar el límite en la competencia o con la organización. El DOCX y las diapositivas hablan del nombre usado en Luma. La regla 7g de las bases y la Guía del participante indican usar el nombre del **formulario de registro del equipo**.
+
+## Qué predice el modelo
+
+Para una hora objetivo `t`, el modelo recibe tres horas de GFS (`t-2`, `t-1`, `t`) y el relieve. Devuelve cuatro mapas de 70 × 35 celdas, a 3 km, para la Cordillera Blanca. El orden de los canales es **RH** (humedad relativa a 2 m, %), **T** (temperatura a 2 m, K), **U** (viento hacia el este a 10 m, m/s) y **V** (viento hacia el norte a 10 m, m/s).
+
+| Archivo | Contenido |
+| --- | --- |
+| `train.npz` | `X` GFS `(2935, 17, 13, 4)`, `Y` WRF `(2935, 70, 35, 4)` y tiempos, de febrero a junio de 2024. |
+| `test.npz` | `X` GFS `(792, 17, 13, 4)` y tiempos, de julio a agosto de 2024. |
+| `static.npz` | Relieve `(70, 35)` en metros, coordenadas de ambas grillas y nombres de canales. |
+| `sample_submission.csv` | Climatología oficial y formato de envío. Contiene 646 800 filas de datos, con 2 450 celdas para cada una de 264 horas evaluadas. |
+
+El ZIP y la carpeta descargada contienen los mismos cuatro archivos. En GFS la fila 0 apunta al **norte**. En WRF y el relieve apunta al **sur**. Las columnas empiezan al oeste en ambas grillas. Los tiempos usan `YYYYMMDDHH` en UTC. Para mostrar la hora de Lima, resta cinco horas.
+
+## Entrenamiento y evaluación
+
+1. Corre el [starter oficial](../train/starter_notebook.ipynb) con los archivos de `data/`. Para comprobar el flujo con dos épocas, inicia Jupyter con `QUICK=1 jupyter notebook train/starter_notebook.ipynb` desde un entorno activado. El entrenamiento normal usa 25 épocas. El starter de la organización reporta una referencia aproximada de 0,40 en Kaggle.
+2. Mantén un corte temporal. El starter entrena con las horas anteriores al **16 de junio de 2024 a las 00:00 UTC** y valida desde ese corte. Ajusta las estadísticas y la climatología únicamente con el tramo de entrenamiento. Compara cada variante con el mismo corte.
+3. El *skill score* del starter es `1 − promedio(RMSE del modelo / RMSE de la climatología)` sobre las cuatro variables. Más alto es mejor. Registra también el error por variable para identificar qué cambios ayudan.
+4. Conserva las columnas `id,RH,T,U,V` y el orden de IDs de `sample_submission.csv`. Cada ID sigue `YYYYMMDDHH_fila_columna`. El test trae pronósticos horarios para construir las ventanas y el envío contiene únicamente las horas del ejemplo, cada tres horas.
+5. Antes de la entrega, guarda el pipeline definitivo en `train/submission_notebook.ipynb`. Incluye semillas, dependencias con versión y salidas de ejecución. Debe reproducir `submission.csv` con los datos oficiales. Registra qué versión del código y qué pesos generaron cada envío que consideres final.
+
+**Datos permitidos.** Las bases permiten herramientas de IA y prohíben compartir código o predicciones entre equipos. Para entrenar y generar envíos a Kaggle usa exclusivamente los datos oficiales. El GFS de Open-Meteo entra en la inferencia del producto. Las fuentes adicionales que la organización permite alrededor del producto quedan fuera del entrenamiento y de la generación del CSV para Kaggle.
+
+## Del notebook al producto
+
+Flujo esperado: **GFS actual de Open-Meteo → ventanas y normalización de entrenamiento → mismos pesos del modelo de Kaggle → mapas de 3 km → decisión del usuario**.
+
+1. Define primero a quién va dirigido y qué decisión puede tomar con la predicción. Considera, por ejemplo, revisar qué parcelas requieren atención ante una mínima pronosticada o comparar ventanas de viento para planificar una ruta.
+2. Reutiliza [`app/gfs_forecast.py`](../app/gfs_forecast.py) para obtener el GFS. Prueba que sus ventanas y tratamiento de huecos coincidan con los del entrenamiento. El starter interpreta las horas por su sello UTC. El ejemplo del producto construye ventanas por posición.
+3. Guarda con la entrega la configuración que hace reproducible la inferencia. El `state_dict` del starter contiene los pesos de la red. La normalización GFS, la climatología por hora y la escala de anomalías se calculan fuera de la red y el producto necesita recuperarlas también. Usa `static.npz` para la geometría y el relieve siguiendo la estrategia de distribución que permita la organización.
+4. Carga los pesos seleccionados en `app/` y reemplaza la interpolación demostrativa del ejemplo. Prueba con GFS actual, guarda temporalmente la última respuesta satisfactoria e identifica su hora si debes usarla durante una interrupción de la API. [Documentación de GFS en Open-Meteo](https://open-meteo.com/en/docs/gfs-api)
+5. Completa el [reporte del producto](../REPORTE_PRODUCTO.md). Incluye arquitectura, público, propuesta de valor, diferencia con una app usual, uso de las predicciones y limitaciones. Distingue resultados de validación con WRF de cualquier medición de campo.
+
+## Entrega y fechas en hora de Lima
+
+| Hito | Fecha |
+| --- | --- |
+| Kickoff virtual | Lunes 23 de noviembre, 19:00. La organización comparte la grabación con los equipos confirmados después del kickoff. |
+| Mentorías opcionales | 24 de noviembre al 8 de diciembre. Reserva con 6 h de anticipación según la guía. |
+| Inscripción individual y registro del equipo | Lunes 7 de diciembre, 23:59. |
+| Kaggle y formulario de entregables | **Martes 8 de diciembre, 23:59.** |
+| Anuncio de finalistas | Jueves 10 de diciembre, por correo. |
+| Final presencial en el auditorio de FACI, PUCP | Sábado 12 de diciembre, 14:00 a 17:00. Al menos un integrante debe asistir. |
+
+- [ ] **A. Kaggle.** Dejar elegidos los dos envíos finales a nombre del equipo antes del cierre.
+- [ ] **B. GitHub.** Entregar una URL pública con README del producto, instrucciones, integrantes, video, notebook reproducible, pesos o enlace accesible, dependencias y reporte. Verificar que el historial esté libre de datos de Kaggle y credenciales antes de abrirlo.
+- [ ] **C. Producto.** Registrar el enlace al aplicativo o las instrucciones de ejecución local en el README. Una persona ajena al equipo debe poder instalarlo y probarlo siguiendo esas instrucciones. Si los pesos superan 100 MB, la guía indica alojarlos en Drive y enlazarlos con acceso para el jurado.
+- [ ] **D. Video pitch.** Compartir una URL pública de un video de hasta 5 minutos con una demo del producto.
+- [ ] Abrir los enlaces sin sesión y registrar los cuatro entregables en el formulario oficial que comparte la organización.
+
+La preselección exige los cuatro entregables a tiempo, un *skill score* privado mayor que cero, un producto que use el modelo de Kaggle y acceso al repo y al video. La rúbrica asigna **35** puntos al modelo, **20** al valor para el usuario, **15** al uso del modelo y funcionamiento, **10** a originalidad, **10** a reproducibilidad y **10** al video. Se eligen entre seis y ocho finalistas. En caso de empate, decide el puntaje privado de Kaggle.
+
+## Materiales revisados
+
+- *Bases Hackathon IA PUCP 2026*, v1.3, secciones 2 a 8. Las bases prevalecen ante una contradicción.
+- *Guía del participante*, v1.0, secciones 1 a 8. Detalla el reto, la rúbrica y la entrega.
+- *Hackathon IA PUCP — El reto*, diapositivas del kickoff. Resume el problema, los entregables y las mentorías.
+- *Guía Crear Team Kaggle*, capturas de **Team Name** y **Send Invitation**.
+- Paquete de Kaggle `hackathon-ia-pucp-2026.zip` y su carpeta extraída, verificados localmente. [Plantilla oficial](https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026)
