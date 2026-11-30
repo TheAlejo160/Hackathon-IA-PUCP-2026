@@ -15,6 +15,17 @@ let seguir = true;
 let temporizador;
 let claveMapa;
 let claveResultado;
+let datosMapa;
+let puntero;
+let filaMapa;
+let columnaMapa;
+let moverFrame;
+let teclado;
+
+const operacionesMapa = { min: "mínimo", max: "máximo", media: "promedio" };
+const formatoHora = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima", hour: "2-digit", hourCycle: "h23",
+});
 
 function dibujar(datos) {
   const plano = datos.mapa.flat();
@@ -33,16 +44,6 @@ function dibujar(datos) {
     ctx.fillStyle = `rgb(${rgb.join(",")})`;
     ctx.fillRect(c * ancho, canvas.height - (r + 1) * alto, ancho, alto);
   }));
-  const x = (datos.columna + .5) * ancho;
-  const y = canvas.height - (datos.fila + .5) * alto;
-  ctx.beginPath();
-  ctx.arc(x, y, 8, 0, 2 * Math.PI);
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = "#fff";
-  ctx.stroke();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "#12382d";
-  ctx.stroke();
   id("variable").textContent = datos.titulo;
   id("leyenda").hidden = false;
   id("leyenda").style.setProperty("--medio", `${max > min ? (medio - min) / (max - min) * 100 : 50}%`);
@@ -52,7 +53,7 @@ function dibujar(datos) {
 
 function mostrar(datos) {
   id("resultado").hidden = false;
-  id("resultado-titulo").textContent = datos.titulo;
+  id("resultado-titulo").textContent = datos.regional ? datos.titulo + " de toda la grilla" : datos.titulo;
   id("valor").textContent = `${numero.format(datos.extremo)} ${datos.unidad}`;
   const inicio = formato.format(fecha(datos.tiempos[0]));
   const fin = formato.format(fecha(datos.tiempos.at(-1)));
@@ -70,9 +71,15 @@ function mostrar(datos) {
   id("diagnostico").textContent = diagnostico;
   id("detalle").textContent = [datos.hora && formato.format(fecha(datos.hora)), `Celda ${datos.celda.join(", ")}`].filter(Boolean).join(" · ");
   id("periodo").textContent = cantidad === 1 ? "1 hora disponible · Lima" : `${cantidad} horas disponibles · ${inicio} – ${fin} (Lima)`;
-  const otros = datos.resultados.slice(1).map(r => {
+  const otros = [
+    ...datos.resultados.slice(1).map(r => ({ ...r, unidad: datos.unidad })),
+    ...datos.otros_campos.flatMap(campo => campo.resultados.map(r => ({
+      ...r, unidad: campo.unidad, horas: campo.tiempos.length,
+    }))),
+  ].map(r => {
     const li = document.createElement("li");
-    li.textContent = `${r.titulo}: ${numero.format(r.extremo)} ${datos.unidad}${r.hora ? " · " + formato.format(fecha(r.hora)) : ""}`;
+    const cuando = r.hora ? formato.format(fecha(r.hora)) : r.horas ? `${r.horas} horas` : "";
+    li.textContent = `${r.titulo}: ${numero.format(r.extremo)} ${r.unidad}${cuando ? " · " + cuando : ""}`;
     return li;
   });
   id("adicionales").replaceChildren(...otros);
@@ -84,9 +91,25 @@ function mostrar(datos) {
     fila.insertCell().textContent = numero.format(datos.serie[i]);
     return fila;
   }));
-  const mapa = [datos.actualizado, datos.titulo, ...datos.celda, datos.tiempos[0], datos.tiempos.at(-1)].join("|");
+  const mapa = [datos.actualizado, datos.titulo, datos.tiempos[0], datos.tiempos.at(-1)].join("|");
   if (mapa !== claveMapa) dibujar(datos);
   claveMapa = mapa;
+  datosMapa = datos;
+  id("capa").value = datos.variable;
+  id("medida").value = datos.operacion;
+  id("selector-hora").hidden = datos.operacion !== "hora";
+  id("hora-mapa").replaceChildren(...datos.horas_disponibles.map(hora => {
+    const opcion = document.createElement("option");
+    opcion.value = hora;
+    opcion.textContent = formato.format(fecha(hora));
+    return opcion;
+  }));
+  if (datos.hora) id("hora-mapa").value = datos.hora;
+  if (puntero === undefined && !teclado) moverMarcador(datos.fila, datos.columna);
+  if (datos.regional) {
+    id("latitud").value = datos.celda[0].toFixed(4);
+    id("longitud").value = datos.celda[1].toFixed(4);
+  }
 }
 
 async function escuchar(version) {
@@ -117,19 +140,27 @@ function programar(ms) {
   if (!document.hidden) temporizador = setTimeout(() => consultar(true), ms);
 }
 
-async function consultar(automatica = false) {
+async function consultar(automatica = false, seleccion = null) {
   clearTimeout(temporizador);
   if (automatica && (!ultima || controlador || document.hidden)) return;
+  if (automatica && (puntero !== undefined || teclado)) {
+    programar(1000);
+    return;
+  }
+  if (!automatica) {
+    clearTimeout(teclado);
+    teclado = null;
+  }
   espera?.abort();
   espera = null;
   seguir = true;
   controlador?.abort();
   const actual = new AbortController();
   controlador = actual;
-  const q = automatica ? ultima : new URLSearchParams({
+  const q = seleccion ?? (automatica ? ultima : new URLSearchParams({
     lat: id("latitud").value, lon: id("longitud").value, q: id("pregunta").value,
-  });
-  if (!automatica && contextoActivo) q.set("contexto", contextoActivo);
+  }));
+  if (!seleccion && !automatica && contextoActivo) q.set("contexto", contextoActivo);
   if (!automatica) {
     id("estado").removeAttribute("data-aviso");
     id("estado").textContent = "Consultando el pronóstico…";
@@ -189,15 +220,97 @@ document.querySelectorAll("[data-pregunta]").forEach(boton => {
     id("formulario").requestSubmit();
   });
 });
-canvas.addEventListener("click", e => {
-  if (!grilla) return;
+function moverMarcador(fila, columna) {
+  filaMapa = fila;
+  columnaMapa = columna;
+  const marcador = id("marcador");
+  marcador.style.left = `${100 * (columna + .5) / grilla.lons.length}%`;
+  marcador.style.top = `${100 * (1 - (fila + .5) / grilla.lats.length)}%`;
+  marcador.hidden = false;
+  const lat = grilla.lats[fila].toFixed(4);
+  const lon = grilla.lons[columna].toFixed(4);
+  id("valor-mapa").textContent = `${numero.format(datosMapa.mapa[fila][columna])} ${datosMapa.unidad}`;
+  id("coordenadas-mapa").textContent = `${lat}, ${lon}`;
+  id("lectura-mapa").hidden = false;
+}
+
+function celdaDelPuntero({ clientX, clientY }) {
   const rect = canvas.getBoundingClientRect();
-  const col = Math.min(grilla.lons.length - 1, Math.floor((e.clientX - rect.left) / rect.width * grilla.lons.length));
-  const fila = Math.max(0, grilla.lats.length - 1 - Math.floor((e.clientY - rect.top) / rect.height * grilla.lats.length));
-  id("latitud").value = grilla.lats[fila].toFixed(4);
-  id("longitud").value = grilla.lons[col].toFixed(4);
-  id("formulario").requestSubmit();
+  const limitar = (n, total) => Math.max(0, Math.min(total - 1, n));
+  const columna = limitar(Math.floor((clientX - rect.left) / rect.width * grilla.lons.length), grilla.lons.length);
+  const desdeNorte = limitar(Math.floor((clientY - rect.top) / rect.height * grilla.lats.length), grilla.lats.length);
+  return [grilla.lats.length - 1 - desdeNorte, columna];
+}
+
+function confirmarCelda() {
+  if (!datosMapa || !ultima) return;
+  const lat = grilla.lats[filaMapa].toFixed(4);
+  const lon = grilla.lons[columnaMapa].toFixed(4);
+  id("latitud").value = lat;
+  id("longitud").value = lon;
+  const q = new URLSearchParams(ultima);
+  if (datosMapa.regional) {
+    const pregunta = datosMapa.contexto;
+    q.set("q", pregunta);
+    q.delete("contexto");
+  }
+  q.set("lat", lat);
+  q.set("lon", lon);
+  consultar(false, q);
+}
+
+canvas.addEventListener("pointerdown", e => {
+  if (!datosMapa || puntero !== undefined || e.button !== 0) return;
+  clearTimeout(teclado);
+  teclado = null;
+  puntero = e.pointerId;
+  canvas.setPointerCapture(puntero);
+  moverMarcador(...celdaDelPuntero(e));
 });
+canvas.addEventListener("pointermove", e => {
+  if (e.pointerId !== puntero) return;
+  cancelAnimationFrame(moverFrame);
+  moverFrame = requestAnimationFrame(() => moverMarcador(...celdaDelPuntero(e)));
+});
+canvas.addEventListener("pointerup", e => {
+  if (e.pointerId !== puntero) return;
+  cancelAnimationFrame(moverFrame);
+  moverMarcador(...celdaDelPuntero(e));
+  puntero = undefined;
+  confirmarCelda();
+});
+canvas.addEventListener("lostpointercapture", e => {
+  if (e.pointerId !== puntero) return;
+  cancelAnimationFrame(moverFrame);
+  puntero = undefined;
+  moverMarcador(datosMapa.fila, datosMapa.columna);
+});
+canvas.addEventListener("keydown", e => {
+  const delta = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  if (!datosMapa || !delta) return;
+  e.preventDefault();
+  moverMarcador(Math.max(0, Math.min(grilla.lats.length - 1, filaMapa + delta[0])),
+                 Math.max(0, Math.min(grilla.lons.length - 1, columnaMapa + delta[1])));
+  clearTimeout(teclado);
+  teclado = setTimeout(() => {
+    teclado = null;
+    confirmarCelda();
+  }, 220);
+});
+
+function cambiarCapa() {
+  if (!datosMapa) return;
+  const variable = id("capa").value;
+  const medida = id("medida").value;
+  const porHora = medida === "hora";
+  id("selector-hora").hidden = !porHora;
+  const tiempo = id("hora-mapa").value || datosMapa.horas_disponibles[0];
+  const pregunta = porHora ? `${variable} a las ${formatoHora.format(fecha(tiempo))}:00`
+    : `${variable} ${operacionesMapa[medida]}`;
+  const q = new URLSearchParams({ lat: id("latitud").value, lon: id("longitud").value, q: pregunta });
+  consultar(false, q);
+}
+for (const campo of ["capa", "medida", "hora-mapa"]) id(campo).addEventListener("change", cambiarCapa);
 
 fetch("/api/grilla").then(r => r.json()).then(datos => {
   grilla = datos;

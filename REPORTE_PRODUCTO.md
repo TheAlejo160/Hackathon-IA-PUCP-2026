@@ -40,7 +40,7 @@ La consulta trabaja sobre la grilla de 3 km y mantiene visible la celda elegida.
 
 Open-Meteo entrega el GFS actual. El servidor construye las mismas ventanas que el notebook y carga `models/cordillera.npz`. La salida horaria contiene los cuatro campos en la grilla fina. La velocidad a 10 m se obtiene de la magnitud de U y V. El mapa y la tabla usan las mismas horas que la respuesta.
 
-El visor interpreta términos en español con un clasificador lineal entrenado sobre secuencias de 2 a 4 caracteres. Sus pesos ocupan 43 606 bytes y se ajustan con `python -m train.entrenar_consultas`. Usa ejemplos escritos para el producto, según la regla 7d. El modelo meteorológico se entrena con los datos oficiales y genera el envío y el pronóstico del visor.
+El visor interpreta términos en español con un clasificador lineal entrenado sobre secuencias de 2 a 4 caracteres. Sus pesos ocupan 84 725 bytes y se ajustan con `python -m train.entrenar_consultas`. Usa ejemplos escritos para el producto, según la regla 7d. El modelo meteorológico se entrena con los datos oficiales y genera el envío y el pronóstico del visor.
 
 El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo, una descarga en segundo plano calcula y publica el pronóstico completo. El navegador visible consulta los cambios y actualiza el resultado conservando la celda, la consulta y cualquier borrador.
 
@@ -55,6 +55,34 @@ El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo,
 
 El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El leaderboard público de este candidato es 0,37420; el privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
 
-Se consulta una variable por solicitud. El visor puede devolver varias operaciones para esa variable. El horizonte llega hasta 24 horas y las respuestas indican el intervalo realmente disponible. Las consultas combinadas entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
+El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. El horizonte llega hasta 24 horas y las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
 
 El iPad se conecta al servidor por navegador. Para inferencia en un iPad compatible con Apple Silicon como aplicación nativa, habría que portar el preprocesamiento y probar una versión Swift con los mismos pesos. Windows usa el motor NumPy del servidor. [MLX Swift](https://github.com/ml-explore/mlx-swift) · [Plataformas de MLX Python](https://ml-explore.github.io/mlx/build/html/install.html)
+
+## Exploración del mapa
+
+En el visor actualizado se puede mover el marcador con el dedo, el mouse o las flechas. Mientras se mueve, el mapa muestra el valor de la celda sin enviar consultas. Al confirmar la posición se actualizan la respuesta y la serie horaria. Los controles de variable y vista permiten consultar otra capa, incluido el mapa de una hora concreta. «¿En qué zona habrá menos viento?» selecciona el mínimo en la grilla completa.
+
+Las pruebas en Chrome cubrieron escritorio, iPad emulado y móvil. Se verificó que el movimiento no genera solicitudes por cada celda, que el mapa horario coincide con una sola hora y que el mínimo regional y el marcador señalan la misma celda.
+
+
+## Candidato v2
+
+Cordillera v2 aprende anomalías WRF a partir de tres horas de GFS. Proyecta el estado meteorológico en 256 componentes principales y aplica 1 536 pares de senos y cosenos con frecuencias aleatorias fijas. Una regresión regularizada estima las amplitudes de 128 modos espaciales WRF. Se ponderan más las horas del entrenamiento desde el 16 de abril y la zona central de GFS. Los pesos y las estadísticas se ajustaron con horas anteriores al 16 de junio. El archivo de pesos contiene parámetros y estadísticas agregadas.
+
+| Ventana de junio de 2024 | MLP enviado | Cordillera v2 |
+| --- | ---: | ---: |
+| Ajuste, 16–22 | 0,25265 | 0,32862 |
+| Control, 23–30 | 0,30560 | 0,37076 |
+| Total, 336 horas disponibles | 0,28897 | **0,35719** |
+
+| Variable | RMSE MLP | RMSE v2 |
+| --- | ---: | ---: |
+| RH (%) | 10,28961 | 8,78762 |
+| T (K) | 1,07587 | 0,96963 |
+| U (m/s) | 1,85466 | 1,67364 |
+| V (m/s) | 1,73170 | 1,62945 |
+
+Se ensayaron una CNN sobre la grilla gruesa con un decodificador por celda (0,3180), una regresión con núcleo gaussiano (0,3626) y la aproximación de Fourier empaquetada (0,3572). La aproximación elegida permite inferencia con NumPy y MLX usando solo parámetros y estadísticas agregadas. Su archivo ocupa 11 085 479 bytes. En el Mac, la mediana para 24 mapas fue **0,78 ms con NumPy** y **1,34 ms con MLX**, con diferencia absoluta máxima de **0,0000801**.
+
+El [notebook de v2](train/candidato_v2.ipynb) reproduce el CSV y sus pesos. El MLP de la rama principal conserva el resultado público **0,37420**. V2 queda pendiente de evaluación en Kaggle. El ranking público se calcula con aproximadamente el 30 % de la prueba y el resultado final con el 70 % restante.

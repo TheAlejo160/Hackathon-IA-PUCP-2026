@@ -2,7 +2,7 @@
 import json
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from math import sqrt
@@ -17,11 +17,17 @@ OPERACIONES = {
     "max": r"max|maxim\w*|subira mas|mayor\w*|alt[oa]s?|picos?|fuert\w*|intens\w*|caluros\w*|mas (?:viento|humedad|calor|humed[oa])",
     "media": r"promedi\w*|medi[oa]s?",
 }
-SIN_CAMPO = "Puedo consultar temperatura, viento a 10 m, humedad relativa y heladas. Indica una variable."
+SIN_CAMPO = "Indica temperatura, viento a 10 m, humedad relativa o heladas. Por ejemplo, «¿a qué hora soplará menos?»"
 SIN_PERIODO = "Indica hoy, mañana, una hora de Lima o las próximas N horas dentro del pronóstico."
 INCOMPATIBLES = r"lluv\w*|llov\w*|lluev\w*|precipit\w*|rafag\w*|rachas?|presion|nieve|nevar\w*|nevara|suelo|radiacion|nubes?|nubos\w*|sensacion|probabilidad|direccion|evapora\w*|rocio|torment\w*|graniz\w*|marea\w*|visibilidad"
 HORA = r"\ba\s+la[s]?\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b"
-SIGUIENTES = r"\b(?:proximas|siguientes|en las siguientes)\s+(\d+)\s+horas?\b"
+SIGUIENTES = r"\b(?:proximas|siguientes)\s+(\d+)\s+horas?\b"
+HORAS_LETRAS = dict(zip("una dos tres cuatro cinco seis siete ocho nueve diez once doce".split(), range(1, 13)))
+OPERACION_EXPLICITA = {
+    "min": r"min|minim[oa]s?|menor(?:es)?|mas baj[oa]s?|punto mas frio|mas (?:debil|suave)|menos (?:viento|intens[oa]|humedad)",
+    "max": r"max|maxim[oa]s?|mayor(?:es)?|mas alt[oa]s?|pico(?:s)?|tope|punto mas caluroso|mas (?:fuerte|intens[oa]|calor)",
+    "media": r"promedi\w*|medi[oa]s?|media aritmetica|valor tipico|en un dia tipico|en promedio",
+}
 
 
 def normalizar(texto):
@@ -63,6 +69,8 @@ class Periodo:
     franja: tuple | None = None
 
     def describir(self):
+        if self.dia == "dentro":
+            return f"dentro de {self.hora} horas"
         if self.horas:
             return f"próximas {self.horas} horas"
         partes = [self.dia]
@@ -80,6 +88,7 @@ class Consulta:
     helada: bool
     periodo: Periodo
     umbral: tuple | None
+    regional: bool = False
 
 
 FRANJAS = {"madrugada": (0, 5), "manana": (6, 11), "tarde": (12, 17), "noche": (18, 23)}
@@ -109,8 +118,10 @@ def leer_periodo(texto):
     texto = re.sub(r"\b(?:al |a la |a )?mediodia\b", "a las 12:00", texto)
     texto = re.sub(r"\b(?:a la |a )?medianoche\b", "a las 0:00", texto)
     momento = re.search(HORA, texto)
+    dentro = re.search(r"\bdentro de (\d+) horas?\b", texto)
     if (len(set(franjas)) > 1 or (hoy and manana) or (ahora and manana)
-        or (ahora and any((franjas, rango, tramo, momento)))
+        or (ahora and any((franjas, rango, tramo, momento, dentro)))
+        or (dentro and any((dia, franjas, tramo, rango, momento)))
         or (tramo and any((dia, franjas, rango, momento))) or (rango and (franjas or momento))):
         raise ValueError("Elige un solo periodo por consulta. " + SIN_PERIODO)
     franja = FRANJAS[franjas[0]] if franjas else None
@@ -133,7 +144,14 @@ def leer_periodo(texto):
     n = int(tramo[1]) if tramo else None
     if n is not None and not 1 <= n <= 24:
         raise ValueError("Elige un horizonte de 1 a 24 horas.")
-    resto = re.sub(RANGO, "", re.sub(SIGUIENTES, "", re.sub(HORA, "", texto)))
+    if dentro:
+        n = int(dentro[1])
+        if not 0 <= n < 24:
+            raise ValueError("Elige una hora dentro de las próximas 24 horas.")
+        hora = n
+        dia = "dentro"
+    resto = re.sub(r"\bdentro de \d+ horas?\b", "", texto)
+    resto = re.sub(RANGO, "", re.sub(SIGUIENTES, "", re.sub(HORA, "", resto)))
     return Periodo(dia, hora, n, franja), resto
 
 
@@ -166,6 +184,15 @@ def interpretar(pregunta, contexto=None):
     if len(pregunta) > 180:
         raise ValueError("Usa hasta 180 caracteres.")
     texto = normalizar(pregunta)
+    texto = re.sub(r"\b(?:me puedes decir|me podrias decir|quisiera saber|por favor|porfa|dime|muestrame|indicame)\b", "", texto)
+    numeros = "|".join(HORAS_LETRAS)
+    texto = re.sub(rf"(\b(?:a las? |proximas |siguientes |entre las |y las )|\bdentro de )({numeros})\b",
+                   lambda m: f"{m[1]}{HORAS_LETRAS[m[2]]}", texto)
+    texto = re.sub(r"\b(?:de aqui a|en las proximas) (\d+) horas?\b", r"proximas \1 horas", texto)
+    texto = re.sub(r"\b(?:promeido|proemdio|promdeio)\b", "promedio", texto)
+    texto = re.sub(r"\b(?:pega|sopla|soplara) menos(?: el viento)?\b", "viento minimo", texto)
+    texto = re.sub(r"\b(?:resto de (?:la jornada|el dia)|resto del dia)\b", "hoy", texto)
+
     texto = re.sub(r"\b([ap])\.?\s*m\b\.?", r"\1m", texto)
     if re.search(rf"\b(?:{INCOMPATIBLES})\b", texto):
         raise ValueError("Esa magnitud no está disponible. " + SIN_CAMPO)
@@ -182,19 +209,31 @@ def interpretar(pregunta, contexto=None):
         variables.add("temperatura")
     if len(variables) > 1:
         raise ValueError("Elige una variable por consulta para mostrar su mapa y su unidad.")
-    # Un adjetivo implícito («frío») cede ante una operación explícita («promedio»).
-    explicitas = {"min": r"min|minim[oa]s?", "max": r"max|maxim[oa]s?", "media": OPERACIONES["media"]}
+    # Una operación explícita («promedio») tiene prioridad sobre adjetivos implícitos.
     def detectar(patrones):
         return tuple(op for op, patron in patrones.items() if re.search(rf"\b(?:{patron})\b", limpio))
     if re.search(r"\bmenos (?:frio|humedo|seco|fuerte|debil|intens[oa])\b", limpio):
         limpio = re.sub(r"\bmenos (?:frio|seco|debil)\b", "maximo", limpio)
         limpio = re.sub(r"\bmenos (?:humedo|fuerte|intens[oa])\b", "minimo", limpio)
-    operaciones = detectar(explicitas) or detectar(OPERACIONES)
+    operaciones = detectar(OPERACION_EXPLICITA)
+    if not operaciones:
+        palabras_operacion = {clase(p) for p in re.findall(r"[a-z]+", resto) if len(p) >= 4}
+        operaciones = tuple(op for op in OPERACIONES if op in palabras_operacion)
+        if len(operaciones) > 1:
+            operaciones = ()
+    operaciones = operaciones or detectar(OPERACIONES)
+    if variables == {"viento"} and not operaciones and re.search(r"\b(?:se calme|afloj|amain|sopl\w* menos)", limpio):
+        operaciones = ("min",)
     if variables:
         variable = variables.pop()
     else:
         palabras = set(re.findall(r"[a-z]+", resto))
-        permitidas = set("y el la su los las cual sera es que de para hoy manana ahora por favor promedio media medio minimo minima maximo maxima menor mayor a en proximas tarde noche madrugada".split())
+        permitidas = set("y el la su los las cual sera es que de para hoy manana ahora mas a en proximas tarde noche madrugada punto valor".split())
+        for op in operaciones:
+            permitidas.update(re.findall(r"[a-z]+", " ".join(
+                m.group(0) for m in re.finditer(rf"\b(?:{OPERACION_EXPLICITA[op]})\b", resto)
+            )))
+        permitidas.update(p for p in palabras if clase(p) in operaciones)
         if not contexto or palabras - permitidas or not (operaciones or periodo != Periodo()):
             raise ValueError(SIN_CAMPO)
         anterior = interpretar(contexto)
@@ -223,7 +262,31 @@ def interpretar(pregunta, contexto=None):
             operaciones = ("min",)
         else:
             operaciones = ("max",)
-    return Consulta(variable, operaciones, helada, periodo, umbral)
+    regional = bool(re.search(r"\b(?:donde|en que (?:zona|celda|parte|lugar|sector))\b", re.sub(r"\bhasta donde\b", "", texto)))
+    if regional and (len(operaciones) != 1 or operaciones[0] not in ("min", "max")):
+        raise ValueError("Para localizar una celda en toda la grilla, indica si buscas el mínimo o el máximo.")
+    return Consulta(variable, operaciones, helada, periodo, umbral, regional)
+
+
+def planificar(pregunta, contexto=None):
+    # Cada parte compuesta debe nombrar su variable y lo que quiere calcular.
+    try:
+        return (interpretar(pregunta, contexto),)
+    except ValueError as error:
+        partes = re.split(r"[,;]|\s+y\s+", pregunta, flags=re.IGNORECASE)
+        if (not 2 <= len(partes) <= 3 or len(pregunta) > 180 or not all(
+            re.search(r"\b(?:minim\w*|maxim\w*|mas (?:alt[oa]|baj[oa])|medi[oa]s?|promedi\w*|a la[s]?|ahora)\b",
+                      normalizar(p)) for p in partes
+        )):
+            raise error
+        consultas = tuple(interpretar(p.strip()) for p in partes)
+        if len({c.variable for c in consultas}) != len(consultas) or any(c.regional for c in consultas):
+            raise error
+        periodos = {c.periodo for c in consultas if c.periodo != Periodo()}
+        if len(periodos) == 1:
+            periodo = periodos.pop()
+            consultas = tuple(replace(c, periodo=periodo) if c.periodo == Periodo() else c for c in consultas)
+        return consultas
 
 
 def intervalo(consulta, tiempos, ahora):
@@ -235,13 +298,18 @@ def intervalo(consulta, tiempos, ahora):
     if p.dia in ("hoy", "mañana"):
         inicio = actual.replace(hour=0) + timedelta(days=int(p.dia == "mañana"))
         fin = inicio + timedelta(days=1)
+    hora = p.hora
     if p.dia == "ahora":
         fin = actual + timedelta(hours=1)
+    elif p.dia == "dentro":
+        inicio = actual + timedelta(hours=p.hora)
+        fin = inicio + timedelta(hours=1)
+        hora = None
     def utc(fecha):
         return fecha.astimezone(timezone.utc).strftime("%Y%m%d%H")
     a, b = (int(tiempos.searchsorted(utc(t))) for t in (max(actual, inicio), fin))
-    if p.hora is not None or p.franja:
-        horas = (p.hora, p.hora) if p.hora is not None else p.franja
+    if hora is not None or p.franja:
+        horas = (hora, hora) if hora is not None else p.franja
         for i in range(a, b):
             h = (int(tiempos[i][-2:]) - 5) % 24
             if horas[0] <= h <= horas[1]:

@@ -72,6 +72,12 @@ La [copia del starter de Kaggle](../train/starter-notebook.ipynb) conserva las 1
 
 **Pruebas locales del 29 de noviembre.** El starter de la plantilla completó dos épocas en CPU con Python 3.13 y obtuvo **0,2256**. El candidato Cordillera obtuvo **0,2890**, produjo las 646 800 filas esperadas y reprodujo los mismos pesos y CSV en otra ejecución local. El visor usa ese checkpoint con GFS actual. El envío de `train/submission.csv` marcó **0,37420** en el leaderboard público. El puntaje privado se conoce al cierre.
 
+### Repunte medido con Cordillera v2
+
+[candidato_v2.ipynb](../train/candidato_v2.ipynb) reproduce los pesos y un CSV candidato con 646 800 filas, encabezado e IDs en el orden de `sample_submission.csv`. V2 usa una regresión regularizada de anomalías WRF con una base espacial aprendida y características de Fourier de GFS. Se ajusta con los datos oficiales anteriores al 16 de junio.
+
+El *skill score* local pasa de **0,28897** a **0,35719**. Para comparar ambas versiones con la misma referencia de climatología, consulta el [reporte del producto](../REPORTE_PRODUCTO.md#candidato-v2). El leaderboard público usa alrededor del 30 % de la prueba y el privado evalúa el 70 % restante. Registra por separado el resultado de cada versión que envíe el líder.
+
 ## Del notebook al producto
 
 El candidato actual ya enlaza ambas piezas. [`train/submission_notebook.ipynb`](../train/submission_notebook.ipynb) genera el CSV y los pesos de Cordillera. [El visor](../README.md#arranque-local) carga ese checkpoint, consulta GFS en vivo y permite explorar la predicción por celda desde un navegador.

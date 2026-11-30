@@ -90,10 +90,17 @@ def predecir_lote(grilla, estado, x, horas, pasar):
 
 class Modelo:
     def __init__(self, ruta=PESOS, motor="numpy"):
-        with np.load(ruta, allow_pickle=False) as archivo:
+        self.ruta = Path(ruta)
+        with np.load(self.ruta, allow_pickle=False) as archivo:
             self.estado = dict(archivo)
         with np.load(ROOT / "data" / "static.npz", allow_pickle=False) as archivo:
             self.grilla = Grilla(archivo)
+        self.fourier = None
+        if "frecuencia" in self.estado:
+            from app.modelo_fourier import ModeloFourier
+
+            self.fourier = ModeloFourier(self.estado, motor)
+            return
         self.pasar = lambda x: pasar_red(x, self.estado)
         if motor == "mlx":
             import mlx.core as mx
@@ -104,5 +111,8 @@ class Modelo:
             self.pasar = lambda x: np.array(compilado(mx.array(x)))
 
     def predecir(self, x, tiempos):
-        y = predecir_lote(self.grilla, self.estado, x, horas_utc(tiempos), self.pasar)
+        if self.fourier is not None:
+            y = self.fourier.predecir(x, tiempos)
+        else:
+            y = predecir_lote(self.grilla, self.estado, x, horas_utc(tiempos), self.pasar)
         return y.reshape(len(x), *self.grilla.forma, 4)

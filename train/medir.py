@@ -1,15 +1,17 @@
 import argparse
+from pathlib import Path
 from statistics import median
 from time import perf_counter
 
 import numpy as np
 
-from app.modelo import Modelo, ROOT, ventanas
+from app.modelo import Modelo, PESOS, ROOT, ventanas
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Mide un lote de 24 mapas completos")
     parser.add_argument("--mlx", action="store_true", help="compara también con MLX")
+    parser.add_argument("--pesos", type=Path, default=PESOS)
     args = parser.parse_args()
 
     with np.load(ROOT / "data" / "test.npz", allow_pickle=False) as f:
@@ -17,7 +19,7 @@ if __name__ == "__main__":
     x, tiempos = ventanas(x, tiempos)[2:], tiempos[2:]
     salidas = {}
     for motor in (("numpy", "mlx") if args.mlx else ("numpy",)):
-        modelo = Modelo(motor=motor)
+        modelo = Modelo(ruta=args.pesos, motor=motor)
         mediciones = []
         for i in range(13):
             inicio = perf_counter()

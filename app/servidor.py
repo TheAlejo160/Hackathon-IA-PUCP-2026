@@ -8,13 +8,14 @@ from datetime import datetime, timezone
 from dataclasses import dataclass
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Condition, Thread
 from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 import requests
 
-from app.consultas import UNIDADES, contexto_de, interpretar, intervalo
+from app.consultas import UNIDADES, contexto_de, interpretar, intervalo, planificar
 from app.gfs_forecast import get_gfs_forecast
 from app.modelo import Modelo, PESOS, ROOT, ventanas
 
@@ -70,8 +71,12 @@ class Ciclo:
 
 class Pronostico:
     def __init__(self, modelo, ruta=CACHE):
-        self.modelo, self.ruta = modelo, ruta
-        self.id_modelo = hashlib.sha256(PESOS.read_bytes()).hexdigest()
+        self.modelo = modelo
+        self.id_modelo = hashlib.sha256(getattr(modelo, "ruta", PESOS).read_bytes()).hexdigest()
+        self.ruta = ruta
+        if ruta == CACHE and getattr(modelo, "ruta", PESOS) != PESOS:
+            self.ruta = ruta.with_name(f"pronostico_{self.id_modelo[:12]}.npz")
+        ruta = self.ruta
         self.condicion = Condition()
         self.cargando = False
         self.proximo_intento = 0
@@ -162,11 +167,26 @@ class Pronostico:
             raise ValueError("Elige un punto dentro de la cobertura del mapa.")
         fila = int(np.argmin(np.abs(g.lats - lat)))
         columna = int(np.argmin(np.abs(g.lons - lon)))
-        consulta = interpretar(pregunta, contexto)
+        plan = planificar(pregunta, contexto)
         ciclo, origen = self.obtener()
-        a, b = intervalo(consulta, ciclo.tiempos, time.time())
+        ahora = time.time()
+        principal, *otros = (self.responder(ciclo, ahora, fila, columna, consulta) for consulta in plan)
+        campos = [{"unidad": d["unidad"], "tiempos": d["tiempos"], "resultados": d["resultados"]} for d in otros]
+        return {**principal, "otros_campos": campos,
+                "actualizado": ciclo.actualizado, "origen": origen, "version": self.version(ciclo, origen)}
+
+    def responder(self, ciclo, ahora, fila, columna, consulta):
+        g = self.modelo.grilla
+        a, b = intervalo(consulta, ciclo.tiempos, ahora)
+        hora_actual = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y%m%d%H")
+        disponibles = ciclo.tiempos[int(ciclo.tiempos.searchsorted(hora_actual)):].tolist()
         tiempos = ciclo.tiempos[a:b].tolist()
         variable = consulta.variable
+        if consulta.regional:
+            op = consulta.operaciones[0]
+            _, plano = ciclo.reducir(variable, op, a, b)
+            seleccionar = np.argmin if op == "min" else np.argmax
+            fila, columna = (int(i) for i in np.unravel_index(seleccionar(plano), g.forma))
         serie = ciclo.serie(variable)[a:b, fila, columna]
         resultados = []
         for op in consulta.operaciones:
@@ -185,18 +205,17 @@ class Pronostico:
             horas = [t for t, cumple in zip(tiempos, comparar(serie, limite)) if cumple]
             umbral = {"signo": signo, "valor": limite, "horas": horas}
         return {
-            "umbral": umbral, **resultados[0], "resultados": resultados, "variable": variable,
+            "regional": consulta.regional, "umbral": umbral, **resultados[0], "resultados": resultados, "variable": variable,
             "contexto": contexto_de(consulta), "tema": tema_compatible(consulta),
             "unidad": UNIDADES[variable], "fila": fila, "columna": columna, "mapa": mapa_principal,
             "helada": bool(serie.min() < 0) if consulta.helada else None,
-            "tiempos": tiempos, "serie": serie.astype(float).round(1).tolist(),
+            "horas_disponibles": disponibles, "tiempos": tiempos, "serie": serie.astype(float).round(1).tolist(),
             "celda": [round(float(g.lats[fila]), 4), round(float(g.lons[columna]), 4)],
-            "actualizado": ciclo.actualizado, "origen": origen, "version": self.version(ciclo, origen),
         }
 
 
-def servir(host, puerto, motor):
-    pronostico = Pronostico(Modelo(motor=motor))
+def servir(host, puerto, motor, pesos=PESOS):
+    pronostico = Pronostico(Modelo(ruta=pesos, motor=motor))
     g = pronostico.modelo.grilla
     archivos = {"/": ("index.html", "text/html"), "/estilo.css": ("estilo.css", "text/css"),
                 "/consulta.js": ("consulta.js", "text/javascript")}
@@ -261,8 +280,9 @@ if __name__ == "__main__":
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--puerto", type=int, default=8000)
     parser.add_argument("--motor", choices=("numpy", "mlx"), default="numpy")
+    parser.add_argument("--pesos", type=Path, default=PESOS)
     args = parser.parse_args()
     try:
-        servir(args.host, args.puerto, args.motor)
+        servir(args.host, args.puerto, args.motor, args.pesos.resolve())
     except KeyboardInterrupt:
         pass

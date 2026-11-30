@@ -32,6 +32,18 @@ def predecir(grilla, estado, x, horas):
     return np.concatenate(salidas)
 
 
+def exportar_csv(datos, salida, pred, tiempos, forma):
+    ids = pd.read_csv(datos / "sample_submission.csv", usecols=["id"])
+    partes = ids["id"].str.split("_", expand=True)
+    indices = partes[0].map({t: i for i, t in enumerate(tiempos)}).to_numpy()
+    pixeles = partes[1].astype(int) * forma[1] + partes[2].astype(int)
+    resultado = pred[indices, pixeles]
+    assert np.isfinite(resultado).all() and ids["id"].is_unique and len(ids) == 646800
+    ids[VARIABLES] = resultado.round(3)
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    ids.to_csv(salida, index=False)
+
+
 def entrenar(datos=ROOT / "data", pesos=PESOS, salida=ROOT / "train" / "submission.csv",
              epocas=EPOCAS):
     torch.set_num_threads(4)
@@ -86,20 +98,12 @@ def entrenar(datos=ROOT / "data", pesos=PESOS, salida=ROOT / "train" / "submissi
     with np.load(datos / "test.npz", allow_pickle=False) as f:
         tiempos = f["times"]
         pred = predecir(grilla, mejor_estado, ventanas(f["X"], tiempos), horas_utc(tiempos))
-    ids = pd.read_csv(datos / "sample_submission.csv", usecols=["id"])
-    partes = ids["id"].str.split("_", expand=True)
-    indices = partes[0].map({t: i for i, t in enumerate(tiempos)}).to_numpy()
-    pixeles = partes[1].astype(int) * grilla.forma[1] + partes[2].astype(int)
-    resultado = pred[indices, pixeles]
-    assert np.isfinite(resultado).all() and ids["id"].is_unique and len(ids) == 646800
-    ids[VARIABLES] = resultado.round(3)
+    exportar_csv(datos, salida, pred, tiempos, grilla.forma)
     pesos.parent.mkdir(parents=True, exist_ok=True)
-    salida.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(pesos, **mejor_estado)
-    ids.to_csv(salida, index=False)
     print(f"Mejor época {mejor_epoca} | skill local {mejor:.4f}")
     print("RMSE:", dict(zip(VARIABLES, [round(float(v), 4) for v in mejor_rmse])))
-    print(f"{len(ids)} predicciones | {pesos.stat().st_size:,} bytes de pesos")
+    print(f"646800 predicciones | {pesos.stat().st_size:,} bytes de pesos")
     return mejor
 
 

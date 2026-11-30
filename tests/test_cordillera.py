@@ -86,6 +86,14 @@ class CordilleraTest(unittest.TestCase):
             ("¿Temperatura al mediodía?", "temperatura", "hora"),
             ("¿A qué hora habrá escarcha?", "temperatura", "min"),
             ("¿Viento más ligero?", "viento", "min"),
+            ("¿Qué temperatura va a hacer de media durante el resto de la jornada?", "temperatura", "media"),
+            ("¿Cuál será la temperatua promediada?", "temperatura", "media"),
+            ("¿La temperatura promeido?", "temperatura", "media"),
+            ("¿Cuál será el valor más bajo de temperatura?", "temperatura", "min"),
+            ("¿Hasta dónde llega el pico de calor?", "temperatura", "max"),
+            ("¿Cuándo pega menos el viento?", "viento", "min"),
+            ("¿En qué zona estará más húmedo?", "humedad", "max"),
+            ("¿Cuánto viento va a hacer en promedio de aquí a tres horas?", "viento", "media"),
         ]
         for pregunta, variable, operacion in casos:
             with self.subTest(pregunta=pregunta):
@@ -103,6 +111,7 @@ class CordilleraTest(unittest.TestCase):
         tiempos = np.array([(ahora + timedelta(hours=i)).strftime("%Y%m%d%H") for i in range(16)])
         valores = np.broadcast_to([60, 273, 0, 0], (len(tiempos), 2, 2, 4)).copy().astype("float32")
         valores[:, :, :, 3] = np.arange(len(tiempos))[:, None, None]
+        valores[:, 0, 0, 3] += 1
         with tempfile.TemporaryDirectory() as carpeta, patch("app.servidor.time.time", return_value=ahora.timestamp()):
             p = Pronostico(ModeloFalso(), Path(carpeta) / "cache.npz")
             p.ciclo = Ciclo(valores, tiempos, ahora.timestamp())
@@ -113,7 +122,16 @@ class CordilleraTest(unittest.TestCase):
             r = consultar("¿Mínimo, máximo y promedio del viento en las próximas 3 horas?")
             self.assertEqual([d["extremo"] for d in r["resultados"]], [0, 7.2, 3.6])
             self.assertEqual([d["hora"] for d in r["resultados"]], [tiempos[0], tiempos[2], None])
-            self.assertEqual(r["mapa"], [[0, 0], [0, 0]])
+            self.assertEqual(r["mapa"], [[3.6, 0], [0, 0]])
+            regional = consultar("¿En qué zona hará más viento?")
+            self.assertTrue(regional["regional"])
+            self.assertEqual(regional["celda"], [-10, -78])
+            self.assertEqual(regional["extremo"], 57.6)
+            self.assertEqual(consultar("viento dentro de cuatro horas")["hora"], tiempos[4])
+            compuesta = consultar("Temperatura media y viento máximo durante las próximas tres horas")
+            self.assertEqual(compuesta["tiempos"], tiempos[:3].tolist())
+            self.assertEqual(compuesta["otros_campos"][0]["resultados"][0]["extremo"], 7.2)
+            self.assertEqual(consultar("viento en las próximas tres horas")["tiempos"], tiempos[:3].tolist())
             r = consultar("¿Cuál será la máxima del viento mañana entre las 00:00 y las 06:00?")
             self.assertEqual(r["tiempos"], tiempos[7:14].tolist())
             r = consultar("¿Y el mínimo?", r["contexto"])

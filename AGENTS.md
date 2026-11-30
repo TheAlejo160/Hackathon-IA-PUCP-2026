@@ -23,6 +23,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | --- | --- |
 | [README.md](README.md) | Instalación, arranque y acceso desde Mac, Windows e iPad. |
 | [train/submission_notebook.ipynb](train/submission_notebook.ipynb) | Notebook del candidato. Guarda los resultados de ejecución y verifica el formato y los hashes. |
+| [train/candidato_v2.ipynb](train/candidato_v2.ipynb) y [train/mejorar.py](train/mejorar.py) | Reproducen el candidato v2, comparan los bloques de junio y generan el CSV y los pesos en `salidas/candidato_v2/`. |
 | [train/entrenar.py](train/entrenar.py) | Entrena el MLP con **PyTorch en CPU**, evalúa por corte temporal y genera `models/cordillera.npz` y `train/submission.csv`. |
 | [app/modelo.py](app/modelo.py) | Preprocesamiento compartido y ejecución de los pesos con NumPy o MLX. |
 | [app/gfs_forecast.py](app/gfs_forecast.py) y [app/servidor.py](app/servidor.py) | Obtienen GFS actual, ejecutan el modelo y sirven el visor. El caché reutiliza mapas y conserva horas vigentes del último pronóstico si la descarga falla. |
@@ -50,7 +51,7 @@ El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumP
 - El CSV debe tener **646 800 filas**, columnas `id,RH,T,U,V`, los IDs en el orden exacto de `sample_submission.csv` y valores finitos. Registra los SHA-256 del CSV y del checkpoint. El *skill score* temporal local y el puntaje del leaderboard son mediciones distintas.
 - Corre `python -m unittest discover -s tests`. Si modificas el entrenamiento, ejecuta el notebook completo y comprueba el CSV y el checkpoint. Si modificas la inferencia, prueba el visor con GFS actual y usa `python -m train.medir --mlx` en Mac para comprobar que MLX y NumPy siguen dando predicciones equivalentes.
 - Al modificar las consultas, verifica mínimos, máximos, promedios, umbrales y hora de Lima con una serie de valores distintos. Prueba una pregunta fuera de alcance y un cambio de pregunta durante la actualización.
-- Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
+- Prueba la v2 con `python -m app.servidor --pesos models/cordillera_v2.npz --puerto 8001`. Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
 
 ## Entrega
 

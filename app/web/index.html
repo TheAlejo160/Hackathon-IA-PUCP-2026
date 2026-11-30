@@ -20,22 +20,48 @@
     <div class="visor">
       <section class="mapa" aria-label="Mapa del pronóstico">
         <div class="mapa-cabecera"><h2 id="variable">Grilla de pronóstico</h2><span aria-label="Norte arriba">N ↑</span></div>
+        <div class="capas">
+          <label for="capa">Variable
+            <select id="capa">
+              <option value="temperatura">Temperatura</option>
+              <option value="viento">Viento</option>
+              <option value="humedad">Humedad</option>
+            </select>
+          </label>
+          <label for="medida">Vista del mapa
+            <select id="medida">
+              <option value="min">Mínimo</option>
+              <option value="max">Máximo</option>
+              <option value="media">Promedio</option>
+              <option value="hora">Por hora</option>
+            </select>
+          </label>
+          <label id="selector-hora" hidden>Hora de Lima <select id="hora-mapa"></select></label>
+        </div>
         <div class="marco">
-          <canvas id="mapa" width="350" height="700" aria-label="Pronóstico por celda. También puedes elegir un punto con las coordenadas."></canvas>
+          <div class="superficie">
+            <canvas id="mapa" width="350" height="700" tabindex="0" role="img" aria-label="Mapa del pronóstico por celda" aria-describedby="instrucciones-mapa"></canvas>
+            <div id="marcador" hidden></div>
+          </div>
         </div>
         <div class="leyenda" hidden id="leyenda"><span id="leyenda-menor"></span><div></div><span id="leyenda-mayor"></span></div>
-        <p class="nota">Toca una celda para consultarla.</p>
+        <div class="lectura-mapa" hidden id="lectura-mapa">
+          <strong id="valor-mapa"></strong>
+          <span id="coordenadas-mapa"></span>
+        </div>
+        <p class="nota" id="instrucciones-mapa">Arrastra el marcador o usa las flechas con el mapa enfocado. Suelta para ver la serie horaria.</p>
       </section>
       <section class="consulta" aria-labelledby="consulta-titulo">
         <h2 id="consulta-titulo">Tu consulta</h2>
         <form id="formulario">
           <label for="pregunta">¿Qué quieres saber?</label>
-          <input id="pregunta" type="text" enterkeyhint="go" maxlength="180" value="¿Habrá helada?" required>
+          <input id="pregunta" type="text" enterkeyhint="go" autocomplete="off" maxlength="180" value="¿Habrá helada?" required>
           <div class="temas">
             <button type="button" data-pregunta="¿Habrá helada?">Helada</button>
             <button type="button" data-pregunta="¿Cuál será el viento mínimo?">Viento mínimo</button>
             <button type="button" data-pregunta="¿Cuál será el viento máximo?">Viento máximo</button>
             <button type="button" data-pregunta="¿Cuál será la humedad promedio?">Humedad promedio</button>
+            <button type="button" data-pregunta="¿Cuál será la temperatura media?">Temperatura media</button>
           </div>
           <div class="coordenadas">
             <label>Latitud <input type="number" id="latitud" step="any" required></label>

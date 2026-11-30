@@ -6,11 +6,14 @@ import numpy as np
 from app.consultas import MODELO, normalizar, rasgos
 
 EJEMPLOS = {
-    "temperatura": "temperatura temperaturas térmica térmico termómetro grados centígrados calor caluroso calurosa cálido fría frío frías fríos caliente templado enfriará",
-    "viento": "viento vientos ventoso ventosa ventarrón sopla soplará soplando sople brisa brisas ventolera ventarrones",
-    "humedad": "humedad humedades húmedo húmeda húmedos húmedas reseco reseca seco seca sequedad resequedad",
+    "temperatura": "temperatura temperaturas térmica térmico termómetro grados centígrados calor caluroso calurosa cálido fría frío frías fríos caliente templado enfriará frescor térmicas fresquito helado helados calentará",
+    "viento": "viento vientos ventoso ventosa ventarrón sopla soplará soplando sople brisa brisas ventolera ventarrones ventito brisita ventisca soplido soplidos",
+    "humedad": "humedad humedades húmedo húmeda húmedos húmedas reseco reseca seco seca sequedad resequedad humectación sequísimo humedecerá",
     "helada": "helada heladas helará hiela helarse helando escarcha escarchará congelación congelará congelarse congelamiento",
-    "otro": "tiempo pronóstico parcela máximo mínimo promedio media medio alto bajo cuando cuál cómo quiero habrá tendrá temprano mañana tarde noche ahora hoy actual dentro horas fuerte débil mayor menor más menos estimado estará será precio promedio sol lluvia nieve ola cálculos medida parcela suelo presión ruta productos costa entender cómo entenderá menor mínimo máximo media promedia mediodía ambiente",
+    "min": "mínimo mínima mínimos mínimas menor menores bajo baja bajos bajas inferior inferiores bajito leve aflojará amainará",
+    "max": "máximo máxima máximos máximas mayor mayores alto alta altos altas superior superiores pico picos tope",
+    "media": "promedio promedios promediar promedio promedia medio media medias medios promediada promediado",
+    "otro": "tiempo pronóstico parcela cuando cuál cómo quiero habrá tendrá temprano mañana tarde noche ahora hoy actual dentro horas fuerte débil más menos estimado estará será precio sol lluvia nieve ola cálculos medida parcela suelo presión ruta productos costa entender cómo entenderá mediodía ambiente medición ideal típica habitual típica jornada restante resto nivel",
 }
 
 
