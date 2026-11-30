@@ -43,7 +43,7 @@ def dias_antes(tiempos, corte):
     return ((np.array([fecha(s) for s in tiempos]) - fecha(corte)) / np.timedelta64(1, "D")).astype(np.float32)
 
 
-def validar(datos, corte):
+def preparar_validacion(datos, corte):
     g, lat, lon, t, gfs, x, h, y = cargar(datos)
     ent = np.flatnonzero(t < corte)
     dias = dias_antes(t[ent], corte)
@@ -53,6 +53,11 @@ def validar(datos, corte):
     base.update(estado_regional(g, lat, lon, x, h, y, ent, dias))
     base.update({f"cnn_{k}": a for k, a in ajustar_cnn(g, x, gfs, h, y, ent, dias, clima).items()})
     ancla = ajuste_anclado(g, lat, lon, x, h, y, ent, dias, base)
+    return g, t, x, h, y, ent, dias, clima, base, ancla
+
+
+def validar(datos, corte):
+    g, t, x, h, y, _, _, clima, base, ancla = preparar_validacion(datos, corte)
     fin = CORTES[CORTES.index(corte) + 1]
     val = np.flatnonzero((t >= corte) & (t < fin))
     for version, estado in (("v7", base), ("v8", base | ancla)):

@@ -2,6 +2,7 @@
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
+from app.especialista import Especialista, distancia_normalizada
 from app.modelo import horas_utc, pasar_red
 
 PESO_CNN = np.float32(0.25)
@@ -21,14 +22,16 @@ def representar(x, media, escala, centro, pca):
     return ((normal * LAG[None, :, None, None, None]).reshape(len(x), -1) - centro) @ pca
 
 
-def distancia_normalizada(z, referencias, normas, escala):
-    distancia = np.sum(z * z, axis=1)[:, None] + normas - 2 * (z @ referencias.T)
-    return np.maximum(distancia, 0) / escala
+def afinidad_espacial(distancia):
+    return .55 * np.exp(-.048 * distancia) + .45 * np.exp(-.16 * distancia)
+
+
+def afinidad_horaria(angulo, horas_ref):
+    return .6 + .4 * np.exp(np.cos(angulo - horas_ref) - 1)
 
 
 def afinidad(distancia, angulo, horas_ref):
-    espacial = .55 * np.exp(-.048 * distancia) + .45 * np.exp(-.16 * distancia)
-    return espacial * (.6 + .4 * np.exp(np.cos(angulo - horas_ref) - 1))
+    return afinidad_espacial(distancia) * afinidad_horaria(angulo, horas_ref)
 
 
 def nucleo(z, angulo, referencias, normas, horas_ref, escala):
@@ -65,6 +68,7 @@ class ModeloRegional:
         self.regional = {k[4:]: v for k, v in estado.items() if k.startswith("reg_")}
         self.sectores = {k[5:]: v for k, v in estado.items() if k.startswith("zona_")}
         self.ancla = {k[6:]: v for k, v in estado.items() if k.startswith("ancla_")}
+        self.especialista = Especialista(estado) if "sup_vectores" in estado else None
         if self.sectores:
             self.referencias_sector = self.regional["referencias"] @ self.sectores["proyecciones"]
             self.normas_sector = np.sum(self.referencias_sector ** 2, axis=-1)
@@ -81,27 +85,36 @@ class ModeloRegional:
         estado = self.regional
         z = representar(x, *(estado[k] for k in ("media", "escala", "centro", "pca")))
         angulo = h.astype(np.float32)[:, None] * np.float32(np.pi / 12)
-        anclado = None
+        anclado = especial = None
         # El núcleo mantiene el mismo orden numérico que generó el CSV.
         if self.sectores:
-            anomalia, anclado = self.predecir_sectores(z, angulo)
+            anomalia, anclado, especial = self.predecir_sectores(z, angulo)
         else:
             pesos = nucleo(z, angulo, *(estado[k] for k in self.claves))
             anomalia = (pesos @ estado["coeficientes"] @ estado["base"]).reshape(len(x), -1, 4)
         salida = estado["clima"][h] + anomalia * estado["esc_error"]
         salida[..., 0] = salida[..., 0].clip(0, 100)
+        if anclado is not None or especial is not None:
+            gfs = interpolar_gfs(self.grilla, x)
         if anclado is not None:
-            gfs = interpolar_gfs(self.grilla, x) - self.ancla["clima_gfs"][h]
-            anclado = self.ancla["clima"][h] + anclado * self.ancla["esc_error"] + gfs
+            anclado = self.ancla["clima"][h] + anclado * self.ancla["esc_error"] + (gfs - self.ancla["clima_gfs"][h])
             anclado[..., 0] = anclado[..., 0].clip(0, 100)
-        return salida, anclado
+        if especial is not None:
+            especial = self.especialista.reconstruir(especial, h, gfs)
+        return salida, anclado, especial
 
     def predecir_sectores(self, z, angulo):
         estado = self.regional
         sectores = self.sectores
         global_ = distancia_normalizada(z, estado["referencias"], estado["normas"], estado["escala_dist"])
+        horaria = afinidad_horaria(angulo, estado["horas_ref"])
         salida = np.zeros((len(z), self.grilla.dem.size, 4), dtype=np.float32)
         anclada = np.zeros_like(salida) if self.ancla else None
+        especial = None
+        if self.especialista is not None:
+            especial = np.zeros_like(salida)
+            supervisadas = self.especialista.distancias(z)
+            fraccion = self.especialista.estado["fraccion"]
         especializado = sectores["proyecciones"].ndim == 4
         if especializado:
             for i, proyecciones in enumerate(sectores["proyecciones"]):
@@ -109,22 +122,26 @@ class ModeloRegional:
                     local = distancia_normalizada(z @ proyecciones[j], self.referencias_sector[i, j],
                                                   self.normas_sector[i, j], sectores["escalas"][i, j])
                     d = distancia_sector(global_, local, especializado=True)
-                    pesos = afinidad(d, angulo, estado["horas_ref"])
+                    pesos = afinidad_espacial(d) * horaria
                     mezcla = sectores["mezcla"][i, None, :, None]
                     mapa = pesos @ sectores["coeficientes"][i, j] @ self.bases_sector[j]
                     salida[..., canales] += mapa.reshape(len(z), -1, 2) * mezcla
                     if anclada is not None:
                         mapa = pesos @ self.ancla["coeficientes"][i, j] @ self.bases_ancladas[j]
                         anclada[..., canales] += mapa.reshape(len(z), -1, 2) * mezcla
+                    if especial is not None:
+                        ds = (1 - fraccion) * d + fraccion * supervisadas[j]
+                        pesos_especial = afinidad_espacial(ds) * horaria
+                        especial[..., canales] += self.especialista.recuperar(pesos_especial, i, j) * mezcla
         else:
             for i, p in enumerate(sectores["proyecciones"]):
                 local = distancia_normalizada(z @ p, self.referencias_sector[i],
                                               self.normas_sector[i], sectores["escalas"][i])
                 d = distancia_sector(global_, local, especializado=False)
-                pesos = afinidad(d, angulo, estado["horas_ref"])
+                pesos = afinidad_espacial(d) * horaria
                 mapa = (pesos @ sectores["coeficientes"][i] @ estado["base"]).reshape(salida.shape)
                 salida += mapa * sectores["mezcla"][i, None, :, None]
-        return salida, anclada
+        return salida, anclada, especial
 
 
 class ModeloHibrido(ModeloRegional):
@@ -172,13 +189,16 @@ class ModeloHibrido(ModeloRegional):
         resultados = []
         for i in range(0, len(h), 24):
             lote, horas = x[i:i + 24], h[i:i + 24]
-            regional, anclado = self.predecir_campos_regionales(lote, horas)
+            regional, anclado, especial = self.predecir_campos_regionales(lote, horas)
             espacial = self.predecir_espacial(lote, horas)
             combinado = regional + PESO_CNN * (espacial - regional)
             if self.corrector is not None:
                 combinado = self.corrector.aplicar(lote, horas, regional, combinado)
             if anclado is not None:
                 combinado += self.ancla["peso"] * (anclado - regional)
+                combinado[..., 0] = combinado[..., 0].clip(0, 100)
+            if especial is not None:
+                combinado += self.especialista.estado["peso"] * (especial - combinado)
                 combinado[..., 0] = combinado[..., 0].clip(0, 100)
             resultados.append(combinado)
         return np.concatenate(resultados)

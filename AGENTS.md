@@ -26,6 +26,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | [train/candidato_v5.ipynb](train/candidato_v5.ipynb) y [train/candidato_v6.ipynb](train/candidato_v6.ipynb) | Reajustan candidatos separados con todo el entrenamiento oficial. V6 especializa la afinidad por grupos de canales. |
 | [train/candidato_v7.ipynb](train/candidato_v7.ipynb) y [train/calibrar_residuos.py](train/calibrar_residuos.py) | Reproducen el candidato v7. `--validar 2024061600` compara v6 y v7 con observaciones excluidas del ajuste. |
 | [train/candidato_v8.ipynb](train/candidato_v8.ipynb) y [train/anclar.py](train/anclar.py) | Reproducen v8. `--validar 2024061600` compara v7 y v8 en el corte de junio. |
+| [train/candidato_v9.ipynb](train/candidato_v9.ipynb) y [train/aprender_afinidad.py](train/aprender_afinidad.py) | Reproducen v9. `--validar 2024061600` compara v8 y v9 con la misma climatología del corte. |
 | [train/candidato_v4.ipynb](train/candidato_v4.ipynb) y [train/sectorizar.py](train/sectorizar.py) | Reproducen los expertos meteorológicos por sector y el CSV v4. El backtest de mayo corre con `--mayo`. |
 | [train/candidato_v3.ipynb](train/candidato_v3.ipynb) y [train/repuntar.py](train/repuntar.py) | Entrenan las ramas regional y espacial de v3 y generan el segundo candidato de repunte. |
 | [train/candidato_v2.ipynb](train/candidato_v2.ipynb) y [train/mejorar.py](train/mejorar.py) | Reproducen el candidato v2, comparan los bloques de junio y generan el CSV y los pesos en `salidas/candidato_v2/`. |

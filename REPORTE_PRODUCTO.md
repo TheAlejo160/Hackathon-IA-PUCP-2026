@@ -219,6 +219,29 @@ En el corte del 16 de junio el RMSE de temperatura bajó de **0,86720 a 0,84782 
 
 Persisten los errores en humedad extrema. En la segunda mitad de mayo, cuando WRF marcó menos de 30 % de RH, el modelo sobreestimó **13,69 puntos porcentuales** de media. En la segunda mitad de junio, cuando WRF marcó al menos 90 %, subestimó **8,38 puntos**. En ese mismo corte el RMSE de U fue **5,68 m/s** en las celdas con magnitud WRF de U de al menos 8 m/s, frente a **1,58 m/s** en el conjunto del corte. Estos grupos se definieron con WRF para diagnosticar el error.
 
-El remuestreo pareado por días dio, para junio desde el día 16, un intervalo descriptivo del 95 % de **+0,00155 a +0,00404** en *skill*. Cubre la variación entre días del corte bajo ese remuestreo. V7 sigue como el mejor resultado público del equipo. V8 queda pendiente de evaluación en Kaggle, a la vista de una brecha pública de **0,04483** frente a la referencia informada de **0,53031**.
+El remuestreo pareado por días dio, para junio desde el día 16, un intervalo descriptivo del 95 % de **+0,00155 a +0,00404** en *skill*. Cubre la variación entre días del corte bajo ese remuestreo. La captura del equipo confirmó **0,48959** público para v8, **0,00411** más que v7. La brecha pública frente a la referencia informada de **0,53031** es **0,04072**. La captura muestra un puntaje agregado. El RMSE por variable de esta sección corresponde a la validación local.
 
 El notebook y el entrenamiento por terminal generaron el mismo checkpoint y CSV byte por byte. El CSV cumple las **646 800 filas**, encabezado, orden de IDs y rangos verificados. Pasaron las diez pruebas. En el Mac, la mediana para 24 mapas fue de **84,38 ms en NumPy y 57,78 ms en MLX**. En los **792 mapas** oficiales, la diferencia máxima entre motores fue **0,0000611**. Se comprobó el pronóstico del día siguiente y el mapa horario con GFS actual en escritorio e iPad emulado. El checkpoint de v8 ocupa **54,5 MiB**, frente a **33,9 MiB** de v7. [Notebook de v8](train/candidato_v8.ipynb)
+
+## Candidato v9
+
+La nueva rama aprende a representar cada hora de GFS en dos espacios vectoriales mediante objetivos WRF históricos. Un espacio agrupa humedad y temperatura. El otro agrupa las componentes del viento. Combina la distancia supervisada y la distancia meteorológica regional con pesos de **70 %** y **30 %**, respectivamente. Los expertos recuperan mapas de anomalías con un núcleo regularizado que tiene en cuenta la hora UTC. V9 incorpora **15 %** del pronóstico de esta rama. El índice vectorial, la base espacial y los coeficientes se guardan en el checkpoint.
+
+El ensayo comparó 72 configuraciones de recuperación o regresión de residuos por análogos, 27 de rango completo, 60 de transformación de humedad, 54 de ajuste de mezcla, una CNN adicional a 3 km y 48 variantes de similitud supervisada. Dentro del ajuste de mezcla se probaron 27 configuraciones con una división binaria por régimen. Las divisiones binarias y la búsqueda directa de residuos dieron ganancias aisladas. La similitud supervisada sostuvo la mejora al pasar de la prueba inicial a los pesos comprimidos. Los archivos temporales de los ensayos se conservan en `salidas/experimentos_v9/`.
+
+Los modelos anteriores aportan predicciones para comparar errores en validación temporal. El ajuste supervisado usa WRF de `train.npz` como objetivo y deriva sus entradas del GFS y del relieve oficiales. `test.npz` se usa para producir la predicción del envío. Los puntajes públicos se registran como resultados del equipo. [Notebook de v9](train/candidato_v9.ipynb)
+
+| Ventana en horas del CSV | V8 | V9 | Diferencia |
+| --- | ---: | ---: | ---: |
+| 1–15 de abril, corte adicional | 0,157016 | 0,155151 | −0,001865 |
+| 16–30 de abril | 0,219965 | 0,221216 | +0,001251 |
+| 1–15 de mayo | 0,247781 | 0,248143 | +0,000362 |
+| 16–31 de mayo | 0,363564 | 0,365472 | +0,001908 |
+| 1–15 de junio | 0,421973 | 0,423182 | +0,001209 |
+| 16–30 de junio | 0,391607 | 0,393748 | +0,002141 |
+
+Sobre todas las horas de validación desde el 16 de junio, v9 alcanzó **0,391802** frente a **0,389786** de v8. Para las horas de Kaggle del mismo corte, el RMSE de humedad bajó de **8,41997 a 8,38830 puntos porcentuales**. El de temperatura bajó de **0,84782 a 0,84211 K**. El de U bajó de **1,57716 a 1,57144 m/s** y el de V de **1,52394 a 1,52151 m/s**. En la primera quincena de abril, con solo **903 horas de entrenamiento** antes del corte, temperatura y viento empeoraron.
+
+Al diagnosticar los extremos con WRF, v9 mantiene un sesgo de **+13,46 puntos de RH** para valores inferiores al 30 % en la segunda mitad de mayo. En junio, para valores WRF de 90 % o más, el sesgo es de **−8,33 puntos**. En el mismo corte de junio, el RMSE de U con magnitud WRF de 8 m/s o más bajó de **5,68 a 5,63 m/s**. El remuestreo pareado por días dio un intervalo descriptivo de **+0,00127 a +0,00308** en *skill* para el corte del 16 de junio.
+
+El notebook y el entrenamiento por terminal reprodujeron los pesos y el CSV byte por byte. El CSV tiene **646 800 filas**, IDs únicos en el orden oficial y valores finitos. Pasaron las **11 pruebas** y los **792 mapas** de prueba coinciden entre NumPy y MLX con una diferencia absoluta máxima de **0,0000611**. En el Mac, la mediana para 24 mapas fue de **91,77 ms con NumPy y 65,05 ms con MLX**. El checkpoint pesa **78,1 MiB**. Se comprobó el pronóstico con GFS actual en escritorio y en iPad emulado. V9 tiene un CSV listo para evaluar en Kaggle y v8 queda como respaldo confirmado.

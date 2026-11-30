@@ -11,6 +11,7 @@ import numpy as np
 import requests
 
 from app.calibracion import Corrector
+from app.especialista import Especialista
 from app.consultas import HORAS_GFS, interpretar, intervalo
 from app.modelo import ventanas
 from app.modelo_hibrido import ModeloHibrido, interpolar_gfs
@@ -27,6 +28,20 @@ class ModeloFalso:
 
 
 class CordilleraTest(unittest.TestCase):
+    def test_afinidad_supervisada_distingue_termodinamica_y_viento(self):
+        estado = {
+            "sup_media": np.zeros((2, 1), dtype=np.float32),
+            "sup_escala": np.ones((2, 1), dtype=np.float32),
+            "sup_proyeccion": np.array([[[1]], [[2]]], dtype=np.float32),
+            "sup_vectores": np.array([[[0], [2]], [[2], [4]]], dtype=np.float32),
+            "sup_distancia": np.array([1, 4], dtype=np.float32),
+            "ancla_clima_gfs": None,
+            "reg_esc_error": None,
+        }
+        a, b = Especialista(estado).distancias(np.array([[0], [2]], dtype=np.float32))
+        np.testing.assert_array_equal(a, [[0, 4], [4, 0]])
+        np.testing.assert_array_equal(b, [[1, 4], [1, 0]])
+
     def test_anclaje_usa_el_gfs_actual_y_el_peso_por_variable(self):
         x = np.arange(48, dtype=np.float32).reshape(1, 3, 2, 2, 4)
         grilla = SimpleNamespace(vecinos=np.arange(4).reshape(4, 1),
@@ -37,7 +52,7 @@ class CordilleraTest(unittest.TestCase):
         anclado = regional + np.array([[[1., 5., 5., -5.]]], dtype=np.float32)
         previo = regional + np.array([[[1., 1., 0., 0.]]], dtype=np.float32)
         modelo = SimpleNamespace(
-            predecir_campos_regionales=lambda *_: (regional, anclado),
+            predecir_campos_regionales=lambda *_: (regional, anclado, None),
             predecir_espacial=lambda *_: regional,
             corrector=SimpleNamespace(aplicar=lambda *_: previo.copy()),
             ancla={"peso": np.array([.2, .4, .2, .2], dtype=np.float32)},

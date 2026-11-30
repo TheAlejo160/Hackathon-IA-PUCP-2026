@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El mejor puntaje público informado por el equipo es **0,48548 con v7**. La referencia de primer puesto informada es **0,53031**, a **0,04483** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
+El mejor puntaje público confirmado por el equipo es **0,48959 con v8**. La referencia de primer puesto informada es **0,53031**, a **0,04072** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -188,7 +188,19 @@ python -m train.anclar
 python -m app.servidor --pesos models/cordillera_v8.npz --puerto 8008
 ```
 
-El primer comando compara v7 y v8 en junio. El segundo reproduce el entrenamiento del [notebook v8](train/candidato_v8.ipynb) y genera `salidas/candidato_v8/submission_v8.csv`. El tercero sirve el mismo checkpoint con GFS actual. En Mac Apple Silicon añade `--motor mlx`. El puntaje de v8 queda pendiente en Kaggle. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
+El primer comando compara v7 y v8 en junio. El segundo reproduce el entrenamiento del [notebook v8](train/candidato_v8.ipynb) y genera `salidas/candidato_v8/submission_v8.csv`. El tercero sirve el mismo checkpoint con GFS actual. En Mac Apple Silicon añade `--motor mlx`. V8 obtuvo **0,48959** público.
+
+### Cordillera v9 · similitud meteorológica entrenada con WRF
+
+V9 aprende dos espacios vectoriales. Uno representa patrones de humedad y temperatura y el otro patrones de viento. Para cada hora consultada pondera los vectores históricos según su similitud y el ciclo horario. Los expertos por sector recuperan estimaciones del detalle de WRF y el ensamble toma un **15 %** de esa predicción junto a v8. El índice va dentro del checkpoint y usa exclusivamente el entrenamiento oficial. [Evaluación y diagnóstico de v9](REPORTE_PRODUCTO.md#candidato-v9)
+
+```bash
+python -m train.aprender_afinidad --validar 2024061600
+python -m train.aprender_afinidad
+python -m app.servidor --pesos models/cordillera_v9.npz --puerto 8009
+```
+
+El [notebook v9](train/candidato_v9.ipynb) reproduce el entrenamiento y el CSV `salidas/candidato_v9/submission_v9.csv`. El visor admite NumPy y MLX. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
 
 ## Entrega del equipo
 

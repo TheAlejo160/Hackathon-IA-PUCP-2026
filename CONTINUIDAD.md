@@ -12,8 +12,9 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v4.csv` | 0,45394 |
 | `submission_v6.csv` | 0,48426 |
 | `submission_v7.csv` | 0,48548 |
+| `submission_v8.csv` | 0,48959 |
 
-La captura del equipo confirma los cuatro primeros puntajes. El equipo informó los resultados de v6 y v7. El referente público informado es **0,53031**, a **0,04483** de v7. El resultado privado queda pendiente.
+La captura del equipo confirma los puntajes de la tabla. V8 subió **0,00411** frente a v7. El referente público informado es **0,53031**, a **0,04072** de v8. El resultado privado queda pendiente.
 
 ## Candidatos y pruebas
 
@@ -29,6 +30,7 @@ La captura del equipo confirma los cuatro primeros puntajes. El equipo informó 
 | v6 | `7b91912ac148a05c6aa8b8d4e58761d37c77e5bc48c31d6ebcc56615f3413ab3` | `02c83c01aec222f8e342e024d9b22a1d914a75f8351b47be3d73ee0b1e2dbdca` |
 | v7 | `b63f465111c0398b1fb0506ef464d9309e2f3c9756a9b7076afb03e889a387a9` | `c78b50d3cf5ca962eaf6a8ef591f0421a465c5b9e96bc639be1d920064730c1d` |
 | v8 | `6fbf30af3103d90840c99db7d01650ffc1abafd3ec681ae06b16ba60f2bcebf0` | `674f05fcedeb5481b48d5092a874406414a2a19940558c5fb30dee7641f3a8c4` |
+| v9 | `176df8fbd3db54530244e1914c5d01185fe95a51b86e599af46b465f82cf1efc` | `605ed6ce2084f876cd84f46f485c97ad17fa0357f161b753f4ddbe4dc014bed7` |
 
 - CSV v4, v5 y v6 verificados con **646 800 filas**, orden e IDs exactos, sin duplicados y con magnitudes finitas. En NumPy/MLX ambas variantes difieren como máximo en 0,0000305. Los visores v5 y v6 usan el GFS y el checkpoint correspondientes en los puertos 8004 y 8005.
 - Con 10 % restante de la ventana corta se programó el recordatorio **Retomar Cordillera** para las **08:10 en Lima**, después del reinicio estimado para las 08:01. La tarea puede retomarse leyendo este archivo. Kaggle sigue pendiente.
@@ -62,7 +64,13 @@ El backtest terminó. Se mantiene v6. En el control de mayo, la referencia marc�
 
 ## Estado de v8
 
-- [Notebook reproducible](train/candidato_v8.ipynb), [pesos v8](models/cordillera_v8.npz) y CSV local en `salidas/candidato_v8/submission_v8.csv`. Para confirmar el puntaje público, el propietario decide el envío a Kaggle.
+- [Notebook reproducible](train/candidato_v8.ipynb), [pesos v8](models/cordillera_v8.npz) y CSV local en `salidas/candidato_v8/submission_v8.csv`. Kaggle registró **0,48959** público.
 - `python -m train.anclar --validar 2024061600` reentrena v7 y v8 para el corte de junio. `python -m train.anclar` vuelve a entrenar con todo el historial oficial y genera los artefactos finales. El visor de v8 arranca con `python -m app.servidor --pesos models/cordillera_v8.npz --puerto 8008`. Añade `--motor mlx` en Mac Apple Silicon.
 - El [reporte de v8](REPORTE_PRODUCTO.md#candidato-v8) documenta los cinco cortes y los errores de humedad y viento intenso. `salidas/experimentos_v8/` conserva los resultados por variante, los pronósticos de los cortes y el diagnóstico de extremos. `pesos_por_regimen.json` registra las 42 pruebas de mezcla adaptativa. La mejora más estable de v8 vino de la temperatura.
-- Siguiente ensayo. Evaluar una rama de corrección de humedad y de viento por separado. Medir su error en humedad seca y saturada y en vientos fuertes. Conservar las cinco ventanas y fijar los pesos antes de comprobar las dos primeras quincenas. El dato pendiente de mayor valor es el puntaje público de v8.
+- Se conservan las cinco ventanas de v8 y se compara también la primera quincena de abril para medir cómo cambia el modelo con un historial más corto.
+
+## Estado de v9
+
+- [Notebook reproducible](train/candidato_v9.ipynb), [pesos v9](models/cordillera_v9.npz) y CSV local `salidas/candidato_v9/submission_v9.csv`. El CSV está verificado y es el candidato prioritario para uno de los tres intentos que el equipo indicó. El puntaje público de v9 queda pendiente. V8 sigue como respaldo con **0,48959**.
+- `python -m train.aprender_afinidad` entrena y genera v9. `python -m train.aprender_afinidad --validar 2024061600` compara con v8 usando las mismas fechas, y admite también `2024040100` para reproducir el retroceso observado en el corte adicional de abril. El visor usa `python -m app.servidor --pesos models/cordillera_v9.npz --puerto 8009` y admite `--motor mlx`.
+- La asimetría de resultados sigue en `salidas/experimentos_v9/`. Afinidad supervisada recuperó **+0,002141** en la segunda mitad de junio. La primera mitad de abril perdió **0,001865**. La recuperación de residuos por vecinos y la mezcla con árbol binario no sostuvieron ganancias en los cinco cortes de selección. [Reporte de v9](REPORTE_PRODUCTO.md#candidato-v9)
