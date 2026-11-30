@@ -21,11 +21,18 @@ def representar(x, media, escala, centro, pca):
     return ((normal * LAG[None, :, None, None, None]).reshape(len(x), -1) - centro) @ pca
 
 
-def nucleo(z, angulo, referencias, normas, horas_ref, escala):
+def distancia_normalizada(z, referencias, normas, escala):
     distancia = np.sum(z * z, axis=1)[:, None] + normas - 2 * (z @ referencias.T)
-    d = np.maximum(distancia, 0) / escala
-    afinidad = .55 * np.exp(-.048 * d) + .45 * np.exp(-.16 * d)
-    return afinidad * (.6 + .4 * np.exp(np.cos(angulo - horas_ref) - 1))
+    return np.maximum(distancia, 0) / escala
+
+
+def afinidad(distancia, angulo, horas_ref):
+    espacial = .55 * np.exp(-.048 * distancia) + .45 * np.exp(-.16 * distancia)
+    return espacial * (.6 + .4 * np.exp(np.cos(angulo - horas_ref) - 1))
+
+
+def nucleo(z, angulo, referencias, normas, horas_ref, escala):
+    return afinidad(distancia_normalizada(z, referencias, normas, escala), angulo, horas_ref)
 
 
 def convolucion_numpy(x, w, b, d):
@@ -40,6 +47,10 @@ class ModeloHibrido:
         self.grilla = grilla
         self.regional = {k[4:]: v for k, v in estado.items() if k.startswith("reg_")}
         self.espacial = {k[4:]: v for k, v in estado.items() if k.startswith("cnn_")}
+        self.sectores = {k[5:]: v for k, v in estado.items() if k.startswith("zona_")}
+        if self.sectores:
+            self.referencias_sector = self.regional["referencias"] @ self.sectores["proyecciones"]
+            self.normas_sector = np.sum(self.referencias_sector ** 2, axis=-1)
         self.motor = np
         self.conv = convolucion_numpy
         if motor == "mlx":
@@ -59,10 +70,27 @@ class ModeloHibrido:
         z = representar(x, *(estado[k] for k in ("media", "escala", "centro", "pca")))
         angulo = h.astype(np.float32)[:, None] * np.float32(np.pi / 12)
         # El núcleo mantiene el mismo orden numérico que generó el CSV.
-        pesos = nucleo(z, angulo, *(estado[k] for k in self.claves))
-        anomalia = (pesos @ estado["coeficientes"] @ estado["base"]).reshape(len(x), -1, 4)
+        if self.sectores:
+            anomalia = self.predecir_sectores(z, angulo)
+        else:
+            pesos = nucleo(z, angulo, *(estado[k] for k in self.claves))
+            anomalia = (pesos @ estado["coeficientes"] @ estado["base"]).reshape(len(x), -1, 4)
         salida = estado["clima"][h] + anomalia * estado["esc_error"]
         salida[..., 0] = salida[..., 0].clip(0, 100)
+        return salida
+
+    def predecir_sectores(self, z, angulo):
+        estado = self.regional
+        sectores = self.sectores
+        global_ = distancia_normalizada(z, estado["referencias"], estado["normas"], estado["escala_dist"])
+        salida = np.zeros((len(z), self.grilla.dem.size, 4), dtype=np.float32)
+        for i, p in enumerate(sectores["proyecciones"]):
+            local = distancia_normalizada(z @ p, self.referencias_sector[i],
+                                          self.normas_sector[i], sectores["escalas"][i])
+            d = np.float32(.2) * global_ + np.float32(.8) * local
+            pesos = afinidad(d, angulo, estado["horas_ref"])
+            mapa = (pesos @ sectores["coeficientes"][i] @ estado["base"]).reshape(salida.shape)
+            salida += mapa * sectores["mezcla"][i, None, :, None]
         return salida
 
     def predecir_espacial(self, x, h):

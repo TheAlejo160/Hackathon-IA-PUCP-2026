@@ -23,6 +23,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | --- | --- |
 | [README.md](README.md) | Instalación, arranque y acceso desde Mac, Windows e iPad. |
 | [train/submission_notebook.ipynb](train/submission_notebook.ipynb) | Notebook del candidato. Guarda los resultados de ejecución y verifica el formato y los hashes. |
+| [train/candidato_v4.ipynb](train/candidato_v4.ipynb) y [train/sectorizar.py](train/sectorizar.py) | Reproducen los expertos meteorológicos por sector y el CSV v4. El backtest de mayo corre con `--mayo`. |
 | [train/candidato_v3.ipynb](train/candidato_v3.ipynb) y [train/repuntar.py](train/repuntar.py) | Entrenan las ramas regional y espacial de v3 y generan el segundo candidato de repunte. |
 | [train/candidato_v2.ipynb](train/candidato_v2.ipynb) y [train/mejorar.py](train/mejorar.py) | Reproducen el candidato v2, comparan los bloques de junio y generan el CSV y los pesos en `salidas/candidato_v2/`. |
 | [train/entrenar.py](train/entrenar.py) | Entrena el MLP con **PyTorch en CPU**, evalúa por corte temporal y genera `models/cordillera.npz` y `train/submission.csv`. |

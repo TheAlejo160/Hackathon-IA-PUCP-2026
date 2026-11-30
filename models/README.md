@@ -12,3 +12,6 @@ Para regenerar los pesos y producir el CSV, ejecuta [submission_notebook.ipynb](
 regional y sus representaciones reducidas. Se genera con
 [el notebook v3](../train/candidato_v3.ipynb). El CSV candidato se conserva en
 `salidas/candidato_v3/submission_v3.csv`.
+
+`cordillera_v4.npz` agrega cuatro expertos regionales a la arquitectura de v3.
+El [notebook v4](../train/candidato_v4.ipynb) reproduce el checkpoint y el CSV.

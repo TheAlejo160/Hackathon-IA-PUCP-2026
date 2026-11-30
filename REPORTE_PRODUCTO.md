@@ -18,7 +18,7 @@ El entrenamiento usa PyTorch en CPU para ajustar los pesos a partir de GFS y WRF
 | Skill score local frente a la climatología | 0,2890 |
 | RMSE por canal | RH 10,2872 % · T 1,0756 K · U 1,8540 m/s · V 1,7311 m/s |
 | Score público del MLP | 0,37420 |
-| Mejor puntaje público informado por el equipo | 0,42730 |
+| Mejor puntaje público informado por el equipo | 0,44985 |
 | Score privado de Kaggle | Se conoce al cierre |
 
 El perfil espacial elevó el *skill score* local de 0,1955 a 0,2890. La sesión de la CNN oficial registró 0,3377 en ese corte. Cordillera es el candidato compacto y portátil, con latencia y equivalencia de motores comprobables mediante `python -m train.medir --mlx`.
@@ -54,7 +54,7 @@ El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo,
 
 ## 6. Limitaciones y próximos pasos
 
-El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El MLP registró 0,37420 público. El equipo reportó posteriormente 0,42730 público. El privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
+El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El MLP registró 0,37420 público. El equipo reportó posteriormente 0,42730 y 0,44985 público. El privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
 
 El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. La descarga cubre hasta 48 horas y permite consultar el día siguiente completo en Lima. Las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
 
@@ -107,8 +107,45 @@ La rama regional pondera las celdas GFS cercanas al área WRF y las horas más r
 | U (m/s) | 1,67364 | **1,63047** |
 | V (m/s) | 1,62945 | **1,58062** |
 
-En 3 000 remuestreos con reemplazo de los 14 días disponibles de validación, el intervalo percentil del 95 % del incremento de *skill* fue **+0,01679 a +0,02672**. Describe la variación de esta ventana temporal, sin estimar el salto en Kaggle. El equipo informó **0,42730 público** y la captura muestra **0,53031** como primera marca. La diferencia pública observada es **0,10301**. Un *skill* de 1 exigiría error nulo en los cuatro canales bajo la métrica del reto.
+En 3 000 remuestreos con reemplazo de los 14 días disponibles de validación, el intervalo percentil del 95 % del incremento de *skill* fue **+0,01679 a +0,02672**. Describe la variación de esta ventana temporal, sin estimar el salto en Kaggle. Tras esa iteración el equipo informó **0,44985** público. La referencia de primer puesto aportada por el equipo es **0,53031**. La diferencia pública es **0,08046**. Un *skill* de 1 exigiría error nulo en los cuatro canales bajo la métrica del reto.
 
 El [notebook](train/candidato_v3.ipynb) volvió a producir los SHA-256 del CSV y del checkpoint. Para 24 mapas, las medianas locales fueron **33,65 ms con NumPy** y **29,53 ms con la rama espacial en MLX**. La diferencia absoluta máxima entre motores fue **0,0000305**. El servidor probado con GFS actual recuperó 48 horas y mostró las 24 de mañana en Lima.
 
 La prueba siguiente debe registrar en Kaggle v3 y conservar el registro público/privado por candidato. Entre cambios de modelo, una evaluación temporal en varios cortes internos con la configuración congelada ayuda a distinguir mejoras estables de ajustes a una sola semana. Un modelo climático con más parámetros se justifica si mejora el RMSE de los cuatro campos o el *skill* de manera consistente en esos cortes.
+
+
+## Candidato v4
+
+El diagnóstico del corte de junio encontró menor *skill* en la madrugada de Lima (**0,34176** entre 00:00 y 05:00) y en el relieve entre 2 500 y 4 000 m (**0,35195**). V4 reemplaza la afinidad regional uniforme de v3 por cuatro expertos con mayor peso en las celdas GFS próximas a cada sector. Las predicciones se combinan suavemente según la ubicación de cada celda fina. La CNN sigue aportando un 25 %. Se mantiene la ventana causal de tres horas y la salida RH, T, U, V.
+
+| Evaluación | V3 | V4 | Diferencia |
+| --- | ---: | ---: | ---: |
+| 16–30 de mayo, ambos entrenados hasta el 15 | 0,35230 | **0,35902** | +0,00672 |
+| 16–22 de junio | 0,34815 | **0,34918** | +0,00103 |
+| 23–30 de junio | 0,39379 | **0,40014** | +0,00635 |
+| 16–30 de junio, ambos entrenados hasta el 15 | 0,37859 | **0,38265** | +0,00406 |
+
+En todo el corte de junio bajaron temperatura y viento. El RMSE de humedad subió de 8,54793 a 8,58506 puntos porcentuales, aunque mejoró en el bloque del 23 al 30. En mayo mejoraron los cuatro canales. Un remuestreo por día del corte de junio sitúa la diferencia de *skill* entre **+0,00163 y +0,00696** en el intervalo percentil del 95 %. El remuestreo describe los 14 días observados y no anticipa el tablero privado.
+
+| Verificación | Resultado |
+| --- | --- |
+| CSV | 646 800 filas, IDs exactos, RH entre 0 y 100 y valores finitos |
+| Pesos | 25 662 369 bytes. El notebook reprodujo los pesos y el CSV |
+| Inferencia de 24 mapas | 37,60 ms de mediana NumPy y 32,73 ms con la rama CNN en MLX |
+| Equivalencia entre motores | Diferencia absoluta máxima 0,0000305 |
+| Producto | Verificado con GFS actual y pronóstico de mañana |
+
+La CNN de grilla fina por sí sola y la corrección neuronal entrenada con predicciones que excluyen un día quedaron por debajo de v4 en el corte de junio. Se priorizó el modelo más consistente en mayo y junio.
+
+### Qué hipótesis conviene probar para acercarse a 0,53031
+
+El 0,44985 público deja un error relativo promedio de **0,55015** según la métrica. Igualar 0,53031 exigiría llevarlo a **0,46969**, una reducción adicional de **14,6 %** sobre ese error. Un avance local de 0,00406 justifica evaluar un candidato, pero su equivalente público es desconocido.
+
+La prueba con mayor señal fue **incorporar semanas oficiales más cercanas al periodo de predicción**. Se mantuvo fija la arquitectura regional de cuatro sectores y la climatología de referencia de cada validación. Solo cambió cuánto historial oficial entró al ajuste. Esta prueba evalúa la rama regional por separado.
+
+| Bloque de validación | Con datos hasta dos semanas antes | Con las últimas dos semanas previas |
+| --- | ---: | ---: |
+| 16–30 de mayo | 0,21376 | **0,35032** |
+| 16–30 de junio | 0,32586 | **0,37652** |
+
+El experimento siguiente con mayor respaldo sería congelar primero las comparaciones y, en un candidato final aparte, reentrenar con todo `train.npz` oficial. El protocolo actual del proyecto mantiene el corte del **16 de junio** para el ajuste. Para abrir ese experimento hay que acordar el cambio, preservar las evidencias de validación anteriores y registrar el nuevo archivo, sus pesos y su puntaje como otra versión. El archivo `test.npz` se usa al generar predicciones sin etiquetas. Las fuentes externas y el enrutador de lenguaje quedan en el producto según la regla 7d.

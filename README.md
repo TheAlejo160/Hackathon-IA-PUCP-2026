@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El CSV es un candidato reproducible. Su *skill score* local es **0,2890**, con corte desde el 16 de junio de 2024. En el leaderboard público de Kaggle ese envío marcó **0,37420**. El equipo reportó después **0,42730** público. La captura compartida muestra **0,53031** en el primer puesto, una diferencia de **0,10301**. Falta cotejar el SHA-256 del archivo asociado al 0,42730. El puntaje privado se conoce al cierre.
+El MLP registró **0,37420** público. El equipo informó después **0,42730** y **0,44985**. La referencia de primer puesto que compartió el equipo es **0,53031**, una diferencia pública de **0,08046**. Conviene guardar el hash y el nombre de cada envío para vincular cada resultado con sus pesos. El ranking privado se conoce al cierre.
 
 ### Candidato v2 para probar en Kaggle
 
@@ -109,6 +109,17 @@ python -m app.servidor --pesos models/cordillera_v3.npz --puerto 8002
 ```
 
 El [notebook de v3](train/candidato_v3.ipynb) reproduce `salidas/candidato_v3/submission_v3.csv` y los pesos. El CSV tiene **646 800 filas** y encabezado `id,RH,T,U,V`. V3 está pendiente de evaluación en Kaggle. En un Mac Apple Silicon puedes añadir `--motor mlx` para acelerar la rama espacial. La regresión regional conserva el cálculo NumPy con el que se generó el CSV.
+
+### Cordillera v4 · expertos por sector
+
+La rama regional usa cuatro sectores solapados para ponderar más el GFS cercano a cada celda. Conserva el 25 % de contribución de la CNN espacial. Con las mismas entradas y la misma climatología de referencia que v3, v4 logró **0,35902 frente a 0,35230** en el corte de mayo y **0,38265 frente a 0,37859** en el de junio.
+
+```bash
+python -m train.sectorizar
+python -m app.servidor --pesos models/cordillera_v4.npz --puerto 8003
+```
+
+El [notebook de v4](train/candidato_v4.ipynb) genera `salidas/candidato_v4/submission_v4.csv` y los pesos correspondientes. El pronóstico usa GFS real y el CSV usa exclusivamente los archivos oficiales del concurso. V4 está pendiente de puntuación en Kaggle. La [evaluación de v4](REPORTE_PRODUCTO.md#candidato-v4) documenta sus límites y la prueba de sensibilidad a semanas de entrenamiento más recientes.
 
 ## Entrega del equipo
 
