@@ -1,37 +1,53 @@
-# Hackathon IA PUCP 2026
+# Cordillera
 
-Proyecto de equipo para convertir pronósticos GFS de aproximadamente 27 km en mapas de humedad, temperatura y viento de 3 km para la Cordillera Blanca. El reto combina un modelo reproducible en Kaggle con un producto que use esos mismos pesos y ayude a un usuario a tomar una decisión.
+Pronóstico de 3 km para agricultores y técnicos del Callejón de Huaylas. Elige una celda y pregunta por heladas, temperatura, viento o humedad. El visor muestra el valor más relevante, la hora en Lima y el pronóstico hora a hora.
 
-El repositorio de trabajo pertenece a [@TheAlejo160](https://github.com/TheAlejo160). El producto, los integrantes del equipo y el video se documentarán una vez confirmados.
+## Arranque local
 
-## Primer arranque
+Coloca el archivo oficial `static.npz` en `data/`. El visor carga los pesos incluidos en `models/cordillera.npz` y obtiene el GFS actual de Open-Meteo.
 
-1. Descarga los cuatro archivos oficiales de la competencia y colócalos en [`data/`](data/README.md). Si abriste la copia local preparada para el equipo, los archivos ya están en esa carpeta. [Datos de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data)
-2. Desde la raíz del repositorio, instala las dependencias y abre el notebook oficial. El arranque se comprobó con Python 3.13.
-
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -r requirements.txt
-   jupyter notebook train/starter_notebook.ipynb
-   ```
-
-3. Ejecuta todas las celdas. El notebook guarda `submission.csv` en su directorio de ejecución y `models/modelo.pt` en el repositorio. En Kaggle, adjunta los cuatro archivos de la competencia y activa la GPU T4 para entrenar si está disponible.
-
-## Starter de Kaggle
-
-La [copia del notebook de Kaggle](train/starter-notebook.ipynb) conserva las celdas del archivo descargado. Para trabajar desde esta carpeta, abre `train/starter_notebook.ipynb` de la plantilla, que busca los datos en `data/` y exporta los pesos. [Abrir la sesión original en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
-
-## Ejemplo de producto
+**macOS o Linux**
 
 ```bash
-python app/ejemplo_producto.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-app.txt
+.venv/bin/python -m app.servidor
 ```
 
-El ejemplo oficial descarga GFS de Open-Meteo y guarda un mapa en `app/salidas/alerta_heladas.png`. Genera la predicción por interpolación y corrección de altura. Para la entrega, el producto deberá cargar los pesos y usar el preprocesamiento del modelo seleccionado en Kaggle.
+**Windows (PowerShell con Python 3.13)**
 
-## Documentación
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-app.txt
+.venv\Scripts\python.exe -m app.servidor
+```
 
-- [Guía del equipo](docs/GUIA_EQUIPO.md) con el análisis de los materiales, el acceso a GitHub, el flujo de Kaggle y la lista de entrega.
-- [Reporte del producto](REPORTE_PRODUCTO.md) con las seis preguntas de la plantilla que debe completar el equipo.
-- [Notebook de partida](train/starter_notebook.ipynb) y [adaptador de GFS](app/gfs_forecast.py) de la plantilla oficial del DSC PUCP e IA-PUCP. [Repositorio de origen](https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026)
+Abre [Cordillera en localhost](http://127.0.0.1:8000). La primera consulta obtiene el GFS y predice las próximas 24 horas. Las consultas siguientes aprovechan el pronóstico guardado.
+
+**iPad**
+
+Inicia el servidor en el Mac o PC con `--host 0.0.0.0`. Con los dos equipos en la misma red, abre `http://IP-DEL-SERVIDOR:8000` en Safari. La inferencia se ejecuta en el servidor.
+
+## MLX en Apple Silicon
+
+```bash
+.venv/bin/python -m pip install mlx==0.32.5
+.venv/bin/python -m app.servidor --motor mlx
+```
+
+MLX y NumPy cargan los mismos pesos. Para comparar tiempos y verificar la equivalencia numérica, ejecuta `.venv/bin/python -m train.medir --mlx` con los datos oficiales.
+
+## Entrenamiento para Kaggle
+
+1. Coloca los [cuatro archivos oficiales](data/README.md) juntos en `data/`.
+2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
+3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
+
+El CSV es un candidato reproducible. Su *skill score* local es **0,2890**, con corte desde el 16 de junio de 2024. El puntaje de Kaggle queda pendiente.
+
+## Entrega del equipo
+
+- Responsable del repositorio: [@TheAlejo160](https://github.com/TheAlejo160). El nombre registrado y la lista final de integrantes quedan pendientes.
+- [Reporte del producto](REPORTE_PRODUCTO.md) y [guía del equipo](docs/GUIA_EQUIPO.md). Video pitch pendiente.
+- [Starter de la plantilla](train/starter_notebook.ipynb) y [copia del notebook de Kaggle](train/starter-notebook.ipynb). [Sesión original en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
+- Proyecto creado desde la plantilla de DSC PUCP e IA-PUCP. [Repositorio oficial](https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026)

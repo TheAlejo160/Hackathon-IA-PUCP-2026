@@ -25,7 +25,6 @@ Cada descarga de la grilla completa cuenta como ~221 llamadas (una por punto).
 Regla de la hackathon: esta función es SOLO para el producto (datos actuales).
 No la uses para bajar más data de entrenamiento ni para la submission de Kaggle.
 """
-import json
 import os
 import time
 from datetime import datetime, timezone
@@ -96,10 +95,14 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
         sub = pts[i:i + chunk]
         js = _fetch_chunk([a for a, _ in sub], [b for _, b in sub], past_hours, forecast_hours,
                           start_date, end_date)
+        if len(js) != len(sub):
+            raise RuntimeError("Open-Meteo devolvió una grilla incompleta.")
         if start_date and i + chunk < len(pts):
             time.sleep(5)   # rangos largos pesan más en el límite de la API
         for (a, b), j in zip(sub, js):
             h = j["hourly"]
+            if times is not None and h["time"] != times:
+                raise RuntimeError("Open-Meteo devolvió horas distintas entre celdas.")
             times = h["time"]
             ws = np.array(h["wind_speed_10m"], dtype=float)
             wd = np.deg2rad(np.array(h["wind_direction_10m"], dtype=float))

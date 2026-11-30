@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12382d">
+  <title>Cordillera | Pronóstico por parcela</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/consulta.js" defer></script>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor barra"><a href="/" aria-label="Inicio de Cordillera">Cordillera</a><span>Cordillera Blanca, Perú</span></div>
+  </header>
+  <main class="contenedor">
+    <div class="introduccion">
+      <h1>Pronóstico por parcela</h1>
+      <p>Consulta la temperatura, el viento o la humedad de las próximas horas en una celda de 3 km.</p>
+    </div>
+    <div class="visor">
+      <section class="mapa" aria-label="Mapa del pronóstico">
+        <div class="mapa-cabecera"><h2 id="variable">Grilla de pronóstico</h2><span aria-label="Norte arriba">N ↑</span></div>
+        <div class="marco">
+          <canvas id="mapa" width="350" height="700" aria-label="Pronóstico por celda. También puedes elegir un punto con las coordenadas."></canvas>
+        </div>
+        <div class="leyenda" hidden id="leyenda"><span id="leyenda-menor"></span><div></div><span id="leyenda-mayor"></span></div>
+        <p class="nota">Toca una celda para consultarla.</p>
+      </section>
+      <section class="consulta" aria-labelledby="consulta-titulo">
+        <h2 id="consulta-titulo">Tu consulta</h2>
+        <form id="formulario">
+          <label for="pregunta">¿Qué quieres saber?</label>
+          <input id="pregunta" type="text" maxlength="180" value="¿Habrá helada?" required>
+          <div class="temas">
+            <button type="button" data-pregunta="¿Habrá helada?">Helada</button>
+            <button type="button" data-pregunta="¿Cuál será el viento máximo?">Viento</button>
+            <button type="button" data-pregunta="¿Cuál será la humedad máxima?">Humedad</button>
+          </div>
+          <div class="coordenadas">
+            <label>Latitud <input type="number" id="latitud" step="any" required></label>
+            <label>Longitud <input type="number" id="longitud" step="any" required></label>
+          </div>
+          <button class="principal" id="consultar" type="submit">Consultar pronóstico</button>
+        </form>
+        <p id="estado" class="estado" role="status"></p>
+        <div id="resultado" class="resultado" hidden>
+          <h3 id="resultado-titulo"></h3>
+          <div id="valor" class="valor"></div>
+          <p id="diagnostico"></p>
+          <p id="detalle" class="nota"></p>
+          <details>
+            <summary>Ver pronóstico por hora</summary>
+            <table><thead><tr><th scope="col">Hora de Lima</th><th scope="col" id="tabla-unidad">Valor</th></tr></thead><tbody id="horas"></tbody></table>
+          </details>
+        </div>
+      </section>
+    </div>
+    <footer>Pronóstico estimado a partir de GFS y simulaciones WRF. Cada celda representa un área de 3 km.</footer>
+  </main>
+</body>
+</html>

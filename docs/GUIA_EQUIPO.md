@@ -47,13 +47,15 @@ La [copia del starter de Kaggle](../train/starter-notebook.ipynb) conserva las 1
 
 ## Del notebook al producto
 
+El candidato actual ya enlaza ambas piezas. [`train/submission_notebook.ipynb`](../train/submission_notebook.ipynb) genera el CSV y los pesos de Cordillera. [El visor](../README.md#arranque-local) carga ese checkpoint, consulta GFS en vivo y permite explorar la predicción por celda desde un navegador.
+
 Flujo esperado: **GFS actual de Open-Meteo → ventanas y normalización de entrenamiento → mismos pesos del modelo de Kaggle → mapas de 3 km → decisión del usuario**.
 
 1. Define primero a quién va dirigido y qué decisión puede tomar con la predicción. Considera, por ejemplo, revisar qué parcelas requieren atención ante una mínima pronosticada o comparar ventanas de viento para planificar una ruta.
 2. Reutiliza [`app/gfs_forecast.py`](../app/gfs_forecast.py) para obtener el GFS. Prueba que sus ventanas y tratamiento de huecos coincidan con los del entrenamiento. El starter interpreta las horas por su sello UTC. El ejemplo del producto construye ventanas por posición.
 3. Guarda con la entrega la configuración que hace reproducible la inferencia. El `state_dict` del starter contiene los pesos de la red. La normalización GFS, la climatología por hora y la escala de anomalías se calculan fuera de la red y el producto necesita recuperarlas también. Usa `static.npz` para la geometría y el relieve siguiendo la estrategia de distribución que permita la organización.
-4. Carga los pesos seleccionados en `app/` y reemplaza la interpolación demostrativa del ejemplo. Prueba con GFS actual, guarda temporalmente la última respuesta satisfactoria e identifica su hora si debes usarla durante una interrupción de la API. [Documentación de GFS en Open-Meteo](https://open-meteo.com/en/docs/gfs-api)
-5. Completa el [reporte del producto](../REPORTE_PRODUCTO.md). Incluye arquitectura, público, propuesta de valor, diferencia con una app usual, uso de las predicciones y limitaciones. Distingue resultados de validación con WRF de cualquier medición de campo.
+4. Si se elige otro modelo para el envío final, actualiza el cargador del visor y comprueba que apunta a los mismos pesos que generaron ese CSV. El visor actual guarda la última predicción y muestra su hora si falla la descarga. [Documentación de GFS en Open-Meteo](https://open-meteo.com/en/docs/gfs-api)
+5. Actualiza el [reporte del producto](../REPORTE_PRODUCTO.md) con el resultado de Kaggle, los integrantes y el video. Distingue resultados de validación con WRF de cualquier medición de campo.
 
 ## Entrega y fechas en hora de Lima
 
@@ -73,6 +75,8 @@ Flujo esperado: **GFS actual de Open-Meteo → ventanas y normalización de entr
 - [ ] Abrir los enlaces sin sesión y registrar los cuatro entregables en el formulario oficial que comparte la organización.
 
 La preselección exige los cuatro entregables a tiempo, un *skill score* privado mayor que cero, un producto que use el modelo de Kaggle y acceso al repo y al video. La rúbrica asigna **35** puntos al modelo, **20** al valor para el usuario, **15** al uso del modelo y funcionamiento, **10** a originalidad, **10** a reproducibilidad y **10** al video. Se eligen entre seis y ocho finalistas. En caso de empate, decide el puntaje privado de Kaggle.
+
+Para grabar la demo, muestra primero qué decide el agricultor. Después elige una celda, consulta heladas y abre la tabla horaria. Cambia a viento para mostrar que el visor reutiliza el pronóstico. Cierra con el resultado de Kaggle que obtenga el equipo y la limitación de una celda de 3 km.
 
 ## Materiales revisados
 

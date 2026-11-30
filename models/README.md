@@ -1,8 +1,5 @@
-# models/
+# Pesos del modelo
 
-Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submission de Kaggle y que carga tu producto.
+`cordillera.npz` contiene pesos de Cordillera, normalización GFS y estadísticas de climatología del tramo de entrenamiento. El notebook y el producto usan este mismo archivo. El visor lee aparte el `static.npz` oficial para la geometría y el relieve.
 
-- Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
-- Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
-
-Link a los pesos (solo si no están en esta carpeta): [pegar link]
+Para regenerar los pesos y producir el CSV, ejecuta [submission_notebook.ipynb](../train/submission_notebook.ipynb). Guarda el hash que imprime el notebook junto al registro de cada envío de Kaggle.
