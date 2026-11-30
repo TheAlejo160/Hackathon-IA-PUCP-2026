@@ -13,6 +13,7 @@ import requests
 from app.calibracion import Corrector
 from app.consultas import HORAS_GFS, interpretar, intervalo
 from app.modelo import ventanas
+from app.modelo_hibrido import ModeloHibrido, interpolar_gfs
 from app.servidor import Ciclo, Pronostico, tema_de
 
 
@@ -26,6 +27,24 @@ class ModeloFalso:
 
 
 class CordilleraTest(unittest.TestCase):
+    def test_anclaje_usa_el_gfs_actual_y_el_peso_por_variable(self):
+        x = np.arange(48, dtype=np.float32).reshape(1, 3, 2, 2, 4)
+        grilla = SimpleNamespace(vecinos=np.arange(4).reshape(4, 1),
+                                 coeficientes=np.full((4, 1), .25, dtype=np.float32))
+        np.testing.assert_array_equal(interpolar_gfs(grilla, x), [[[38., 39., 40., 41.]]])
+
+        regional = np.array([[[99., 270., 0., 0.]]], dtype=np.float32)
+        anclado = regional + np.array([[[1., 5., 5., -5.]]], dtype=np.float32)
+        previo = regional + np.array([[[1., 1., 0., 0.]]], dtype=np.float32)
+        modelo = SimpleNamespace(
+            predecir_campos_regionales=lambda *_: (regional, anclado),
+            predecir_espacial=lambda *_: regional,
+            corrector=SimpleNamespace(aplicar=lambda *_: previo.copy()),
+            ancla={"peso": np.array([.2, .4, .2, .2], dtype=np.float32)},
+        )
+        estimado = ModeloHibrido.predecir(modelo, x, ["2024061600"])
+        np.testing.assert_array_equal(estimado, [[[100., 273., 1., -1.]]])
+
     def test_correccion_respeta_limites_fisicos(self):
         grilla = SimpleNamespace(dem=ModeloFalso.grilla.dem, terreno=np.zeros((4, 5), dtype=np.float32))
         estado = dict(corr_media=np.zeros(1), corr_desv=np.ones(1), corr_proyeccion=np.zeros((1, 1)),

@@ -197,6 +197,28 @@ En celdas con humedad WRF por debajo del 30 %, v7 sobreestimó en promedio **14,
 
 ### Reentrenamiento y pruebas
 
-La variante final reajusta v6 con **2 935 horas de `train.npz`**. Para la corrección usa **960 horas** de pronósticos generados con datos anteriores a cada bloque y **184 320 muestras de celda y hora**. El notebook reproduce los pesos y el CSV byte por byte. Se verificaron **646 800 filas**, orden exacto de IDs, encabezado `id,RH,T,U,V`, magnitudes finitas y RH entre 0 y 100 %. El puntaje público de v7 queda pendiente. [Notebook de v7](train/candidato_v7.ipynb)
+La variante final reajusta v6 con **2 935 horas de `train.npz`**. Para la corrección usa **960 horas** de pronósticos generados con datos anteriores a cada bloque y **184 320 muestras de celda y hora**. El notebook reproduce los pesos y el CSV byte por byte. Se verificaron **646 800 filas**, orden exacto de IDs, encabezado `id,RH,T,U,V`, magnitudes finitas y RH entre 0 y 100 %. V7 obtuvo **0,48548** público, una mejora de **0,00122** frente a v6. [Notebook de v7](train/candidato_v7.ipynb)
 
 V7 pasó las nueve pruebas del repositorio. En el Mac, 24 mapas tardaron **86,33 ms con NumPy y 78,94 ms con MLX** de mediana. La diferencia máxima entre motores fue **0,0000305**. Se comprobó el pronóstico del día siguiente con GFS actual y el mapa horario en Chrome de escritorio y en una vista de iPad emulada.
+
+## Candidato v8
+
+V8 usa los cambios de GFS respecto a su promedio por hora UTC. Calcula ese promedio solo con el tramo de entrenamiento, interpola el GFS a cada celda WRF y retira su anomalía del objetivo. La nueva rama regional ajusta el detalle que falta. En inferencia vuelve a sumar la anomalía y mezcla la diferencia respecto a la rama regional original. Aplica un peso de **0,40 en temperatura** y **0,20 en RH, U y V**, con RH entre 0 y 100 %. Comparte las afinidades de los expertos para evitar repetir el cálculo.
+
+En la búsqueda se ensayaron **144 configuraciones de afinidad**, **96 de regresión local**, **128 de calibración con los errores de ambas ramas**, **64 de árboles** y **12 de anclaje**. También se contrastaron cuatro configuraciones con una sola rama regional y 42 pesos que cambian con el relieve, la hora o el estado del GFS. Se eligió el anclaje con peso fijo por variable. Se fijaron los pesos en los tres cortes de la segunda quincena y se comprobaron además las primeras quincenas de mayo y junio.
+
+| Ventana en horas del CSV | V7 | V8 |
+| --- | ---: | ---: |
+| 16–30 de abril | 0,216465 | **0,219965** |
+| 1–15 de mayo | 0,245137 | **0,247781** |
+| 16–31 de mayo | 0,359045 | **0,363564** |
+| 1–15 de junio | 0,419012 | **0,421973** |
+| 16–30 de junio | 0,388894 | **0,391607** |
+
+En el corte del 16 de junio el RMSE de temperatura bajó de **0,86720 a 0,84782 K**. Por encima de 3 500 m bajó de **0,85344 a 0,82891 K**. En la segunda mitad de mayo, el RMSE de RH bajó de **9,07666 a 9,01692 puntos porcentuales**. En la segunda mitad de junio quedó prácticamente igual, de **8,41855 a 8,41997**.
+
+Persisten los errores en humedad extrema. En la segunda mitad de mayo, cuando WRF marcó menos de 30 % de RH, el modelo sobreestimó **13,69 puntos porcentuales** de media. En la segunda mitad de junio, cuando WRF marcó al menos 90 %, subestimó **8,38 puntos**. En ese mismo corte el RMSE de U fue **5,68 m/s** en las celdas con magnitud WRF de U de al menos 8 m/s, frente a **1,58 m/s** en el conjunto del corte. Estos grupos se definieron con WRF para diagnosticar el error.
+
+El remuestreo pareado por días dio, para junio desde el día 16, un intervalo descriptivo del 95 % de **+0,00155 a +0,00404** en *skill*. Cubre la variación entre días del corte bajo ese remuestreo. V7 sigue como el mejor resultado público del equipo. V8 queda pendiente de evaluación en Kaggle, a la vista de una brecha pública de **0,04483** frente a la referencia informada de **0,53031**.
+
+El notebook y el entrenamiento por terminal generaron el mismo checkpoint y CSV byte por byte. El CSV cumple las **646 800 filas**, encabezado, orden de IDs y rangos verificados. Pasaron las diez pruebas. En el Mac, la mediana para 24 mapas fue de **84,38 ms en NumPy y 57,78 ms en MLX**. En los **792 mapas** oficiales, la diferencia máxima entre motores fue **0,0000611**. Se comprobó el pronóstico del día siguiente y el mapa horario con GFS actual en escritorio e iPad emulado. El checkpoint de v8 ocupa **54,5 MiB**, frente a **33,9 MiB** de v7. [Notebook de v8](train/candidato_v8.ipynb)

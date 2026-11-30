@@ -11,8 +11,9 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v3.csv` | 0,44985 |
 | `submission_v4.csv` | 0,45394 |
 | `submission_v6.csv` | 0,48426 |
+| `submission_v7.csv` | 0,48548 |
 
-La captura del equipo confirma los cuatro primeros puntajes. El equipo informó el resultado de v6. El referente público informado es **0,53031**, a **0,04605** de distancia. V6 se reproduce con `train/candidato_v6.ipynb`. Su checkpoint es `models/cordillera_v6.npz` y su CSV local está en `salidas/candidato_v6/`. El resultado privado queda pendiente.
+La captura del equipo confirma los cuatro primeros puntajes. El equipo informó los resultados de v6 y v7. El referente público informado es **0,53031**, a **0,04483** de v7. El resultado privado queda pendiente.
 
 ## Candidatos y pruebas
 
@@ -27,6 +28,7 @@ La captura del equipo confirma los cuatro primeros puntajes. El equipo informó 
 | v5 | `77c5b93f394053ca1189304f14c75772f60020c16da8e5eeff965f9089c7cdda` | `c4961a2d8b9209cbf7bfc0d6af46a8e9666730a384bde81fb69bfccbbaea7fcc` |
 | v6 | `7b91912ac148a05c6aa8b8d4e58761d37c77e5bc48c31d6ebcc56615f3413ab3` | `02c83c01aec222f8e342e024d9b22a1d914a75f8351b47be3d73ee0b1e2dbdca` |
 | v7 | `b63f465111c0398b1fb0506ef464d9309e2f3c9756a9b7076afb03e889a387a9` | `c78b50d3cf5ca962eaf6a8ef591f0421a465c5b9e96bc639be1d920064730c1d` |
+| v8 | `6fbf30af3103d90840c99db7d01650ffc1abafd3ec681ae06b16ba60f2bcebf0` | `674f05fcedeb5481b48d5092a874406414a2a19940558c5fb30dee7641f3a8c4` |
 
 - CSV v4, v5 y v6 verificados con **646 800 filas**, orden e IDs exactos, sin duplicados y con magnitudes finitas. En NumPy/MLX ambas variantes difieren como máximo en 0,0000305. Los visores v5 y v6 usan el GFS y el checkpoint correspondientes en los puertos 8004 y 8005.
 - Con 10 % restante de la ventana corta se programó el recordatorio **Retomar Cordillera** para las **08:10 en Lima**, después del reinicio estimado para las 08:01. La tarea puede retomarse leyendo este archivo. Kaggle sigue pendiente.
@@ -53,7 +55,14 @@ El backtest terminó. Se mantiene v6. En el control de mayo, la referencia marc�
 
 ## Estado de v7
 
-- [Notebook reproducible](train/candidato_v7.ipynb), [pesos v7](models/cordillera_v7.npz) y CSV local en `salidas/candidato_v7/submission_v7.csv`. Listo para evaluar en Kaggle con autorización del propietario. V6 sigue como mejor puntuación pública confirmada.
+- [Notebook reproducible](train/candidato_v7.ipynb), [pesos v7](models/cordillera_v7.npz) y CSV local en `salidas/candidato_v7/submission_v7.csv`. El equipo confirmó **0,48548** público.
 - `python -m train.calibrar_residuos --validar 2024061600` reentrena las dos arquitecturas para el corte de junio e imprime *skill*, RMSE y sesgo en extremos de humedad. Cambia el corte a `2024051600` o `2024041600` para reproducir las otras ventanas. `python -m train.calibrar_residuos` reproduce el ajuste completo.
 - En horas del CSV, v7 ganó **0,002174** en abril, **0,000514** en mayo y **0,002089** en junio. Las mediciones locales y el punto débil de humedad están en el [reporte del candidato](REPORTE_PRODUCTO.md#candidato-v7). Los ensayos intermedios se conservan localmente en `salidas/experimentos_v7/`.
 - Siguiente hipótesis para contrastar. Entrenar una corrección por régimen de humedad estimado con GFS y agrupar el diagnóstico por altitud y hora local. Probarla en cortes temporales con un criterio de selección fijado antes del entrenamiento. Las 27 reponderaciones de extremos que ya se ensayaron están en `salidas/experimentos_v7/extremos.json`.
+
+## Estado de v8
+
+- [Notebook reproducible](train/candidato_v8.ipynb), [pesos v8](models/cordillera_v8.npz) y CSV local en `salidas/candidato_v8/submission_v8.csv`. Para confirmar el puntaje público, el propietario decide el envío a Kaggle.
+- `python -m train.anclar --validar 2024061600` reentrena v7 y v8 para el corte de junio. `python -m train.anclar` vuelve a entrenar con todo el historial oficial y genera los artefactos finales. El visor de v8 arranca con `python -m app.servidor --pesos models/cordillera_v8.npz --puerto 8008`. Añade `--motor mlx` en Mac Apple Silicon.
+- El [reporte de v8](REPORTE_PRODUCTO.md#candidato-v8) documenta los cinco cortes y los errores de humedad y viento intenso. `salidas/experimentos_v8/` conserva los resultados por variante, los pronósticos de los cortes y el diagnóstico de extremos. `pesos_por_regimen.json` registra las 42 pruebas de mezcla adaptativa. La mejora más estable de v8 vino de la temperatura.
+- Siguiente ensayo. Evaluar una rama de corrección de humedad y de viento por separado. Medir su error en humedad seca y saturada y en vientos fuertes. Conservar las cinco ventanas y fijar los pesos antes de comprobar las dos primeras quincenas. El dato pendiente de mayor valor es el puntaje público de v8.

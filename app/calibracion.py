@@ -49,25 +49,48 @@ def rasgos(g, entorno, x, horas, pred, puntos=slice(None)):
     return np.concatenate(partes, axis=-1).astype(np.float32)
 
 
-def transformar(x, media, desv, proyeccion):
-    z = ((x - media) / desv).clip(-7, 7)
+def transformar(x, media, desv, proyeccion, motor=np):
+    z = motor.clip((x - media) / desv, -7, 7)
     a = z @ proyeccion
-    return np.column_stack((np.ones(len(z), dtype=np.float32), z * .35, np.cos(a), np.sin(a)))
+    return motor.concatenate((motor.ones((len(z), 1), dtype=motor.float32), z * .35,
+                              motor.cos(a), motor.sin(a)), axis=1)
 
 
 class Corrector:
-    def __init__(self, grilla, estado):
+    def __init__(self, grilla, estado, motor="numpy"):
         self.grilla = grilla
         self.relieve = describir_relieve(grilla)
         self.media = estado["corr_media"]
         self.desv = estado["corr_desv"]
         self.proyeccion = estado["corr_proyeccion"]
         self.coeficientes = estado["corr_coeficientes"]
+        self.predecir = self.predecir_numpy
+        if motor == "mlx":
+            import mlx.core as mx
+
+            media, desv, proyeccion, coeficientes = map(mx.array, (
+                self.media, self.desv, self.proyeccion, self.coeficientes,
+            ))
+
+            @mx.compile
+            def corregir(entradas):
+                return transformar(entradas, media, desv, proyeccion, mx) @ coeficientes
+
+            self.predecir = lambda entradas: np.array(corregir(mx.array(entradas)))
+
+    def predecir_numpy(self, entradas):
+        # Limita las matrices de senos y cosenos al tamaño de un mapa.
+        salida = np.empty((len(entradas), self.coeficientes.shape[1]),
+                          dtype=np.result_type(entradas, self.coeficientes))
+        for inicio in range(0, len(entradas), self.grilla.dem.size):
+            lote = slice(inicio, inicio + self.grilla.dem.size)
+            phi = transformar(entradas[lote], self.media, self.desv, self.proyeccion)
+            salida[lote] = phi @ self.coeficientes
+        return salida
 
     def aplicar(self, x, h, regional, combinado):
         local = rasgos(self.grilla, self.relieve, x, h, regional)
-        phi = transformar(local.reshape(-1, local.shape[-1]), self.media, self.desv, self.proyeccion)
-        residuo = (phi @ self.coeficientes).reshape(combinado.shape) * ESCALA
+        residuo = self.predecir(local.reshape(-1, local.shape[-1])).reshape(combinado.shape) * ESCALA
         salida = combinado + PESO_CORRECCION * residuo.clip(-LIMITE, LIMITE)
         salida[..., 0] = salida[..., 0].clip(0, 100)
         return salida

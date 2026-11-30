@@ -9,6 +9,7 @@ data/*
 !models/cordillera_v5.npz
 !models/cordillera_v6.npz
 !models/cordillera_v7.npz
+!models/cordillera_v8.npz
 *.csv
 hackathon-ia-pucp-2026.zip
 

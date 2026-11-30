@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El mejor puntaje público informado por el equipo es **0,48426 con v6**. La referencia de primer puesto informada es **0,53031**, a **0,04605** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
+El mejor puntaje público informado por el equipo es **0,48548 con v7**. La referencia de primer puesto informada es **0,53031**, a **0,04483** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -170,7 +170,25 @@ python -m train.calibrar_residuos
 python -m app.servidor --pesos models/cordillera_v7.npz --puerto 8006
 ```
 
-El primer comando reentrena para el corte elegido y compara v6 y v7 con las mismas horas. El segundo reproduce el ajuste final con los **2 935 registros horarios oficiales**, igual que el [notebook v7](train/candidato_v7.ipynb). El CSV queda en `salidas/candidato_v7/submission_v7.csv` y está pendiente de evaluación en Kaggle. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
+El primer comando reentrena para el corte elegido y compara v6 y v7 con las mismas horas. El segundo reproduce el ajuste final con los **2 935 registros horarios oficiales**, igual que el [notebook v7](train/candidato_v7.ipynb). El CSV queda en `salidas/candidato_v7/submission_v7.csv`. V7 obtuvo **0,48548** público.
+
+### Cordillera v8 · corrección del detalle local de GFS
+
+La rama anclada interpola GFS a 3 km y calcula cuánto se aparta del promedio histórico para esa hora UTC. Durante el entrenamiento, los expertos regionales aprenden la diferencia entre WRF y ese cambio de GFS. Al pronosticar, recuperan el detalle local y la mezcla final incorpora más de esa corrección en temperatura. Ambas ramas comparten el cálculo de afinidades regionales. [Arquitectura y errores por variable](REPORTE_PRODUCTO.md#candidato-v8)
+
+| Corte local en horas del CSV | V7 | V8 |
+| --- | ---: | ---: |
+| 16–30 de junio | 0,388894 | **0,391607** |
+| 16–31 de mayo | 0,359045 | **0,363564** |
+| 16–30 de abril | 0,216465 | **0,219965** |
+
+```bash
+python -m train.anclar --validar 2024061600
+python -m train.anclar
+python -m app.servidor --pesos models/cordillera_v8.npz --puerto 8008
+```
+
+El primer comando compara v7 y v8 en junio. El segundo reproduce el entrenamiento del [notebook v8](train/candidato_v8.ipynb) y genera `salidas/candidato_v8/submission_v8.csv`. El tercero sirve el mismo checkpoint con GFS actual. En Mac Apple Silicon añade `--motor mlx`. El puntaje de v8 queda pendiente en Kaggle. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
 
 ## Entrega del equipo
 

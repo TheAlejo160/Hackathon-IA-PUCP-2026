@@ -48,47 +48,74 @@ def convolucion_numpy(x, w, b, d):
     return parches.reshape(*x.shape[:3], -1) @ w.reshape(w.shape[0], -1).T + b
 
 
+def interpolar_gfs(grilla, x):
+    actual = x[:, 2].reshape(len(x), -1, 4)
+    return sum(actual[:, indices] * peso[:, None]
+               for indices, peso in zip(grilla.vecinos, grilla.coeficientes))
+
+
+def separar_base(base, celdas):
+    campos = base.reshape(len(base), celdas, 4)
+    return tuple(campos[:, :, i:i + 2].reshape(len(base), -1).copy() for i in (0, 2))
+
+
 class ModeloRegional:
     def __init__(self, grilla, estado):
         self.grilla = grilla
         self.regional = {k[4:]: v for k, v in estado.items() if k.startswith("reg_")}
         self.sectores = {k[5:]: v for k, v in estado.items() if k.startswith("zona_")}
+        self.ancla = {k[6:]: v for k, v in estado.items() if k.startswith("ancla_")}
         if self.sectores:
             self.referencias_sector = self.regional["referencias"] @ self.sectores["proyecciones"]
             self.normas_sector = np.sum(self.referencias_sector ** 2, axis=-1)
+            if self.sectores["proyecciones"].ndim == 4:
+                self.bases_sector = separar_base(self.regional["base"], grilla.dem.size)
+                if self.ancla:
+                    self.bases_ancladas = separar_base(self.ancla["base"], grilla.dem.size)
         self.claves = ("referencias", "normas", "horas_ref", "escala_dist")
 
     def predecir_regional(self, x, h):
+        return self.predecir_campos_regionales(x, h)[0]
+
+    def predecir_campos_regionales(self, x, h):
         estado = self.regional
         z = representar(x, *(estado[k] for k in ("media", "escala", "centro", "pca")))
         angulo = h.astype(np.float32)[:, None] * np.float32(np.pi / 12)
+        anclado = None
         # El núcleo mantiene el mismo orden numérico que generó el CSV.
         if self.sectores:
-            anomalia = self.predecir_sectores(z, angulo)
+            anomalia, anclado = self.predecir_sectores(z, angulo)
         else:
             pesos = nucleo(z, angulo, *(estado[k] for k in self.claves))
             anomalia = (pesos @ estado["coeficientes"] @ estado["base"]).reshape(len(x), -1, 4)
         salida = estado["clima"][h] + anomalia * estado["esc_error"]
         salida[..., 0] = salida[..., 0].clip(0, 100)
-        return salida
+        if anclado is not None:
+            gfs = interpolar_gfs(self.grilla, x) - self.ancla["clima_gfs"][h]
+            anclado = self.ancla["clima"][h] + anclado * self.ancla["esc_error"] + gfs
+            anclado[..., 0] = anclado[..., 0].clip(0, 100)
+        return salida, anclado
 
     def predecir_sectores(self, z, angulo):
         estado = self.regional
         sectores = self.sectores
         global_ = distancia_normalizada(z, estado["referencias"], estado["normas"], estado["escala_dist"])
         salida = np.zeros((len(z), self.grilla.dem.size, 4), dtype=np.float32)
+        anclada = np.zeros_like(salida) if self.ancla else None
         especializado = sectores["proyecciones"].ndim == 4
         if especializado:
-            base = estado["base"].reshape(len(estado["base"]), self.grilla.dem.size, 4)
             for i, proyecciones in enumerate(sectores["proyecciones"]):
                 for j, canales in enumerate((slice(0, 2), slice(2, 4))):
                     local = distancia_normalizada(z @ proyecciones[j], self.referencias_sector[i, j],
                                                   self.normas_sector[i, j], sectores["escalas"][i, j])
                     d = distancia_sector(global_, local, especializado=True)
                     pesos = afinidad(d, angulo, estado["horas_ref"])
-                    componentes = base[:, :, canales].reshape(len(base), -1)
-                    mapa = pesos @ sectores["coeficientes"][i, j] @ componentes
-                    salida[..., canales] += mapa.reshape(len(z), -1, 2) * sectores["mezcla"][i, None, :, None]
+                    mezcla = sectores["mezcla"][i, None, :, None]
+                    mapa = pesos @ sectores["coeficientes"][i, j] @ self.bases_sector[j]
+                    salida[..., canales] += mapa.reshape(len(z), -1, 2) * mezcla
+                    if anclada is not None:
+                        mapa = pesos @ self.ancla["coeficientes"][i, j] @ self.bases_ancladas[j]
+                        anclada[..., canales] += mapa.reshape(len(z), -1, 2) * mezcla
         else:
             for i, p in enumerate(sectores["proyecciones"]):
                 local = distancia_normalizada(z @ p, self.referencias_sector[i],
@@ -97,7 +124,7 @@ class ModeloRegional:
                 pesos = afinidad(d, angulo, estado["horas_ref"])
                 mapa = (pesos @ sectores["coeficientes"][i] @ estado["base"]).reshape(salida.shape)
                 salida += mapa * sectores["mezcla"][i, None, :, None]
-        return salida
+        return salida, anclada
 
 
 class ModeloHibrido(ModeloRegional):
@@ -121,7 +148,7 @@ class ModeloHibrido(ModeloRegional):
         if "corr_coeficientes" in estado:
             from app.calibracion import Corrector
 
-            self.corrector = Corrector(grilla, estado)
+            self.corrector = Corrector(grilla, estado, motor)
 
     def predecir_espacial(self, x, h):
         estado, motor = self.espacial, self.motor
@@ -145,10 +172,13 @@ class ModeloHibrido(ModeloRegional):
         resultados = []
         for i in range(0, len(h), 24):
             lote, horas = x[i:i + 24], h[i:i + 24]
-            regional = self.predecir_regional(lote, horas)
+            regional, anclado = self.predecir_campos_regionales(lote, horas)
             espacial = self.predecir_espacial(lote, horas)
             combinado = regional + PESO_CNN * (espacial - regional)
             if self.corrector is not None:
                 combinado = self.corrector.aplicar(lote, horas, regional, combinado)
+            if anclado is not None:
+                combinado += self.ancla["peso"] * (anclado - regional)
+                combinado[..., 0] = combinado[..., 0].clip(0, 100)
             resultados.append(combinado)
         return np.concatenate(resultados)
