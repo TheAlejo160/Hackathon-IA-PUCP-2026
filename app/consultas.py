@@ -26,7 +26,7 @@ HORA = r"\ba\s+la[s]?\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b"
 SIGUIENTES = r"\b(?:proximas|siguientes)\s+(\d+)\s+horas?\b"
 HORAS_LETRAS = dict(zip("una dos tres cuatro cinco seis siete ocho nueve diez once doce".split(), range(1, 13)))
 OPERACION_EXPLICITA = {
-    "min": r"min|minim[oa]s?|menor(?:es)?|mas baj[oa]s?|punto mas frio|mas (?:debil|suave)|menos (?:viento|intens[oa]|humedad)",
+    "min": r"min|minim[oa]s?|menor(?:es)?|mas baj[oa]s?|punto mas frio|mas (?:debil|suave)|menos (?:viento|intens[oa]|humedad|fuerza)",
     "max": r"max|maxim[oa]s?|mayor(?:es)?|mas alt[oa]s?|pico(?:s)?|tope|punto mas caluroso|mas (?:fuerte|intens[oa]|calor)",
     "media": r"promedi\w*|medi[oa]s?|media aritmetica|valor tipico|en un dia tipico|en promedio",
 }

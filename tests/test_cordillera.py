@@ -140,6 +140,7 @@ class CordilleraTest(unittest.TestCase):
             ("¿Cuál será el valor más bajo de temperatura?", "temperatura", "min"),
             ("¿Hasta dónde llega el pico de calor?", "temperatura", "max"),
             ("¿Cuándo pega menos el viento?", "viento", "min"),
+            ("¿A qué hora soplará con menos fuerza durante las próximas seis horas?", "viento", "min"),
             ("¿En qué zona estará más húmedo?", "humedad", "max"),
             ("¿Cuánto viento va a hacer en promedio de aquí a tres horas?", "viento", "media"),
         ]
