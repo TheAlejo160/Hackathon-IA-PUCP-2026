@@ -1,0 +1,93 @@
+"""Modelo v3: regresión regional y corrección espacial neuronal."""
+import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
+
+from app.modelo import horas_utc, pasar_red
+
+PESO_CNN = np.float32(0.25)
+LAG = np.array([.4, .6, 1.], dtype=np.float32)
+
+
+def rasgos_regionales(x):
+    centrales = x[:, :, 2:14, 2:11]
+    t = centrales[..., 1] - np.float32(273.15)
+    vapor = np.log(np.maximum(centrales[..., 0] / 100, .06)) + 17.67 * t / (t + 243.5)
+    rapidez = np.hypot(centrales[..., 2], centrales[..., 3])
+    return np.concatenate((centrales, vapor[..., None], rapidez[..., None]), axis=-1)
+
+
+def representar(x, media, escala, centro, pca):
+    normal = (rasgos_regionales(x) - media) / escala
+    return ((normal * LAG[None, :, None, None, None]).reshape(len(x), -1) - centro) @ pca
+
+
+def nucleo(z, angulo, referencias, normas, horas_ref, escala):
+    distancia = np.sum(z * z, axis=1)[:, None] + normas - 2 * (z @ referencias.T)
+    d = np.maximum(distancia, 0) / escala
+    afinidad = .55 * np.exp(-.048 * d) + .45 * np.exp(-.16 * d)
+    return afinidad * (.6 + .4 * np.exp(np.cos(angulo - horas_ref) - 1))
+
+
+def convolucion_numpy(x, w, b, d):
+    relleno = np.pad(x, ((0, 0), (d, d), (d, d), (0, 0)))
+    parches = sliding_window_view(relleno, (2 * d + 1, 2 * d + 1), axis=(1, 2))
+    parches = parches[..., ::d, ::d].transpose(0, 1, 2, 4, 5, 3)
+    return parches.reshape(*x.shape[:3], -1) @ w.reshape(w.shape[0], -1).T + b
+
+
+class ModeloHibrido:
+    def __init__(self, grilla, estado, motor):
+        self.grilla = grilla
+        self.regional = {k[4:]: v for k, v in estado.items() if k.startswith("reg_")}
+        self.espacial = {k[4:]: v for k, v in estado.items() if k.startswith("cnn_")}
+        self.motor = np
+        self.conv = convolucion_numpy
+        if motor == "mlx":
+            import mlx.core as mx
+
+            self.motor = mx
+            self.conv = lambda x, w, b, d: mx.conv2d(x, w, padding=d, dilation=d) + b
+        self.claves = ("referencias", "normas", "horas_ref", "escala_dist")
+        self.conv_pesos = [(self.motor.array(self.espacial[f"enc{i}"]),
+                            self.motor.array(self.espacial[f"bias{i}"]))
+                           for i in range(3)]
+        self.dec = {f"{k}{i}": self.motor.array(self.espacial[f"{k}{i}"])
+                    for i in range(3) for k in ("w", "b")}
+
+    def predecir_regional(self, x, h):
+        estado = self.regional
+        z = representar(x, *(estado[k] for k in ("media", "escala", "centro", "pca")))
+        angulo = h.astype(np.float32)[:, None] * np.float32(np.pi / 12)
+        # El núcleo mantiene el mismo orden numérico que generó el CSV.
+        pesos = nucleo(z, angulo, *(estado[k] for k in self.claves))
+        anomalia = (pesos @ estado["coeficientes"] @ estado["base"]).reshape(len(x), -1, 4)
+        salida = estado["clima"][h] + anomalia * estado["esc_error"]
+        salida[..., 0] = salida[..., 0].clip(0, 100)
+        return salida
+
+    def predecir_espacial(self, x, h):
+        estado, motor = self.espacial, self.motor
+        g = self.grilla
+        n, _, filas, cols, _ = x.shape
+        escala = (x - estado["media"]) / estado["desv"]
+        codigo = motor.array(escala.transpose(0, 2, 3, 1, 4).reshape(n, filas, cols, 12))
+        for (w, b), d in zip(self.conv_pesos, (1, 2, 1)):
+            codigo = motor.maximum(self.conv(codigo, w, b, d), 0)
+        cod = np.array(codigo).reshape(n, filas * cols, -1)
+        local = (cod[:, g.vecinos] * g.coeficientes[..., None]).sum(1)
+        contexto = np.broadcast_to(cod.mean(1, keepdims=True), local.shape)
+        celda = np.broadcast_to(estado["celdas"], (*local.shape[:2], estado["celdas"].shape[1]))
+        entrada = np.concatenate((g.entradas(x, h, estado), local, contexto, celda), axis=-1)
+        salida = estado["clima"][h] + np.array(pasar_red(motor.array(entrada), self.dec, motor.maximum)) * estado["esc_error"]
+        salida[..., 0] = salida[..., 0].clip(0, 100)
+        return salida
+
+    def predecir(self, x, tiempos):
+        h = horas_utc(tiempos)
+        resultados = []
+        for i in range(0, len(h), 24):
+            lote, horas = x[i:i + 24], h[i:i + 24]
+            regional = self.predecir_regional(lote, horas)
+            espacial = self.predecir_espacial(lote, horas)
+            resultados.append(regional + PESO_CNN * (espacial - regional))
+        return np.concatenate(resultados)

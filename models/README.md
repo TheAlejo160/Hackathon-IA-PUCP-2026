@@ -7,3 +7,8 @@ Para regenerar los pesos y producir el CSV, ejecuta [submission_notebook.ipynb](
 `cordillera_v2.npz` contiene el candidato de regresión de Fourier reproducible con
 [el notebook de v2](../train/candidato_v2.ipynb). Para usarlo en el visor, pásalo con
 `python -m app.servidor --pesos models/cordillera_v2.npz --puerto 8001`.
+
+`cordillera_v3.npz` contiene los parámetros de la CNN, el estado de la regresión
+regional y sus representaciones reducidas. Se genera con
+[el notebook v3](../train/candidato_v3.ipynb). El CSV candidato se conserva en
+`salidas/candidato_v3/submission_v3.csv`.

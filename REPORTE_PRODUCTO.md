@@ -17,7 +17,8 @@ El entrenamiento usa PyTorch en CPU para ajustar los pesos a partir de GFS y WRF
 | Corte temporal | Validación desde 2024-06-16 00:00 UTC |
 | Skill score local frente a la climatología | 0,2890 |
 | RMSE por canal | RH 10,2872 % · T 1,0756 K · U 1,8540 m/s · V 1,7311 m/s |
-| Score público de Kaggle | 0,37420 |
+| Score público del MLP | 0,37420 |
+| Mejor puntaje público informado por el equipo | 0,42730 |
 | Score privado de Kaggle | Se conoce al cierre |
 
 El perfil espacial elevó el *skill score* local de 0,1955 a 0,2890. La sesión de la CNN oficial registró 0,3377 en ese corte. Cordillera es el candidato compacto y portátil, con latencia y equivalencia de motores comprobables mediante `python -m train.medir --mlx`.
@@ -53,9 +54,9 @@ El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo,
 
 ## 6. Limitaciones y próximos pasos
 
-El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El leaderboard público de este candidato es 0,37420; el privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
+El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El MLP registró 0,37420 público. El equipo reportó posteriormente 0,42730 público. El privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
 
-El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. El horizonte llega hasta 24 horas y las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
+El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. La descarga cubre hasta 48 horas y permite consultar el día siguiente completo en Lima. Las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
 
 El iPad se conecta al servidor por navegador. Para inferencia en un iPad compatible con Apple Silicon como aplicación nativa, habría que portar el preprocesamiento y probar una versión Swift con los mismos pesos. Windows usa el motor NumPy del servidor. [MLX Swift](https://github.com/ml-explore/mlx-swift) · [Plataformas de MLX Python](https://ml-explore.github.io/mlx/build/html/install.html)
 
@@ -86,3 +87,28 @@ Cordillera v2 aprende anomalías WRF a partir de tres horas de GFS. Proyecta el 
 Se ensayaron una CNN sobre la grilla gruesa con un decodificador por celda (0,3180), una regresión con núcleo gaussiano (0,3626) y la aproximación de Fourier empaquetada (0,3572). La aproximación elegida permite inferencia con NumPy y MLX usando solo parámetros y estadísticas agregadas. Su archivo ocupa 11 085 479 bytes. En el Mac, la mediana para 24 mapas fue **0,78 ms con NumPy** y **1,34 ms con MLX**, con diferencia absoluta máxima de **0,0000801**.
 
 El [notebook de v2](train/candidato_v2.ipynb) reproduce el CSV y sus pesos. El MLP de la rama principal conserva el resultado público **0,37420**. V2 queda pendiente de evaluación en Kaggle. El ranking público se calcula con aproximadamente el 30 % de la prueba y el resultado final con el 70 % restante.
+
+La decisión de priorización ordena las celdas con horas estimadas bajo 0 °C por el primer cruce y, en caso de empate, la mínima. El usuario puede ir a una celda de la lista y revisar su serie. La elevación del archivo oficial sirve de contexto. Esta señal describe el pronóstico de la celda. Para estimar daños reales harían falta mediciones y umbrales específicos del cultivo.
+
+## Candidato v3
+
+La rama regional pondera las celdas GFS cercanas al área WRF y las horas más recientes de la ventana. Calcula dos variables a partir de las cuatro originales, un indicador del vapor de agua y la magnitud del viento. Proyecta los campos en 512 componentes principales y ajusta una regresión regularizada con dos escalas espaciales del núcleo. Reconstruye la salida sobre 160 modos espaciales WRF. La CNN codifica las tres horas gruesas y combina esos rasgos con relieve, vecindad y valores aprendidos por celda. Se eligen 42 épocas y se fija la mezcla **75 % regional / 25 % espacial** tras comparar el tramo de ajuste. Ambas ramas se ajustan con horas anteriores al 16 de junio.
+
+| Ventana de junio de 2024 | V2 | V3 |
+| --- | ---: | ---: |
+| 16–22, ajuste | 0,32862 | **0,34815** |
+| 23–30, control temporal | 0,37076 | **0,39379** |
+| Total | 0,35719 | **0,37859** |
+
+| Variable | RMSE v2 | RMSE v3 |
+| --- | ---: | ---: |
+| RH (%) | 8,78762 | **8,54793** |
+| T (K) | 0,96963 | **0,91443** |
+| U (m/s) | 1,67364 | **1,63047** |
+| V (m/s) | 1,62945 | **1,58062** |
+
+En 3 000 remuestreos con reemplazo de los 14 días disponibles de validación, el intervalo percentil del 95 % del incremento de *skill* fue **+0,01679 a +0,02672**. Describe la variación de esta ventana temporal, sin estimar el salto en Kaggle. El equipo informó **0,42730 público** y la captura muestra **0,53031** como primera marca. La diferencia pública observada es **0,10301**. Un *skill* de 1 exigiría error nulo en los cuatro canales bajo la métrica del reto.
+
+El [notebook](train/candidato_v3.ipynb) volvió a producir los SHA-256 del CSV y del checkpoint. Para 24 mapas, las medianas locales fueron **33,65 ms con NumPy** y **29,53 ms con la rama espacial en MLX**. La diferencia absoluta máxima entre motores fue **0,0000305**. El servidor probado con GFS actual recuperó 48 horas y mostró las 24 de mañana en Lima.
+
+La prueba siguiente debe registrar en Kaggle v3 y conservar el registro público/privado por candidato. Entre cambios de modelo, una evaluación temporal en varios cortes internos con la configuración congelada ayuda a distinguir mejoras estables de ajustes a una sola semana. Un modelo climático con más parámetros se justifica si mejora el RMSE de los cuatro campos o el *skill* de manera consistente en esos cortes.

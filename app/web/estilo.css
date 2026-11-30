@@ -78,6 +78,12 @@ input, select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #
 .temas button:hover { background: #e7eee5; }
 .principal { min-height: 46px; border: 1px solid var(--pino); border-radius: 5px; background: var(--pino); color: #fff; font-weight: 650; }
 .principal:hover { background: #1e513f; }
+.prioridad { margin-top: .8rem; padding: .75rem; background: var(--papel); border: 1px solid var(--linea); }
+.prioridad h4 { margin: 0; }
+.prioridad ol { margin: .5rem 0 0; padding-inline-start: 1.25rem; }
+.prioridad li + li { margin-top: .4rem; }
+.prioridad button { min-height: 44px; padding: .45rem .6rem; text-align: left; width: 100%; color: var(--pino); border: 1px solid var(--linea); background: #fff; border-radius: 5px; }
+.prioridad button:hover { background: #e7eee5; }
 #adicionales { margin: .5rem 0; padding-inline-start: 1.3rem; }
 .estado[data-aviso] { color: #803413; }
 .estado { min-height: 1.3em; margin: .65rem 0; }

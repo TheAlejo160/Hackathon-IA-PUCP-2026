@@ -9,6 +9,8 @@ from math import sqrt
 from pathlib import Path
 
 LIMA = timezone(timedelta(hours=-5))
+HORAS_GFS = 48
+DIAS = {"hoy": 0, "mañana": 1, "pasado mañana": 2}
 MODELO = Path(__file__).resolve().parents[1] / "models" / "consultas.json"
 VARIABLES = ("temperatura", "viento", "humedad")
 UNIDADES = {"temperatura": "°C", "viento": "km/h", "humedad": "%"}
@@ -89,6 +91,7 @@ class Consulta:
     periodo: Periodo
     umbral: tuple | None
     regional: bool = False
+    priorizar: bool = False
 
 
 FRANJAS = {"madrugada": (0, 5), "manana": (6, 11), "tarde": (12, 17), "noche": (18, 23)}
@@ -103,7 +106,7 @@ NOMBRES_OP = {"min": "mínimo", "max": "máximo", "media": "promedio", "hora": "
 
 
 def leer_periodo(texto):
-    if re.search(r"\b(?:ayer|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|mes|anoche)\b|\d{1,4}[-/]\d", texto):
+    if re.search(r"\b(?:ayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|mes|anoche)\b|\d{1,4}[-/]\d", texto):
         raise ValueError(SIN_PERIODO)
     franjas = re.findall(r"\b(madrugada|tarde|noche)\b", texto)
     sin_manana = re.sub(r"\b(?:por la|de la|en la|esta) manana\b", "", texto)
@@ -112,7 +115,12 @@ def leer_periodo(texto):
     manana = bool(re.search(r"\bmanana\b", sin_manana))
     hoy = bool(re.search(r"\b(?:hoy|esta (?:noche|tarde|manana|madrugada))\b", texto))
     ahora = bool(re.search(r"\b(?:ahora|ahorita|actual|actualmente|este momento)\b", texto))
-    dia = "ahora" if ahora else "mañana" if manana else "hoy" if hoy else ""
+    if ahora:
+        dia = "ahora"
+    elif re.search(r"\bpasado manana\b", sin_manana):
+        dia = "pasado mañana"
+    else:
+        dia = "mañana" if manana else "hoy" if hoy else ""
     rango = re.search(RANGO, texto)
     tramo = re.search(SIGUIENTES, texto)
     texto = re.sub(r"\b(?:al |a la |a )?mediodia\b", "a las 12:00", texto)
@@ -142,12 +150,12 @@ def leer_periodo(texto):
         # «A las seis de la tarde» identifica las 18, incluso en el límite de la franja.
         franja = None
     n = int(tramo[1]) if tramo else None
-    if n is not None and not 1 <= n <= 24:
-        raise ValueError("Elige un horizonte de 1 a 24 horas.")
+    if n is not None and not 1 <= n <= HORAS_GFS:
+        raise ValueError(f"Elige un horizonte de 1 a {HORAS_GFS} horas.")
     if dentro:
         n = int(dentro[1])
-        if not 0 <= n < 24:
-            raise ValueError("Elige una hora dentro de las próximas 24 horas.")
+        if not 0 <= n < HORAS_GFS:
+            raise ValueError(f"Elige una hora dentro de las próximas {HORAS_GFS} horas.")
         hora = n
         dia = "dentro"
     resto = re.sub(r"\bdentro de \d+ horas?\b", "", texto)
@@ -269,6 +277,13 @@ def interpretar(pregunta, contexto=None):
 
 
 def planificar(pregunta, contexto=None):
+    texto = normalizar(pregunta)
+    accion = re.search(r"\b(?:prioriza\w*|revis(?:ar|o) primero|proteg(?:er|o) primero|atend(?:er|o) primero|inspeccion(?:ar|o) primero)\b", texto)
+    if accion:
+        consulta = interpretar(pregunta, contexto)
+        if not consulta.helada or consulta.umbral or consulta.regional:
+            raise ValueError("Para priorizar por helada, indica un periodo. Ejemplo: «¿Qué parcelas reviso primero por helada mañana?»")
+        return (replace(consulta, priorizar=True),)
     # Cada parte compuesta debe nombrar su variable y lo que quiere calcular.
     try:
         return (interpretar(pregunta, contexto),)
@@ -295,8 +310,8 @@ def intervalo(consulta, tiempos, ahora):
     actual = datetime.fromtimestamp(ahora, LIMA).replace(minute=0, second=0, microsecond=0)
     fin = actual + timedelta(hours=p.horas or 24)
     inicio = actual
-    if p.dia in ("hoy", "mañana"):
-        inicio = actual.replace(hour=0) + timedelta(days=int(p.dia == "mañana"))
+    if p.dia in DIAS:
+        inicio = actual.replace(hour=0) + timedelta(days=DIAS[p.dia])
         fin = inicio + timedelta(days=1)
     hora = p.hora
     if p.dia == "ahora":

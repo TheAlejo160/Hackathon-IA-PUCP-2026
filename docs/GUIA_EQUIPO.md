@@ -113,6 +113,8 @@ Para grabar la demo, muestra primero qué decide el agricultor. Después elige u
 
 ## Materiales revisados
 
+La [auditoría de requisitos](AUDITORIA_HACKATHON.md) coteja la grabación con las bases, la guía, las diapositivas y el repositorio oficial. El [guion del pitch](GUION_PITCH.md) está preparado para la grabación del equipo.
+
 - *Bases Hackathon IA PUCP 2026*, v1.3, secciones 2 a 8. Las bases prevalecen ante una contradicción.
 - *Guía del participante*, v1.0, secciones 1 a 8. Detalla el reto, la rúbrica y la entrega.
 - *Hackathon IA PUCP — El reto*, diapositivas del kickoff. Resume el problema, los entregables y las mentorías.

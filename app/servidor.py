@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 import requests
 
-from app.consultas import UNIDADES, contexto_de, interpretar, intervalo, planificar
+from app.consultas import HORAS_GFS, LIMA, UNIDADES, contexto_de, interpretar, intervalo, planificar
 from app.gfs_forecast import get_gfs_forecast
 from app.modelo import Modelo, PESOS, ROOT, ventanas
 
@@ -46,6 +46,7 @@ class Ciclo:
     valores: np.ndarray
     tiempos: np.ndarray
     actualizado: float
+    horizonte: int = HORAS_GFS
 
     @lru_cache(maxsize=6)
     def serie(self, variable):
@@ -87,7 +88,8 @@ class Pronostico:
                 if (archivo["modelo"].item() == self.id_modelo and len(tiempos)
                     and valores.shape == (len(tiempos), *modelo.grilla.forma, 4)
                     and np.isfinite(valores).all() and np.all(tiempos[:-1] < tiempos[1:])):
-                    self.ciclo = Ciclo(valores, tiempos, archivo["actualizado"].item())
+                    horizonte = int(archivo["horizonte"]) if "horizonte" in archivo else 24
+                    self.ciclo = Ciclo(valores, tiempos, archivo["actualizado"].item(), horizonte)
         except (OSError, KeyError, ValueError):
             pass
 
@@ -97,14 +99,14 @@ class Pronostico:
             temporal = self.ruta.parent / f.name
         try:
             np.savez_compressed(temporal, y=ciclo.valores, t=ciclo.tiempos,
-                                modelo=self.id_modelo, actualizado=ciclo.actualizado)
+                                modelo=self.id_modelo, actualizado=ciclo.actualizado, horizonte=ciclo.horizonte)
             temporal.replace(self.ruta)
         finally:
             temporal.unlink(missing_ok=True)
 
     def descargar(self):
         try:
-            x, tiempos = get_gfs_forecast(forecast_hours=24, retries=1)
+            x, tiempos = get_gfs_forecast(forecast_hours=HORAS_GFS, retries=1)
             hora = datetime.fromtimestamp(time.time(), timezone.utc).strftime("%Y%m%d%H")
             futuro = tiempos >= hora
             if not futuro.any():
@@ -134,7 +136,7 @@ class Pronostico:
                 ahora = time.time()
                 hora = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y%m%d%H")
                 usable = self.ciclo is not None and self.ciclo.tiempos[-1] >= hora
-                if usable and ahora - self.ciclo.actualizado < TTL:
+                if usable and self.ciclo.horizonte >= HORAS_GFS and ahora - self.ciclo.actualizado < TTL:
                     return self.ciclo, "actualizado" if espero else "caché"
                 if not self.cargando and ahora >= self.proximo_intento:
                     self.cargando = True
@@ -172,8 +174,24 @@ class Pronostico:
         ahora = time.time()
         principal, *otros = (self.responder(ciclo, ahora, fila, columna, consulta) for consulta in plan)
         campos = [{"unidad": d["unidad"], "tiempos": d["tiempos"], "resultados": d["resultados"]} for d in otros]
-        return {**principal, "otros_campos": campos,
+        return {**principal, "otros_campos": campos, "hoy_lima": datetime.fromtimestamp(ahora, LIMA).date().isoformat(),
                 "actualizado": ciclo.actualizado, "origen": origen, "version": self.version(ciclo, origen)}
+
+    def priorizar_helada(self, ciclo, a, b):
+        serie = ciclo.serie("temperatura")[a:b]
+        cruces = serie < 0
+        primera = cruces.argmax(axis=0)
+        minima = serie.min(axis=0)
+        duracion = cruces.sum(axis=0)
+        filas, columnas = np.nonzero(duracion)
+        orden = np.lexsort((minima[filas, columnas], primera[filas, columnas]))
+        g = self.modelo.grilla
+        return [
+            {"fila": int(f), "columna": int(c), "inicio": str(ciclo.tiempos[a + primera[f, c]]),
+             "minima": round(float(minima[f, c]), 1), "horas": int(duracion[f, c]),
+             "altitud": round(float(g.dem[f, c]))}
+            for f, c in zip(filas[orden[:5]], columnas[orden[:5]])
+        ]
 
     def responder(self, ciclo, ahora, fila, columna, consulta):
         g = self.modelo.grilla
@@ -205,6 +223,9 @@ class Pronostico:
             horas = [t for t, cumple in zip(tiempos, comparar(serie, limite)) if cumple]
             umbral = {"signo": signo, "valor": limite, "horas": horas}
         return {
+            "accion": "priorizar_helada" if consulta.priorizar else "consultar",
+            "prioridades": self.priorizar_helada(ciclo, a, b) if consulta.priorizar else [],
+            "altitud": round(float(g.dem[fila, columna])),
             "regional": consulta.regional, "umbral": umbral, **resultados[0], "resultados": resultados, "variable": variable,
             "contexto": contexto_de(consulta), "tema": tema_compatible(consulta),
             "unidad": UNIDADES[variable], "fila": fila, "columna": columna, "mapa": mapa_principal,

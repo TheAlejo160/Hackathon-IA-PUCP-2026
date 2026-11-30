@@ -8,7 +8,7 @@ For structural codebase exploration, use the installed `codebase-memory` skill.
 
 Cordillera participa en la Hackathon IA PUCP 2026. El reto pide convertir el GFS de unos 27 km en mapas de 3 km de humedad, temperatura y viento, competir en Kaggle y usar el mismo modelo en un producto. El visor ayuda a revisar qué celdas agrícolas requieren atención y a qué hora.
 
-Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bases v1.3, la guía de participantes, el kickoff y la guía de equipos de Kaggle. Las bases y las actualizaciones oficiales de la organización resuelven discrepancias. Por ejemplo, la guía indica cinco envíos diarios y el kickoff indica diez. Verifica el límite vigente en Kaggle antes de planificar los envíos. El [reporte del producto](REPORTE_PRODUCTO.md) conserva los resultados y las limitaciones medidos.
+Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bases v1.3, la guía de participantes, el kickoff y la guía de equipos de Kaggle. La [auditoría de requisitos](docs/AUDITORIA_HACKATHON.md) incluye la ronda de preguntas del kickoff. Las bases y las actualizaciones oficiales de la organización resuelven discrepancias. Por ejemplo, la guía indica cinco envíos diarios y el kickoff indica diez. Verifica el límite vigente en Kaggle antes de planificar los envíos. El [reporte del producto](REPORTE_PRODUCTO.md) conserva los resultados y las limitaciones medidos.
 
 ## Reglas del reto y del repositorio
 
@@ -23,6 +23,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | --- | --- |
 | [README.md](README.md) | Instalación, arranque y acceso desde Mac, Windows e iPad. |
 | [train/submission_notebook.ipynb](train/submission_notebook.ipynb) | Notebook del candidato. Guarda los resultados de ejecución y verifica el formato y los hashes. |
+| [train/candidato_v3.ipynb](train/candidato_v3.ipynb) y [train/repuntar.py](train/repuntar.py) | Entrenan las ramas regional y espacial de v3 y generan el segundo candidato de repunte. |
 | [train/candidato_v2.ipynb](train/candidato_v2.ipynb) y [train/mejorar.py](train/mejorar.py) | Reproducen el candidato v2, comparan los bloques de junio y generan el CSV y los pesos en `salidas/candidato_v2/`. |
 | [train/entrenar.py](train/entrenar.py) | Entrena el MLP con **PyTorch en CPU**, evalúa por corte temporal y genera `models/cordillera.npz` y `train/submission.csv`. |
 | [app/modelo.py](app/modelo.py) | Preprocesamiento compartido y ejecución de los pesos con NumPy o MLX. |
@@ -51,7 +52,7 @@ El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumP
 - El CSV debe tener **646 800 filas**, columnas `id,RH,T,U,V`, los IDs en el orden exacto de `sample_submission.csv` y valores finitos. Registra los SHA-256 del CSV y del checkpoint. El *skill score* temporal local y el puntaje del leaderboard son mediciones distintas.
 - Corre `python -m unittest discover -s tests`. Si modificas el entrenamiento, ejecuta el notebook completo y comprueba el CSV y el checkpoint. Si modificas la inferencia, prueba el visor con GFS actual y usa `python -m train.medir --mlx` en Mac para comprobar que MLX y NumPy siguen dando predicciones equivalentes.
 - Al modificar las consultas, verifica mínimos, máximos, promedios, umbrales y hora de Lima con una serie de valores distintos. Prueba una pregunta fuera de alcance y un cambio de pregunta durante la actualización.
-- Prueba la v2 con `python -m app.servidor --pesos models/cordillera_v2.npz --puerto 8001`. Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
+- Prueba la v2 con `python -m app.servidor --pesos models/cordillera_v2.npz --puerto 8001`. V3 puede probarse en el puerto 8002 con `--pesos models/cordillera_v3.npz`. Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
 
 ## Entrega
 

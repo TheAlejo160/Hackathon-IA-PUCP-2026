@@ -10,14 +10,14 @@ from unittest.mock import patch
 import numpy as np
 import requests
 
-from app.consultas import interpretar
+from app.consultas import HORAS_GFS, interpretar, intervalo
 from app.modelo import ventanas
 from app.servidor import Ciclo, Pronostico, tema_de
 
 
 class ModeloFalso:
     grilla = SimpleNamespace(forma=(2, 2), lats=np.array([-10.0, -9.0]),
-                             lons=np.array([-78.0, -77.0]))
+                             lons=np.array([-78.0, -77.0]), dem=np.array([[4200,3800],[4000,3600]]))
 
     def predecir(self, x, tiempos):
         valores = np.broadcast_to([70, 271, 3, 4], (len(tiempos), 2, 2, 4))
@@ -146,6 +146,33 @@ class CordilleraTest(unittest.TestCase):
             self.assertEqual(r["umbral"]["horas"], tiempos[3:].tolist())
             with self.assertRaisesRegex(ValueError, "no cubre"):
                 consultar("viento mañana a las 15:00")
+
+    def test_priorizar_por_primera_hora_bajo_cero(self):
+        ahora = datetime(2026, 11, 30, 22, tzinfo=timezone.utc)
+        tiempos = np.array(["2026113022", "2026113023", "2026120100"])
+        valores = np.broadcast_to([60, 280, 0, 0], (3, 2, 2, 4)).copy().astype("float32")
+        valores[:, 0, 0, 1] = [270, 271, 280]
+        valores[:, 0, 1, 1] = [279, 269, 266]
+        with tempfile.TemporaryDirectory() as carpeta, patch("app.servidor.time.time", return_value=ahora.timestamp()):
+            p = Pronostico(ModeloFalso(), Path(carpeta) / "cache.npz")
+            p.ciclo = Ciclo(valores, tiempos, ahora.timestamp())
+            r = p.consultar(-9, -77, "¿Qué parcelas reviso primero por helada hoy?")
+        self.assertEqual(r["accion"], "priorizar_helada")
+        self.assertEqual([d["inicio"] for d in r["prioridades"]], tiempos[:2].tolist())
+        self.assertEqual([d["altitud"] for d in r["prioridades"]], [4200, 3800])
+        self.assertEqual([d["horas"] for d in r["prioridades"]], [2, 2])
+
+    def test_cobertura_de_manana_en_lima(self):
+        inicio = datetime(2026, 11, 30, 5, tzinfo=timezone.utc)
+        tiempos = np.array([(inicio + timedelta(hours=i)).strftime("%Y%m%d%H") for i in range(HORAS_GFS)])
+        manana = interpretar("temperatura media mañana")
+        self.assertEqual(intervalo(manana, tiempos, inicio.timestamp()), (24, 48))
+        hoy = interpretar("viento hoy a las 7:00")
+        mismo_reloj_manana = interpretar("viento mañana a las 7:00")
+        self.assertEqual(intervalo(hoy, tiempos, inicio.timestamp()), (7, 8))
+        self.assertEqual(intervalo(mismo_reloj_manana, tiempos, inicio.timestamp()), (31, 32))
+        with self.assertRaisesRegex(ValueError, "no cubre"):
+            intervalo(mismo_reloj_manana, tiempos[:24], inicio.timestamp())
 
     def test_consultas_simultaneas_durante_actualizacion(self):
         inicio = datetime(2026, 11, 30, 23, tzinfo=timezone.utc)

@@ -4,12 +4,16 @@ data/*
 *.npz
 !models/cordillera.npz
 !models/cordillera_v2.npz
+!models/cordillera_v3.npz
 *.csv
 hackathon-ia-pucp-2026.zip
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz
 salidas/
+
+# Materiales de participación y transcripción local
+/docs/materiales-oficiales/
 
 # Python
 __pycache__/

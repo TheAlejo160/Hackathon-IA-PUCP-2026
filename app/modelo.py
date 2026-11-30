@@ -95,11 +95,16 @@ class Modelo:
             self.estado = dict(archivo)
         with np.load(ROOT / "data" / "static.npz", allow_pickle=False) as archivo:
             self.grilla = Grilla(archivo)
-        self.fourier = None
+        self.alternativo = None
+        if "reg_pca" in self.estado:
+            from app.modelo_hibrido import ModeloHibrido
+
+            self.alternativo = ModeloHibrido(self.grilla, self.estado, motor)
+            return
         if "frecuencia" in self.estado:
             from app.modelo_fourier import ModeloFourier
 
-            self.fourier = ModeloFourier(self.estado, motor)
+            self.alternativo = ModeloFourier(self.estado, motor)
             return
         self.pasar = lambda x: pasar_red(x, self.estado)
         if motor == "mlx":
@@ -111,8 +116,8 @@ class Modelo:
             self.pasar = lambda x: np.array(compilado(mx.array(x)))
 
     def predecir(self, x, tiempos):
-        if self.fourier is not None:
-            y = self.fourier.predecir(x, tiempos)
+        if self.alternativo is not None:
+            y = self.alternativo.predecir(x, tiempos)
         else:
             y = predecir_lote(self.grilla, self.estado, x, horas_utc(tiempos), self.pasar)
         return y.reshape(len(x), *self.grilla.forma, 4)

@@ -62,6 +62,7 @@
             <button type="button" data-pregunta="¿Cuál será el viento máximo?">Viento máximo</button>
             <button type="button" data-pregunta="¿Cuál será la humedad promedio?">Humedad promedio</button>
             <button type="button" data-pregunta="¿Cuál será la temperatura media?">Temperatura media</button>
+            <button type="button" data-pregunta="¿Qué parcelas revisar primero por helada mañana?">Priorizar heladas</button>
           </div>
           <div class="coordenadas">
             <label>Latitud <input type="number" id="latitud" step="any" required></label>
@@ -75,6 +76,11 @@
           <div id="valor" class="valor"></div>
           <p id="diagnostico"></p>
           <ul id="adicionales" hidden></ul>
+          <section id="prioridad" class="prioridad" hidden aria-labelledby="prioridad-titulo">
+            <h4 id="prioridad-titulo">Celdas para revisar primero</h4>
+            <p id="prioridad-estado" class="nota"></p>
+            <ol id="prioridad-celdas"></ol>
+          </section>
           <p id="detalle" class="nota"></p>
           <p id="periodo" class="nota"></p>
           <details>

@@ -23,9 +23,10 @@ let moverFrame;
 let teclado;
 
 const operacionesMapa = { min: "mínimo", max: "máximo", media: "promedio" };
-const formatoHora = new Intl.DateTimeFormat("es-PE", {
-  timeZone: "America/Lima", hour: "2-digit", hourCycle: "h23",
-});
+const diaLocal = momento => {
+  // El calendario del reto usa UTC−5 todo el año.
+  return new Date(momento.getTime() - 5 * 3600000).toISOString().slice(0, 10);
+};
 
 function dibujar(datos) {
   const plano = datos.mapa.flat();
@@ -69,7 +70,7 @@ function mostrar(datos) {
       : `Ninguna de las ${cantidad} horas cumple ${condicion}.`;
   }
   id("diagnostico").textContent = diagnostico;
-  id("detalle").textContent = [datos.hora && formato.format(fecha(datos.hora)), `Celda ${datos.celda.join(", ")}`].filter(Boolean).join(" · ");
+  id("detalle").textContent = [datos.hora && formato.format(fecha(datos.hora)), `Celda ${datos.celda.join(", ")}`, `${numero.format(datos.altitud)} m s. n. m.`].filter(Boolean).join(" · ");
   id("periodo").textContent = cantidad === 1 ? "1 hora disponible · Lima" : `${cantidad} horas disponibles · ${inicio} – ${fin} (Lima)`;
   const otros = [
     ...datos.resultados.slice(1).map(r => ({ ...r, unidad: datos.unidad })),
@@ -84,6 +85,26 @@ function mostrar(datos) {
   });
   id("adicionales").replaceChildren(...otros);
   id("adicionales").hidden = !otros.length;
+  const priorizar = datos.accion === "priorizar_helada";
+  id("prioridad").hidden = !priorizar;
+  id("prioridad-estado").textContent = datos.prioridades.length
+    ? "Orden por primera hora bajo 0 °C y temperatura mínima."
+    : "Ninguna celda baja de 0 °C en el periodo consultado.";
+  const celdas = datos.prioridades.map(p => {
+    const li = document.createElement("li");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    const lat = grilla.lats[p.fila].toFixed(4);
+    const lon = grilla.lons[p.columna].toFixed(4);
+    boton.textContent = `${formato.format(fecha(p.inicio))} · ${numero.format(p.minima)} °C · ${p.horas} h bajo 0 °C · ${lat}, ${lon}`;
+    boton.addEventListener("click", () => {
+      moverMarcador(p.fila, p.columna);
+      confirmarCelda();
+    });
+    li.append(boton);
+    return li;
+  });
+  id("prioridad-celdas").replaceChildren(...celdas);
   id("tabla-unidad").textContent = datos.unidad;
   id("horas").replaceChildren(...datos.tiempos.map((hora, i) => {
     const fila = document.createElement("tr");
@@ -249,7 +270,7 @@ function confirmarCelda() {
   id("latitud").value = lat;
   id("longitud").value = lon;
   const q = new URLSearchParams(ultima);
-  if (datosMapa.regional) {
+  if (datosMapa.regional || datosMapa.accion === "priorizar_helada") {
     const pregunta = datosMapa.contexto;
     q.set("q", pregunta);
     q.delete("contexto");
@@ -305,7 +326,11 @@ function cambiarCapa() {
   const porHora = medida === "hora";
   id("selector-hora").hidden = !porHora;
   const tiempo = id("hora-mapa").value || datosMapa.horas_disponibles[0];
-  const pregunta = porHora ? `${variable} a las ${formatoHora.format(fecha(tiempo))}:00`
+  const momento = fecha(tiempo);
+  const dias = Math.round((Date.parse(diaLocal(momento)) - Date.parse(datosMapa.hoy_lima)) / 86400000);
+  const dia = ["hoy", "mañana", "pasado mañana"][dias] ?? "";
+  const hora = (momento.getUTCHours() + 19) % 24;
+  const pregunta = porHora ? `${variable} ${dia} a las ${hora}:00`
     : `${variable} ${operacionesMapa[medida]}`;
   const q = new URLSearchParams({ lat: id("latitud").value, lon: id("longitud").value, q: pregunta });
   consultar(false, q);
