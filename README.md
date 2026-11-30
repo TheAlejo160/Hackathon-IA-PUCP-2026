@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El MLP registró **0,37420** público. El equipo informó después **0,42730** y **0,44985**. La referencia de primer puesto que compartió el equipo es **0,53031**, una diferencia pública de **0,08046**. Conviene guardar el hash y el nombre de cada envío para vincular cada resultado con sus pesos. El ranking privado se conoce al cierre.
+El MLP registró **0,37420** público. La captura del equipo confirma **0,42730** para v2, **0,44985** para v3 y **0,45394** para v4. La referencia de primer puesto informada es **0,53031**, una diferencia pública de **0,07637**. El ranking privado se conoce al cierre.
 
 ### Candidato v2 para probar en Kaggle
 
@@ -120,6 +120,26 @@ python -m app.servidor --pesos models/cordillera_v4.npz --puerto 8003
 ```
 
 El [notebook de v4](train/candidato_v4.ipynb) genera `salidas/candidato_v4/submission_v4.csv` y los pesos correspondientes. El pronóstico usa GFS real y el CSV usa exclusivamente los archivos oficiales del concurso. V4 está pendiente de puntuación en Kaggle. La [evaluación de v4](REPORTE_PRODUCTO.md#candidato-v4) documenta sus límites y la prueba de sensibilidad a semanas de entrenamiento más recientes.
+
+### Candidatos v5 y v6 · ajuste final con los datos oficiales
+
+V5 conserva la arquitectura de v4 y ajusta con las **2 935 horas de `train.npz`**. V6 vuelve a entrenar con esas mismas horas y especializa por sector las semejanzas meteorológicas de temperatura/humedad y del viento. `test.npz` aporta entradas de inferencia al final para crear el CSV.
+
+La comparación temporal usa checkpoints entrenados **antes** de cada ventana evaluada. Kaggle solicita ocho horas cada día, a intervalos de tres horas en UTC. El visor conserva todos los pronósticos horarios.
+
+| Validación en el horario del CSV | V4 | Arquitectura de v6, antes del ajuste final |
+| --- | ---: | ---: |
+| 16–30 de abril | 0,21160 | **0,21429** |
+| 16–30 de mayo | 0,35449 | **0,35853** |
+| 16–30 de junio | 0,38343 | **0,38681** |
+
+```bash
+python -m train.sectorizar --final-oficial
+python -m train.sectorizar --final-oficial --canales
+python -m app.servidor --pesos models/cordillera_v6.npz --puerto 8005
+```
+
+Los [notebooks de v5](train/candidato_v5.ipynb) y [v6](train/candidato_v6.ipynb) guardan la ejecución con los datos oficiales. Los CSV quedan en `salidas/candidato_v5/` y `salidas/candidato_v6/`. Ambos modelos requieren evaluación en Kaggle. Al elegir el envío final, deja el mismo checkpoint en el visor y su flujo de entrenamiento en `submission_notebook.ipynb`. Consulta el [registro de continuidad](CONTINUIDAD.md) para retomar los experimentos.
 
 ## Entrega del equipo
 

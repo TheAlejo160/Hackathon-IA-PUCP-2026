@@ -35,6 +35,12 @@ def nucleo(z, angulo, referencias, normas, horas_ref, escala):
     return afinidad(distancia_normalizada(z, referencias, normas, escala), angulo, horas_ref)
 
 
+def distancia_sector(global_, local, especializado):
+    if especializado:
+        return np.float32(.18) * global_ + np.float32(.82) * local
+    return np.float32(.2) * global_ + np.float32(.8) * local
+
+
 def convolucion_numpy(x, w, b, d):
     relleno = np.pad(x, ((0, 0), (d, d), (d, d), (0, 0)))
     parches = sliding_window_view(relleno, (2 * d + 1, 2 * d + 1), axis=(1, 2))
@@ -84,13 +90,26 @@ class ModeloHibrido:
         sectores = self.sectores
         global_ = distancia_normalizada(z, estado["referencias"], estado["normas"], estado["escala_dist"])
         salida = np.zeros((len(z), self.grilla.dem.size, 4), dtype=np.float32)
-        for i, p in enumerate(sectores["proyecciones"]):
-            local = distancia_normalizada(z @ p, self.referencias_sector[i],
-                                          self.normas_sector[i], sectores["escalas"][i])
-            d = np.float32(.2) * global_ + np.float32(.8) * local
-            pesos = afinidad(d, angulo, estado["horas_ref"])
-            mapa = (pesos @ sectores["coeficientes"][i] @ estado["base"]).reshape(salida.shape)
-            salida += mapa * sectores["mezcla"][i, None, :, None]
+        especializado = sectores["proyecciones"].ndim == 4
+        if especializado:
+            base = estado["base"].reshape(len(estado["base"]), self.grilla.dem.size, 4)
+            for i, proyecciones in enumerate(sectores["proyecciones"]):
+                for j, canales in enumerate((slice(0, 2), slice(2, 4))):
+                    local = distancia_normalizada(z @ proyecciones[j], self.referencias_sector[i, j],
+                                                  self.normas_sector[i, j], sectores["escalas"][i, j])
+                    d = distancia_sector(global_, local, especializado=True)
+                    pesos = afinidad(d, angulo, estado["horas_ref"])
+                    componentes = base[:, :, canales].reshape(len(base), -1)
+                    mapa = pesos @ sectores["coeficientes"][i, j] @ componentes
+                    salida[..., canales] += mapa.reshape(len(z), -1, 2) * sectores["mezcla"][i, None, :, None]
+        else:
+            for i, p in enumerate(sectores["proyecciones"]):
+                local = distancia_normalizada(z @ p, self.referencias_sector[i],
+                                              self.normas_sector[i], sectores["escalas"][i])
+                d = distancia_sector(global_, local, especializado=False)
+                pesos = afinidad(d, angulo, estado["horas_ref"])
+                mapa = (pesos @ sectores["coeficientes"][i] @ estado["base"]).reshape(salida.shape)
+                salida += mapa * sectores["mezcla"][i, None, :, None]
         return salida
 
     def predecir_espacial(self, x, h):

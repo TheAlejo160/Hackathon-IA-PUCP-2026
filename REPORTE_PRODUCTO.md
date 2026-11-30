@@ -18,7 +18,7 @@ El entrenamiento usa PyTorch en CPU para ajustar los pesos a partir de GFS y WRF
 | Skill score local frente a la climatología | 0,2890 |
 | RMSE por canal | RH 10,2872 % · T 1,0756 K · U 1,8540 m/s · V 1,7311 m/s |
 | Score público del MLP | 0,37420 |
-| Mejor puntaje público informado por el equipo | 0,44985 |
+| Mejor puntaje público confirmado por la captura del equipo | 0,45394 |
 | Score privado de Kaggle | Se conoce al cierre |
 
 El perfil espacial elevó el *skill score* local de 0,1955 a 0,2890. La sesión de la CNN oficial registró 0,3377 en ese corte. Cordillera es el candidato compacto y portátil, con latencia y equivalencia de motores comprobables mediante `python -m train.medir --mlx`.
@@ -54,7 +54,7 @@ El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo,
 
 ## 6. Limitaciones y próximos pasos
 
-El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El MLP registró 0,37420 público. El equipo reportó posteriormente 0,42730 y 0,44985 público. El privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
+El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El MLP registró 0,37420 público. La captura confirma 0,42730 para v2, 0,44985 para v3 y 0,45394 para v4. El privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
 
 El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. La descarga cubre hasta 48 horas y permite consultar el día siguiente completo en Lima. Las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
 
@@ -148,4 +148,33 @@ La prueba con mayor señal fue **incorporar semanas oficiales más cercanas al p
 | 16–30 de mayo | 0,21376 | **0,35032** |
 | 16–30 de junio | 0,32586 | **0,37652** |
 
-El experimento siguiente con mayor respaldo sería congelar primero las comparaciones y, en un candidato final aparte, reentrenar con todo `train.npz` oficial. El protocolo actual del proyecto mantiene el corte del **16 de junio** para el ajuste. Para abrir ese experimento hay que acordar el cambio, preservar las evidencias de validación anteriores y registrar el nuevo archivo, sus pesos y su puntaje como otra versión. El archivo `test.npz` se usa al generar predicciones sin etiquetas. Las fuentes externas y el enrutador de lenguaje quedan en el producto según la regla 7d.
+Se congelaron las comparaciones y el propietario autorizó candidatos separados ajustados con todo `train.npz` oficial. Para comparar variantes se conserva el corte del **16 de junio**. El archivo `test.npz` se usa al generar predicciones sin etiquetas. Las fuentes externas y el enrutador de lenguaje quedan en el producto según la regla 7d.
+
+
+## Candidatos v5 y v6
+
+La captura del equipo vincula los cuatro envíos con **0,37420 → 0,42730 → 0,44985 → 0,45394** públicos. Con la referencia informada de **0,53031**, quedan **0,07637** de diferencia. En la escala de la métrica, alcanzar esa referencia desde la marca actual implica reducir aproximadamente **14,0 %** más el error normalizado medio. El *skill* llega a 1 cuando los cuatro RMSE llegan a cero frente a sus referencias.
+
+**V5** separa el efecto de incorporar datos recientes. Conserva la arquitectura de v4 y ajusta con las **2 935 horas oficiales** hasta el 30 de junio a las 23:00 UTC. La validación previa de v4 se conserva. El candidato final ya vio el bloque de junio durante su entrenamiento y su próxima referencia de desempeño es Kaggle.
+
+**V6** usa cuatro sectores y dos afinidades especializadas en cada uno. Una pondera los rasgos termodinámicos de GFS y otra los componentes y magnitud del viento. Conserva una parte de afinidad global y el 25 % de aporte de la CNN de v4. La selección preliminar se hizo en cortes temporales anteriores al ajuste completo.
+
+| Ventana y alcance | V4 | Arquitectura de v6 |
+| --- | ---: | ---: |
+| Abril, horas del CSV | 0,21160 | **0,21429** |
+| Mayo, todas las horas | 0,35902 | **0,36244** |
+| Mayo, horas del CSV | 0,35449 | **0,35853** |
+| Junio, todas las horas | 0,38265 | **0,38571** |
+| Junio, horas del CSV | 0,38343 | **0,38681** |
+
+Las horas de evaluación pública/privada corresponden al patrón del CSV oficial, a intervalos de tres horas UTC. Se ensayaron 18 perfiles de afinidad horaria, regularización temporal y ponderación de las horas puntuadas, con tres mezclas de CNN en ambos cortes. Dar peso 4 a las horas puntuadas subió la validación de junio y la redujo en mayo. La especialización por pares de variables mejoró mayo y junio y también el corte adicional de abril y mantuvo la frecuencia horaria del producto.
+
+En junio, v6 reduce el RMSE respecto a v4 de **0,89846 a 0,88741 K** en temperatura, de **1,62491 a 1,62002 m/s** en U y de **1,56506 a 1,55622 m/s** en V. La humedad permanece casi igual entre ambas, **8,58506 frente a 8,58401 puntos porcentuales**. Es la principal oportunidad para otra rama especializada.
+
+Los candidatos finales se entrenan solo con los cuatro archivos oficiales, respetando el rol de cada uno. La interpretación de preguntas, los datos externos y el enrutador del visor no intervienen en el puntaje. Un experimento posterior con humedad debería comparar vapor de agua, ajuste por saturación y diferencias entre valle y alta montaña, antes de gastar un envío público.
+
+### Reproducción y producto
+
+Los CSV de v5 y v6 tienen 646 800 filas, IDs en el orden exacto del archivo oficial y valores finitos. Se verificó que el último tiempo de `train.npz` sea anterior al primer tiempo de `test.npz`. Cada candidato se ejecutó dos veces y reprodujo los pesos y el CSV byte por byte. Los SHA-256 están en los notebooks y el [registro de continuidad](CONTINUIDAD.md).
+
+En el Mac de pruebas, la mediana para 24 mapas fue **40,25 ms en NumPy y 37,35 ms con MLX para v5**. Para v6 fue **47,95 ms y 46,34 ms**, respectivamente. La diferencia absoluta máxima entre motores fue 0,0000305 en ambas variantes. Las consultas y la selección de celdas siguen usando el mismo visor y su caché.

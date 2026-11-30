@@ -23,6 +23,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | --- | --- |
 | [README.md](README.md) | Instalación, arranque y acceso desde Mac, Windows e iPad. |
 | [train/submission_notebook.ipynb](train/submission_notebook.ipynb) | Notebook del candidato. Guarda los resultados de ejecución y verifica el formato y los hashes. |
+| [train/candidato_v5.ipynb](train/candidato_v5.ipynb) y [train/candidato_v6.ipynb](train/candidato_v6.ipynb) | Reajustan candidatos separados con todo el entrenamiento oficial. V6 especializa la afinidad por grupos de canales. |
 | [train/candidato_v4.ipynb](train/candidato_v4.ipynb) y [train/sectorizar.py](train/sectorizar.py) | Reproducen los expertos meteorológicos por sector y el CSV v4. El backtest de mayo corre con `--mayo`. |
 | [train/candidato_v3.ipynb](train/candidato_v3.ipynb) y [train/repuntar.py](train/repuntar.py) | Entrenan las ramas regional y espacial de v3 y generan el segundo candidato de repunte. |
 | [train/candidato_v2.ipynb](train/candidato_v2.ipynb) y [train/mejorar.py](train/mejorar.py) | Reproducen el candidato v2, comparan los bloques de junio y generan el CSV y los pesos en `salidas/candidato_v2/`. |
@@ -48,12 +49,16 @@ El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumP
 
 ## Contrato del modelo y comprobaciones
 
-- Coloca `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `data/`. Ajusta pesos, normalización y climatología con las horas anteriores al **16 de junio de 2024, 00:00 UTC**. Valida con las horas posteriores o iguales al corte. Conserva ese corte al comparar variantes.
+- Coloca `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `data/`. Ajusta pesos, normalización y climatología con las horas anteriores al **16 de junio de 2024, 00:00 UTC**. Valida con las horas posteriores o iguales al corte. Conserva ese corte al comparar variantes. Con autorización del propietario se puede producir un candidato final separado con las 2 935 horas de `train.npz` oficial, después de congelar la arquitectura y registrar las comparaciones temporales. El ajuste final no recibe una métrica de validación sobre las horas que incorpora.
 - Usa tres horas de GFS `t-2, t-1, t` con forma `(3, 17, 13, 4)`; la salida por hora tiene forma `(70, 35, 4)`. Respeta el orden `RH, T, U, V`, las unidades `%, K, m/s, m/s` y la orientación de las grillas. La fila 0 es norte en GFS y sur en WRF. La columna 0 es oeste. Los timestamps de los datos son UTC.
 - El CSV debe tener **646 800 filas**, columnas `id,RH,T,U,V`, los IDs en el orden exacto de `sample_submission.csv` y valores finitos. Registra los SHA-256 del CSV y del checkpoint. El *skill score* temporal local y el puntaje del leaderboard son mediciones distintas.
 - Corre `python -m unittest discover -s tests`. Si modificas el entrenamiento, ejecuta el notebook completo y comprueba el CSV y el checkpoint. Si modificas la inferencia, prueba el visor con GFS actual y usa `python -m train.medir --mlx` en Mac para comprobar que MLX y NumPy siguen dando predicciones equivalentes.
 - Al modificar las consultas, verifica mínimos, máximos, promedios, umbrales y hora de Lima con una serie de valores distintos. Prueba una pregunta fuera de alcance y un cambio de pregunta durante la actualización.
 - Prueba la v2 con `python -m app.servidor --pesos models/cordillera_v2.npz --puerto 8001`. V3 puede probarse en el puerto 8002 con `--pesos models/cordillera_v3.npz`. Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
+
+## Continuidad de experimentos
+
+Mantén [CONTINUIDAD.md](CONTINUIDAD.md) con los puntajes confirmados, comandos reproducibles, hashes, qué quedó ejecutándose y la próxima comprobación. Actualízalo al terminar cada tanda y antes de una interrupción, en particular si el cupo disponible cae a 10–5 %.
 
 ## Entrega
 
