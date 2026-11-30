@@ -10,8 +10,9 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v2.csv` | 0,42730 |
 | `submission_v3.csv` | 0,44985 |
 | `submission_v4.csv` | 0,45394 |
+| `submission_v6.csv` | 0,48426 |
 
-La captura del equipo confirma los cuatro nombres y puntajes. El referente público informado es **0,53031**. La brecha observada es **0,07637**. El resultado privado queda pendiente. El último candidato confirmado se reproduce con `train/candidato_v4.ipynb`. Su checkpoint es `models/cordillera_v4.npz` y su CSV local está en `salidas/candidato_v4/`.
+La captura del equipo confirma los cuatro primeros puntajes. El equipo informó el resultado de v6. El referente público informado es **0,53031**, a **0,04605** de distancia. V6 se reproduce con `train/candidato_v6.ipynb`. Su checkpoint es `models/cordillera_v6.npz` y su CSV local está en `salidas/candidato_v6/`. El resultado privado queda pendiente.
 
 ## Candidatos y pruebas
 
@@ -19,12 +20,13 @@ La captura del equipo confirma los cuatro nombres y puntajes. El referente públ
 - El protocolo actual exige ajustar antes del 16 de junio. Comparar en mayo y junio sin usar observaciones posteriores al corte respectivo. El propietario autorizó un candidato separado con todo el entrenamiento oficial. V5 conserva la arquitectura congelada de v4 y vuelve a ajustar sus pesos. La validación se toma del modelo que dejó esas fechas fuera.
 - V5 fue ajustada con las **2 935 horas oficiales hasta el 30 de junio** conservando la arquitectura de v4. Pesos y CSV en `salidas/candidato_v5/`. El exportador falló inicialmente al reducir timestamps Unicode con NumPy. Se corrigió el chequeo de fechas y se regeneró el CSV del checkpoint ya entrenado. El notebook se ejecutó completo y reprodujo los pesos y el CSV byte por byte.
 - Se probaron 18 configuraciones de regularización, hora, recencia y ponderación de horas evaluadas con 3 pesos de la CNN en dos cortes. Dar peso 4 a las horas evaluadas mejoró junio y empeoró mayo. Se mantiene el entrenamiento que cubre las horas del visor.
-- Los expertos separados de termodinámica y viento mejoraron ambos cortes en la exploración. V6 mejoró los cortes de abril, mayo y junio en el horario evaluado. Puntajes de v4 frente a la arquitectura de v6: abril 0,21160 → 0,21429, mayo 0,35449 → 0,35853, junio 0,38343 → 0,38681. El notebook v6 terminó y dejó los artefactos en `salidas/candidato_v6/`. Una segunda ejecución por CLI reprodujo el CSV y los pesos byte por byte. No hay resultados públicos de v5 o v6 todavía.
+- Los expertos separados de termodinámica y viento mejoraron ambos cortes en la exploración. V6 mejoró los cortes de abril, mayo y junio en el horario evaluado. Puntajes de v4 frente a la arquitectura de v6: abril 0,21160 → 0,21429, mayo 0,35449 → 0,35853, junio 0,38343 → 0,38681. El notebook v6 terminó y dejó los artefactos en `salidas/candidato_v6/`. Una segunda ejecución por CLI reprodujo el CSV y los pesos byte por byte. El puntaje de v5 sigue sin confirmarse.
 
 | Modelo | SHA-256 del checkpoint | SHA-256 del CSV |
 | --- | --- | --- |
 | v5 | `77c5b93f394053ca1189304f14c75772f60020c16da8e5eeff965f9089c7cdda` | `c4961a2d8b9209cbf7bfc0d6af46a8e9666730a384bde81fb69bfccbbaea7fcc` |
 | v6 | `7b91912ac148a05c6aa8b8d4e58761d37c77e5bc48c31d6ebcc56615f3413ab3` | `02c83c01aec222f8e342e024d9b22a1d914a75f8351b47be3d73ee0b1e2dbdca` |
+| v7 | `b63f465111c0398b1fb0506ef464d9309e2f3c9756a9b7076afb03e889a387a9` | `c78b50d3cf5ca962eaf6a8ef591f0421a465c5b9e96bc639be1d920064730c1d` |
 
 - CSV v4, v5 y v6 verificados con **646 800 filas**, orden e IDs exactos, sin duplicados y con magnitudes finitas. En NumPy/MLX ambas variantes difieren como máximo en 0,0000305. Los visores v5 y v6 usan el GFS y el checkpoint correspondientes en los puertos 8004 y 8005.
 - Con 10 % restante de la ventana corta se programó el recordatorio **Retomar Cordillera** para las **08:10 en Lima**, después del reinicio estimado para las 08:01. La tarea puede retomarse leyendo este archivo. Kaggle sigue pendiente.
@@ -33,6 +35,25 @@ La captura del equipo confirma los cuatro nombres y puntajes. El referente públ
 ## Cómo retomar
 
 1. Leer `AGENTS.md` y `REPORTE_PRODUCTO.md`. Ejecutar desde la raíz del repo en el entorno de Python 3.13.
-2. Registrar primero el puntaje público de v6 si el equipo elige enviarlo. V5 permite aislar el efecto del ajuste con todo el historial oficial. Mantener v4 como respaldo confirmado. Evaluar en la métrica de la competencia, con el mismo denominador de climatología por corte y las horas UTC realmente puntuadas.
+2. Mantener v6 como respaldo confirmado. V5 permite aislar el efecto del ajuste con todo el historial oficial. Evaluar en la métrica de la competencia, con el mismo denominador de climatología por corte y las horas UTC realmente puntuadas.
 3. Para otra variante, priorizar el error de humedad por altitud y saturación. Las pruebas de peso fuerte por hora se descartaron por falta de consistencia entre mayo y junio. Reproducir el notebook, validar las 646 800 filas e IDs contra `sample_submission.csv`, registrar hashes y comprobar el mismo checkpoint en el visor. Documentar el puntaje de Kaggle solo cuando haya evidencia del envío.
 4. Mantener este archivo actualizado antes de una pausa. El cupo de Codex es compartido por cuenta. Los procesos locales no publican en Kaggle.
+
+
+## Retoma tras v6
+
+- El equipo informó **0,48426 público para submission_v6.csv**. El referente público informado sigue en **0,53031**. La diferencia es **0,04605**, equivalente a cerca de **8,93 % de reducción adicional** del error normalizado medio actual. El puntaje de v5 sigue sin confirmarse.
+- Se inició un backtest de humedad en `salidas/experimentos_v7/humedad.py` con datos oficiales. Compara recuperar RH desde presión de vapor o ajustar su logit y mezcla 20/40/60 % solo en RH. Temperatura, U y V conservan el cálculo base. Cubre mayo y junio con las horas de Kaggle y sus tramos de ajuste y control.
+- Se puede repetir con `PYTHONPATH=. .venv/bin/python salidas/experimentos_v7/humedad.py`. Las predicciones CNN por corte se conservaron en la misma carpeta ignorada. Los resultados se escriben en `comparacion.json` y `resultado.log`. Acepta una variante solo si reduce RMSE de humedad y mejora el skill en los dos bloques de control con un peso fijado en los bloques de ajuste.
+- Queda el recordatorio **Retomar Cordillera**, programado para el 30 de noviembre a las **08:10 en Lima**, después del reinicio de la ventana corta. Continuar en este hilo y conservar v6 como respaldo. La publicación en Kaggle sigue bajo aprobación del propietario.
+
+### Resultado de humedad
+
+El backtest terminó. Se mantiene v6. En el control de mayo, la referencia marcó **0,36847** y la mejor mezcla con vapor marcó **0,36795**. En junio, logit al 20 % marcó **0,40369** frente a **0,40358**, pero el mismo ajuste bajó mayo a **0,36626**. El resultado completo tiene 42 mediciones. No se generó un nuevo CSV. Próximo ensayo: entrenar una corrección de humedad sobre residuos de predicciones por días excluidos y condicionarla por relieve y régimen nocturno. Comparar primero en control de mayo y de junio y probar en abril antes de reajustar el candidato con todo el entrenamiento oficial.
+
+## Estado de v7
+
+- [Notebook reproducible](train/candidato_v7.ipynb), [pesos v7](models/cordillera_v7.npz) y CSV local en `salidas/candidato_v7/submission_v7.csv`. Listo para evaluar en Kaggle con autorización del propietario. V6 sigue como mejor puntuación pública confirmada.
+- `python -m train.calibrar_residuos --validar 2024061600` reentrena las dos arquitecturas para el corte de junio e imprime *skill*, RMSE y sesgo en extremos de humedad. Cambia el corte a `2024051600` o `2024041600` para reproducir las otras ventanas. `python -m train.calibrar_residuos` reproduce el ajuste completo.
+- En horas del CSV, v7 ganó **0,002174** en abril, **0,000514** en mayo y **0,002089** en junio. Las mediciones locales y el punto débil de humedad están en el [reporte del candidato](REPORTE_PRODUCTO.md#candidato-v7). Los ensayos intermedios se conservan localmente en `salidas/experimentos_v7/`.
+- Siguiente hipótesis para contrastar. Entrenar una corrección por régimen de humedad estimado con GFS y agrupar el diagnóstico por altitud y hora local. Probarla en cortes temporales con un criterio de selección fijado antes del entrenamiento. Las 27 reponderaciones de extremos que ya se ensayaron están en `salidas/experimentos_v7/extremos.json`.

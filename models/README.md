@@ -19,3 +19,5 @@ El [notebook v4](../train/candidato_v4.ipynb) reproduce el checkpoint y el CSV.
 `cordillera_v5.npz` vuelve a ajustar el modelo de v4 con todo `train.npz` oficial.
 `cordillera_v6.npz` usa expertos termodinámicos y de viento por sector con el mismo periodo.
 Los [notebooks de v5](../train/candidato_v5.ipynb) y [v6](../train/candidato_v6.ipynb) reproducen los CSV.
+
+`cordillera_v7.npz` añade una corrección aprendida de errores en ventanas excluidas del ajuste. El [notebook v7](../train/candidato_v7.ipynb) reproduce los pesos y el CSV desde los cuatro archivos oficiales.

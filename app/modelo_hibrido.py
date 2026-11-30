@@ -48,28 +48,15 @@ def convolucion_numpy(x, w, b, d):
     return parches.reshape(*x.shape[:3], -1) @ w.reshape(w.shape[0], -1).T + b
 
 
-class ModeloHibrido:
-    def __init__(self, grilla, estado, motor):
+class ModeloRegional:
+    def __init__(self, grilla, estado):
         self.grilla = grilla
         self.regional = {k[4:]: v for k, v in estado.items() if k.startswith("reg_")}
-        self.espacial = {k[4:]: v for k, v in estado.items() if k.startswith("cnn_")}
         self.sectores = {k[5:]: v for k, v in estado.items() if k.startswith("zona_")}
         if self.sectores:
             self.referencias_sector = self.regional["referencias"] @ self.sectores["proyecciones"]
             self.normas_sector = np.sum(self.referencias_sector ** 2, axis=-1)
-        self.motor = np
-        self.conv = convolucion_numpy
-        if motor == "mlx":
-            import mlx.core as mx
-
-            self.motor = mx
-            self.conv = lambda x, w, b, d: mx.conv2d(x, w, padding=d, dilation=d) + b
         self.claves = ("referencias", "normas", "horas_ref", "escala_dist")
-        self.conv_pesos = [(self.motor.array(self.espacial[f"enc{i}"]),
-                            self.motor.array(self.espacial[f"bias{i}"]))
-                           for i in range(3)]
-        self.dec = {f"{k}{i}": self.motor.array(self.espacial[f"{k}{i}"])
-                    for i in range(3) for k in ("w", "b")}
 
     def predecir_regional(self, x, h):
         estado = self.regional
@@ -112,6 +99,30 @@ class ModeloHibrido:
                 salida += mapa * sectores["mezcla"][i, None, :, None]
         return salida
 
+
+class ModeloHibrido(ModeloRegional):
+    def __init__(self, grilla, estado, motor):
+        super().__init__(grilla, estado)
+        self.espacial = {k[4:]: v for k, v in estado.items() if k.startswith("cnn_")}
+        self.motor = np
+        self.conv = convolucion_numpy
+        if motor == "mlx":
+            import mlx.core as mx
+
+            self.motor = mx
+            self.conv = lambda x, w, b, d: mx.conv2d(x, w, padding=d, dilation=d) + b
+        self.conv_pesos = [(self.motor.array(self.espacial[f"enc{i}"]),
+                            self.motor.array(self.espacial[f"bias{i}"]))
+                           for i in range(3)]
+        self.dec = {f"{k}{i}": self.motor.array(self.espacial[f"{k}{i}"])
+                    for i in range(3) for k in ("w", "b")}
+
+        self.corrector = None
+        if "corr_coeficientes" in estado:
+            from app.calibracion import Corrector
+
+            self.corrector = Corrector(grilla, estado)
+
     def predecir_espacial(self, x, h):
         estado, motor = self.espacial, self.motor
         g = self.grilla
@@ -136,5 +147,8 @@ class ModeloHibrido:
             lote, horas = x[i:i + 24], h[i:i + 24]
             regional = self.predecir_regional(lote, horas)
             espacial = self.predecir_espacial(lote, horas)
-            resultados.append(regional + PESO_CNN * (espacial - regional))
+            combinado = regional + PESO_CNN * (espacial - regional)
+            if self.corrector is not None:
+                combinado = self.corrector.aplicar(lote, horas, regional, combinado)
+            resultados.append(combinado)
         return np.concatenate(resultados)

@@ -10,6 +10,7 @@ from unittest.mock import patch
 import numpy as np
 import requests
 
+from app.calibracion import Corrector
 from app.consultas import HORAS_GFS, interpretar, intervalo
 from app.modelo import ventanas
 from app.servidor import Ciclo, Pronostico, tema_de
@@ -25,6 +26,19 @@ class ModeloFalso:
 
 
 class CordilleraTest(unittest.TestCase):
+    def test_correccion_respeta_limites_fisicos(self):
+        grilla = SimpleNamespace(dem=ModeloFalso.grilla.dem, terreno=np.zeros((4, 5), dtype=np.float32))
+        estado = dict(corr_media=np.zeros(1), corr_desv=np.ones(1), corr_proyeccion=np.zeros((1, 1)),
+                      corr_coeficientes=np.array([[0., 80., -80., 80.], [100., 0., 0., 0.], [0., 0., 0., 0.],
+                                                    [0., 0., 0., 0.]]))
+        base = np.array([[[99., 270., 0., 0.], [1., 270., 0., 0.],
+                          [50., 270., 0., 0.], [50., 270., 0., 0.]]], dtype=np.float32)
+        with patch("app.calibracion.rasgos", return_value=np.array([[[1.], [-1.], [1.], [-1.]]])):
+            estimado = Corrector(grilla, estado).aplicar(None, np.array([0]), base, base)
+        np.testing.assert_array_equal(estimado[0, :, 0], [100, 0, 55, 45])
+        np.testing.assert_array_equal(estimado[0, :, 1:], [[270.625, -1., 1.]] * 4)
+        np.testing.assert_array_equal(base[0, :, 0], [99, 1, 50, 50])
+
     def test_ventanas_respetan_horas_faltantes(self):
         x = np.arange(3)
         tiempos = ["2024113023", "2024120100", "2024120102"]

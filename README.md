@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El MLP registró **0,37420** público. La captura del equipo confirma **0,42730** para v2, **0,44985** para v3 y **0,45394** para v4. La referencia de primer puesto informada es **0,53031**, una diferencia pública de **0,07637**. El ranking privado se conoce al cierre.
+El mejor puntaje público informado por el equipo es **0,48426 con v6**. La referencia de primer puesto informada es **0,53031**, a **0,04605** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -108,7 +108,7 @@ python -m train.repuntar
 python -m app.servidor --pesos models/cordillera_v3.npz --puerto 8002
 ```
 
-El [notebook de v3](train/candidato_v3.ipynb) reproduce `salidas/candidato_v3/submission_v3.csv` y los pesos. El CSV tiene **646 800 filas** y encabezado `id,RH,T,U,V`. V3 está pendiente de evaluación en Kaggle. En un Mac Apple Silicon puedes añadir `--motor mlx` para acelerar la rama espacial. La regresión regional conserva el cálculo NumPy con el que se generó el CSV.
+El [notebook de v3](train/candidato_v3.ipynb) reproduce `salidas/candidato_v3/submission_v3.csv` y los pesos. El CSV tiene **646 800 filas** y encabezado `id,RH,T,U,V`. V3 obtuvo **0,44985** público. En un Mac Apple Silicon puedes añadir `--motor mlx` para acelerar la rama espacial. La regresión regional conserva el cálculo NumPy con el que se generó el CSV.
 
 ### Cordillera v4 · expertos por sector
 
@@ -119,7 +119,7 @@ python -m train.sectorizar
 python -m app.servidor --pesos models/cordillera_v4.npz --puerto 8003
 ```
 
-El [notebook de v4](train/candidato_v4.ipynb) genera `salidas/candidato_v4/submission_v4.csv` y los pesos correspondientes. El pronóstico usa GFS real y el CSV usa exclusivamente los archivos oficiales del concurso. V4 está pendiente de puntuación en Kaggle. La [evaluación de v4](REPORTE_PRODUCTO.md#candidato-v4) documenta sus límites y la prueba de sensibilidad a semanas de entrenamiento más recientes.
+El [notebook de v4](train/candidato_v4.ipynb) genera `salidas/candidato_v4/submission_v4.csv` y los pesos correspondientes. El pronóstico usa GFS real y el CSV usa exclusivamente los archivos oficiales del concurso. V4 obtuvo **0,45394** público. La [evaluación de v4](REPORTE_PRODUCTO.md#candidato-v4) documenta sus límites y la prueba de sensibilidad a semanas de entrenamiento más recientes.
 
 ### Candidatos v5 y v6 · ajuste final con los datos oficiales
 
@@ -139,7 +139,38 @@ python -m train.sectorizar --final-oficial --canales
 python -m app.servidor --pesos models/cordillera_v6.npz --puerto 8005
 ```
 
-Los [notebooks de v5](train/candidato_v5.ipynb) y [v6](train/candidato_v6.ipynb) guardan la ejecución con los datos oficiales. Los CSV quedan en `salidas/candidato_v5/` y `salidas/candidato_v6/`. Ambos modelos requieren evaluación en Kaggle. Al elegir el envío final, deja el mismo checkpoint en el visor y su flujo de entrenamiento en `submission_notebook.ipynb`. Consulta el [registro de continuidad](CONTINUIDAD.md) para retomar los experimentos.
+Los [notebooks de v5](train/candidato_v5.ipynb) y [v6](train/candidato_v6.ipynb) guardan la ejecución con los datos oficiales. Los CSV quedan en `salidas/candidato_v5/` y `salidas/candidato_v6/`. V6 obtuvo **0,48426** público. El equipo aún no confirmó el puntaje de v5.
+
+### Cordillera v7 · aprender de errores en días apartados
+
+V7 entrena el modelo regional antes de cada bloque y pronostica ese bloque sin haber visto sus observaciones WRF. Una regresión regularizada aprende parte del error con el relieve, la hora, la humedad, el viento y los cambios del GFS. La inferencia suma un cuarto de esa corrección al mapa combinado. Los ajustes están acotados a **5 puntos porcentuales en RH, 0,625 K en temperatura y 1 m/s por componente de viento**. [Evaluación y diagnóstico](REPORTE_PRODUCTO.md#candidato-v7)
+
+```mermaid
+flowchart LR
+    G["GFS de 3 horas, ~27 km"] --> R["Expertos regionales · 75 %"]
+    G --> E["CNN espacial · 25 %"]
+    R --> M["Mapa combinado"]
+    E --> M
+    R --> C["Corrección según GFS, hora y relieve"]
+    G --> C
+    M --> F["RH, T, U, V · grilla de 3 km"]
+    C -->|"25 % de la corrección acotada"| F
+    F --> V["CSV o visor con los mismos pesos"]
+```
+
+| Corte local en horas del CSV | V6 | V7 |
+| --- | ---: | ---: |
+| Desde el 16 de abril | 0,214290 | **0,216465** |
+| Desde el 16 de mayo | 0,358531 | **0,359045** |
+| Desde el 16 de junio | 0,386805 | **0,388894** |
+
+```bash
+python -m train.calibrar_residuos --validar 2024061600
+python -m train.calibrar_residuos
+python -m app.servidor --pesos models/cordillera_v7.npz --puerto 8006
+```
+
+El primer comando reentrena para el corte elegido y compara v6 y v7 con las mismas horas. El segundo reproduce el ajuste final con los **2 935 registros horarios oficiales**, igual que el [notebook v7](train/candidato_v7.ipynb). El CSV queda en `salidas/candidato_v7/submission_v7.csv` y está pendiente de evaluación en Kaggle. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
 
 ## Entrega del equipo
 

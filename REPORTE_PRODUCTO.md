@@ -153,7 +153,7 @@ Se congelaron las comparaciones y el propietario autorizó candidatos separados 
 
 ## Candidatos v5 y v6
 
-La captura del equipo vincula los cuatro envíos con **0,37420 → 0,42730 → 0,44985 → 0,45394** públicos. Con la referencia informada de **0,53031**, quedan **0,07637** de diferencia. En la escala de la métrica, alcanzar esa referencia desde la marca actual implica reducir aproximadamente **14,0 %** más el error normalizado medio. El *skill* llega a 1 cuando los cuatro RMSE llegan a cero frente a sus referencias.
+La captura del equipo confirma **0,37420 → 0,42730 → 0,44985 → 0,45394** en los primeros cuatro envíos. El equipo informó **0,48426** para v6. Con la referencia de **0,53031**, quedan **0,04605** de diferencia. Eso equivale a reducir aproximadamente **8,93 %** el error normalizado medio de v6. El *skill* llega a 1 cuando los cuatro RMSE llegan a cero.
 
 **V5** separa el efecto de incorporar datos recientes. Conserva la arquitectura de v4 y ajusta con las **2 935 horas oficiales** hasta el 30 de junio a las 23:00 UTC. La validación previa de v4 se conserva. El candidato final ya vio el bloque de junio durante su entrenamiento y su próxima referencia de desempeño es Kaggle.
 
@@ -178,3 +178,25 @@ Los candidatos finales se entrenan solo con los cuatro archivos oficiales, respe
 Los CSV de v5 y v6 tienen 646 800 filas, IDs en el orden exacto del archivo oficial y valores finitos. Se verificó que el último tiempo de `train.npz` sea anterior al primer tiempo de `test.npz`. Cada candidato se ejecutó dos veces y reprodujo los pesos y el CSV byte por byte. Los SHA-256 están en los notebooks y el [registro de continuidad](CONTINUIDAD.md).
 
 En el Mac de pruebas, la mediana para 24 mapas fue **40,25 ms en NumPy y 37,35 ms con MLX para v5**. Para v6 fue **47,95 ms y 46,34 ms**, respectivamente. La diferencia absoluta máxima entre motores fue 0,0000305 en ambas variantes. Las consultas y la selección de celdas siguen usando el mismo visor y su caché.
+
+## Candidato v7
+
+V7 conserva los expertos regionales y la CNN de v6. Para aprender de sus errores, primero ajusta la rama regional antes de cada bloque de fechas y pronostica el bloque. Luego entrena una regresión regularizada sobre las diferencias entre esos pronósticos y WRF. Usa predictores derivados del GFS, del pronóstico regional, de la hora y del relieve. Las variables de Fourier aleatorias permiten aprender relaciones no lineales con pocos parámetros. La inferencia suma el 25 % de la corrección acotada a cada variable.
+
+Se compararon 192 configuraciones de calibración, 144 ponderaciones adaptativas de las ramas, 12 variantes con un área GFS más amplia y 80 configuraciones de árboles para corregir humedad. También se probó promediar pesos de la CNN entre las épocas 42 y 69. Ampliar el contexto o entrenar más épocas dio ganancias aisladas. Se eligió la calibración de 42 días por sus ganancias en los tres cortes y en sus tramos desde el día 23. Estos mismos cortes se usaron para seleccionar la variante.
+
+| Corte, cada tres horas UTC | V6 | V7 | Diferencia |
+| --- | ---: | ---: | ---: |
+| Abril | 0,214290 | 0,216465 | +0,002174 |
+| Mayo | 0,358531 | 0,359045 | +0,000514 |
+| Junio | 0,386805 | 0,388894 | +0,002089 |
+
+En mayo el RMSE de humedad subió de **9,06845 a 9,07666 puntos porcentuales**. La temperatura y la componente U sí mejoraron en ese corte. En junio el RMSE de humedad bajó de **8,51723 a 8,41855 puntos** y el de temperatura de **0,87215 a 0,86720 K**. U y V cambiaron menos de **0,00012 m/s de RMSE** en junio.
+
+En celdas con humedad WRF por debajo del 30 %, v7 sobreestimó en promedio **14,15 puntos** en mayo y **5,36** en junio. Con humedad WRF de 90 % o más, subestimó **7,21 puntos** en mayo y **8,36** en junio. Los extremos se agruparon con WRF únicamente para medir el error. Se probaron 27 configuraciones que ponderan más los extremos durante el ajuste. Ninguna mejoró el *skill* global de v7 en las tres ventanas.
+
+### Reentrenamiento y pruebas
+
+La variante final reajusta v6 con **2 935 horas de `train.npz`**. Para la corrección usa **960 horas** de pronósticos generados con datos anteriores a cada bloque y **184 320 muestras de celda y hora**. El notebook reproduce los pesos y el CSV byte por byte. Se verificaron **646 800 filas**, orden exacto de IDs, encabezado `id,RH,T,U,V`, magnitudes finitas y RH entre 0 y 100 %. El puntaje público de v7 queda pendiente. [Notebook de v7](train/candidato_v7.ipynb)
+
+V7 pasó las nueve pruebas del repositorio. En el Mac, 24 mapas tardaron **86,33 ms con NumPy y 78,94 ms con MLX** de mediana. La diferencia máxima entre motores fue **0,0000305**. Se comprobó el pronóstico del día siguiente con GFS actual y el mapa horario en Chrome de escritorio y en una vista de iPad emulada.
