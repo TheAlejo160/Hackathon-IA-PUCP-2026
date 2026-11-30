@@ -31,6 +31,31 @@ Para una hora objetivo `t`, el modelo recibe tres horas de GFS (`t-2`, `t-1`, `t
 
 El ZIP y la carpeta descargada contienen los mismos cuatro archivos. En GFS la fila 0 apunta al **norte**. En WRF y el relieve apunta al **sur**. Las columnas empiezan al oeste en ambas grillas. Los tiempos usan `YYYYMMDDHH` en UTC. Para mostrar la hora de Lima, resta cinco horas.
 
+## Dónde se usa PyTorch
+
+**Cordillera sí aprende de los datos.** Durante el entrenamiento, recibe GFS y relieve como entradas y usa WRF como objetivo. PyTorch calcula el error de la predicción, obtiene los gradientes y actualiza los pesos del MLP con AdamW. El entrenamiento actual corre en CPU y usa la validación temporal para elegir el checkpoint con mejor *skill score* local.
+
+| Tarea | Dependencias | Resultado |
+| --- | --- | --- |
+| Entrenar y reproducir el candidato | `requirements.txt`, que incluye PyTorch | Notebook con resultados, pesos `models/cordillera.npz` y CSV `train/submission.csv`. |
+| Servir el visor con los pesos existentes | `requirements-app.txt`, con NumPy y Requests | Pronóstico interactivo con GFS actual. |
+| Ejecutar la inferencia con Apple Silicon | MLX opcional con `--motor mlx` | Mismas entradas y pesos. El benchmark compara sus salidas con NumPy. |
+
+En el visor, la inferencia aplica los pesos ya aprendidos. Las preguntas seleccionan qué indicador mostrar y el caché reutiliza el pronóstico para otras consultas. PyTorch es una elección de implementación para el entrenamiento del equipo. Las bases permiten elegir las herramientas, exigen reproducir el envío con los datos oficiales y usar ese modelo como núcleo del producto.
+
+### Ejecutar el candidato
+
+Con Python 3.13 y un entorno virtual activado, corre desde la raíz:
+
+```bash
+python -m pip install -r requirements-app.txt
+python -m app.servidor
+```
+
+Abre [el visor local](http://127.0.0.1:8000). Usa `data/static.npz`, `models/cordillera.npz` y acceso a Open-Meteo para refrescar el pronóstico. Para instalación en Windows, conexión desde iPad y activación de MLX, sigue el [README](../README.md#arranque-local).
+
+Para regenerar los pesos y el CSV, coloca los cuatro archivos de Kaggle en `data/`, instala `requirements.txt` y ejecuta todas las celdas de [`train/submission_notebook.ipynb`](../train/submission_notebook.ipynb). El cuaderno registra el *skill score* y los SHA-256. Si prefieres Terminal, `python -m train.entrenar` ejecuta el mismo entrenamiento y guarda los dos archivos en sus rutas habituales. Reinicia el visor para usar los nuevos pesos.
+
 ## Entrenamiento y evaluación
 
 La [copia del starter de Kaggle](../train/starter-notebook.ipynb) conserva las 16 celdas de la descarga con las salidas limpiadas. La sesión descargada llegó a un *skill score* de validación local de **0,3377** tras 25 épocas y se detuvo al buscar `sample_submission.csv`. Antes de correrla, verifica que Kaggle haya montado los cuatro archivos. El notebook de la plantilla añade búsqueda en `data/` y exportación de pesos, así que es el punto de partida para trabajar localmente. [Notebook en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook) · [Vista incrustada de la sesión](https://www.kaggle.com/embed/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
@@ -43,7 +68,7 @@ La [copia del starter de Kaggle](../train/starter-notebook.ipynb) conserva las 1
 
 **Datos permitidos.** Las bases permiten herramientas de IA y prohíben compartir código o predicciones entre equipos. Para entrenar y generar envíos a Kaggle usa exclusivamente los datos oficiales. El GFS de Open-Meteo entra en la inferencia del producto. Las fuentes adicionales que la organización permite alrededor del producto quedan fuera del entrenamiento y de la generación del CSV para Kaggle.
 
-**Prueba local del 29 de noviembre.** El starter de la plantilla completó dos épocas en CPU con Python 3.13. Obtuvo **0,2256** en validación local y generó pesos y un CSV con las 646 800 filas en el orden exacto del ejemplo. El ejemplo oficial también descargó el GFS actual y generó el mapa de demostración. La entrega aún requiere evaluar el modelo elegido en Kaggle y conectarlo con el producto.
+**Pruebas locales del 29 de noviembre.** El starter de la plantilla completó dos épocas en CPU con Python 3.13 y obtuvo **0,2256**. El candidato Cordillera obtuvo **0,2890**, produjo las 646 800 filas esperadas y reprodujo los mismos pesos y CSV en otra ejecución local. El visor usa ese checkpoint con GFS actual. Queda pendiente evaluar al candidato en el leaderboard de Kaggle.
 
 ## Del notebook al producto
 

@@ -1,0 +1,55 @@
+# AGENTS.md
+
+<!-- codebase-memory-mcp:start -->
+For structural codebase exploration, use the installed `codebase-memory` skill.
+<!-- codebase-memory-mcp:end -->
+
+## Objetivo y fuentes
+
+Cordillera participa en la Hackathon IA PUCP 2026. El reto pide convertir el GFS de unos 27 km en mapas de 3 km de humedad, temperatura y viento, competir en Kaggle y usar el mismo modelo en un producto. El visor ayuda a revisar qué celdas agrícolas requieren atención y a qué hora.
+
+Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bases v1.3, la guía de participantes, el kickoff y la guía de equipos de Kaggle. Las bases y las actualizaciones oficiales de la organización resuelven discrepancias. Por ejemplo, la guía indica cinco envíos diarios y el kickoff indica diez. Verifica el límite vigente en Kaggle antes de planificar los envíos. El [reporte del producto](REPORTE_PRODUCTO.md) conserva los resultados y las limitaciones medidos.
+
+## Reglas del reto y del repositorio
+
+- El equipo tiene de 2 a 4 integrantes. Cada integrante se inscribe en Luma. El líder registra al equipo en el formulario oficial y replica exactamente ese nombre en Kaggle. Inscripción hasta el **7 de diciembre de 2026, 23:59 en Lima**.
+- Para el entrenamiento, la validación y las predicciones de Kaggle usa los archivos oficiales del concurso. El producto usa GFS actual de Open-Meteo y los mismos pesos y preprocesamiento que el envío elegido. Las bases permiten herramientas de IA y fuentes externas alrededor del núcleo del producto. Prohíben compartir código o predicciones entre equipos.
+- Trabaja en el repositorio privado de `TheAlejo160` durante el desarrollo. El propietario decide quién recibe acceso. Pídele autorización antes de invitar o retirar colaboradores, cambiar la visibilidad o hacer un envío oficial. Usa la identidad Git autorizada por quien publica el cambio y revisa las coautorías. [Plantilla oficial](https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026)
+- Mantén fuera de Git los cuatro archivos originales, el ZIP de Kaggle, el CSV generado, los cachés, los entornos virtuales y las credenciales. Versiona el checkpoint de Cordillera y los archivos necesarios para reproducirlo.
+
+## Archivos y comandos
+
+| Archivo | Función |
+| --- | --- |
+| [README.md](README.md) | Instalación, arranque y acceso desde Mac, Windows e iPad. |
+| [train/submission_notebook.ipynb](train/submission_notebook.ipynb) | Notebook del candidato. Guarda los resultados de ejecución y verifica el formato y los hashes. |
+| [train/entrenar.py](train/entrenar.py) | Entrena el MLP con **PyTorch en CPU**, evalúa por corte temporal y genera `models/cordillera.npz` y `train/submission.csv`. |
+| [app/modelo.py](app/modelo.py) | Preprocesamiento compartido y ejecución de los pesos con NumPy o MLX. |
+| [app/gfs_forecast.py](app/gfs_forecast.py) y [app/servidor.py](app/servidor.py) | Obtienen GFS actual, ejecutan el modelo y sirven el visor. El caché reutiliza mapas y conserva horas vigentes del último pronóstico si la descarga falla. |
+| [app/web/](app/web/) | Visor web con selección por celda, preguntas por indicador y tabla horaria. |
+
+Desde la raíz del repositorio, con un entorno virtual de Python 3.13 activado:
+
+```bash
+# Visor con los pesos existentes. Requiere data/static.npz.
+python -m pip install -r requirements-app.txt
+python -m app.servidor
+
+# Entrenar de nuevo. Requiere los cuatro archivos en data/.
+python -m pip install -r requirements.txt
+python -m notebook train/submission_notebook.ipynb
+```
+
+El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumPy. El iPad abre la interfaz en Safari conectado a un servidor de la misma red. En un Mac Apple Silicon con MLX instalado, `python -m app.servidor --motor mlx` ejecuta el mismo modelo. Mantén NumPy como arranque por defecto. El enrutador por tema y el caché son suficientes para la consulta actual. Laya, una base vectorial o una aplicación nativa solo se incorporan si una tarea concreta los necesita.
+
+## Contrato del modelo y comprobaciones
+
+- Coloca `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `data/`. Ajusta pesos, normalización y climatología con las horas anteriores al **16 de junio de 2024, 00:00 UTC**. Valida con las horas posteriores o iguales al corte. Conserva ese corte al comparar variantes.
+- Usa tres horas de GFS `t-2, t-1, t` con forma `(3, 17, 13, 4)`; la salida por hora tiene forma `(70, 35, 4)`. Respeta el orden `RH, T, U, V`, las unidades `%, K, m/s, m/s` y la orientación de las grillas. La fila 0 es norte en GFS y sur en WRF. La columna 0 es oeste. Los timestamps de los datos son UTC.
+- El CSV debe tener **646 800 filas**, columnas `id,RH,T,U,V`, los IDs en el orden exacto de `sample_submission.csv` y valores finitos. Registra los SHA-256 del CSV y del checkpoint. El *skill score* temporal local y el puntaje del leaderboard son mediciones distintas.
+- Corre `python -m unittest discover -s tests`. Si modificas el entrenamiento, ejecuta el notebook completo y comprueba el CSV y el checkpoint. Si modificas la inferencia, prueba el visor con GFS actual y usa `python -m train.medir --mlx` en Mac para comprobar que MLX y NumPy siguen dando predicciones equivalentes.
+- Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
+
+## Entrega
+
+El **8 de diciembre de 2026 a las 23:59, hora de Lima**, cierran Kaggle y el formulario oficial. Selecciona los dos envíos finales. Completa el README con integrantes e instrucciones de ejecución, el notebook reproducible, los pesos o su enlace accesible y el reporte. Verifica que el repo público, la demo o su ejecución local y el video público de hasta 5 minutos sean accesibles antes de llenar el formulario. El filtro de preselección exige un *skill score* privado mayor que cero. La [lista de entrega y la rúbrica](docs/GUIA_EQUIPO.md#entrega-y-fechas-en-hora-de-lima) tienen el detalle.
