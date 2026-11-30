@@ -10,6 +10,8 @@ El repositorio [TheAlejo160/Hackathon-IA-PUCP-2026](https://github.com/TheAlejo1
 
 ## Inscripción y equipo en Kaggle
 
+El equipo registrado es **Machine Unlearning**. Líder: Rodrigo Apcho. Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra. Ese nombre tiene que coincidir, carácter por carácter, en el formulario oficial y en **Team Name** de Kaggle.
+
 1. Reúne **2 a 4 integrantes**. Pueden ser estudiantes de pregrado o posgrado de cualquier universidad, o egresados del ciclo 2026-1. Cada uno necesita cuentas en GitHub y Kaggle y se inscribe individualmente en [Luma](https://luma.com/rdg0awcq).
 2. El líder registra al equipo en el formulario oficial. Guarda el nombre exacto del equipo. Las bases indican que los equipos son fijos desde la inscripción.
 3. Tras el correo de confirmación, cada integrante entra a la competencia con su propia cuenta y acepta sus reglas. La invitación oficial se recibe por el canal de participantes.
@@ -41,7 +43,7 @@ El ZIP y la carpeta descargada contienen los mismos cuatro archivos. En GFS la f
 | Servir el visor con los pesos existentes | `requirements-app.txt`, con NumPy y Requests | Pronóstico interactivo con GFS actual. |
 | Ejecutar la inferencia con Apple Silicon | MLX opcional con `--motor mlx` | Mismas entradas y pesos. El benchmark compara sus salidas con NumPy. |
 
-En el visor, la inferencia aplica los pesos ya aprendidos. Las preguntas seleccionan qué indicador mostrar y el caché reutiliza el pronóstico para otras consultas. PyTorch es una elección de implementación para el entrenamiento del equipo. Las bases permiten elegir las herramientas, exigen reproducir el envío con los datos oficiales y usar ese modelo como núcleo del producto.
+En el visor, la inferencia aplica los pesos ya aprendidos. Un clasificador auxiliar entrenado con términos en español identifica el indicador del visor. La selección de horas y las operaciones se calculan sobre las predicciones de Cordillera. El clasificador se reproduce con `python -m train.entrenar_consultas` y sus ejemplos de lenguaje se usan solo en el producto, conforme a la regla 7d. PyTorch es una elección de implementación para el entrenamiento del equipo. Las bases permiten elegir las herramientas, exigen reproducir el envío con los datos oficiales y usar ese modelo como núcleo del producto.
 
 ### Ejecutar el candidato
 
@@ -68,7 +70,7 @@ La [copia del starter de Kaggle](../train/starter-notebook.ipynb) conserva las 1
 
 **Datos permitidos.** Las bases permiten herramientas de IA y prohíben compartir código o predicciones entre equipos. Para entrenar y generar envíos a Kaggle usa exclusivamente los datos oficiales. El GFS de Open-Meteo entra en la inferencia del producto. Las fuentes adicionales que la organización permite alrededor del producto quedan fuera del entrenamiento y de la generación del CSV para Kaggle.
 
-**Pruebas locales del 29 de noviembre.** El starter de la plantilla completó dos épocas en CPU con Python 3.13 y obtuvo **0,2256**. El candidato Cordillera obtuvo **0,2890**, produjo las 646 800 filas esperadas y reprodujo los mismos pesos y CSV en otra ejecución local. El visor usa ese checkpoint con GFS actual. Queda pendiente evaluar al candidato en el leaderboard de Kaggle.
+**Pruebas locales del 29 de noviembre.** El starter de la plantilla completó dos épocas en CPU con Python 3.13 y obtuvo **0,2256**. El candidato Cordillera obtuvo **0,2890**, produjo las 646 800 filas esperadas y reprodujo los mismos pesos y CSV en otra ejecución local. El visor usa ese checkpoint con GFS actual. El envío de `train/submission.csv` marcó **0,37420** en el leaderboard público. El puntaje privado se conoce al cierre.
 
 ## Del notebook al producto
 
@@ -101,7 +103,7 @@ Flujo esperado: **GFS actual de Open-Meteo → ventanas y normalización de entr
 
 La preselección exige los cuatro entregables a tiempo, un *skill score* privado mayor que cero, un producto que use el modelo de Kaggle y acceso al repo y al video. La rúbrica asigna **35** puntos al modelo, **20** al valor para el usuario, **15** al uso del modelo y funcionamiento, **10** a originalidad, **10** a reproducibilidad y **10** al video. Se eligen entre seis y ocho finalistas. En caso de empate, decide el puntaje privado de Kaggle.
 
-Para grabar la demo, muestra primero qué decide el agricultor. Después elige una celda, consulta heladas y abre la tabla horaria. Cambia a viento para mostrar que el visor reutiliza el pronóstico. Cierra con el resultado de Kaggle que obtenga el equipo y la limitación de una celda de 3 km.
+Para grabar la demo, muestra primero qué decide el agricultor. Después elige una celda, consulta heladas y abre la tabla horaria. Compara viento mínimo y máximo. Pide «¿y el promedio?» y coteja el intervalo mostrado con la tabla horaria. Cierra con el resultado de Kaggle que obtenga el equipo y la limitación de una celda de 3 km.
 
 ## Materiales revisados
 

@@ -15,7 +15,7 @@
   <main class="contenedor">
     <div class="introduccion">
       <h1>Pronóstico por parcela</h1>
-      <p>Consulta la temperatura, el viento o la humedad de las próximas horas en una celda de 3 km.</p>
+      <p>Elige una celda de 3 km y consulta el viento, la temperatura o la humedad de las próximas horas.</p>
     </div>
     <div class="visor">
       <section class="mapa" aria-label="Mapa del pronóstico">
@@ -30,11 +30,12 @@
         <h2 id="consulta-titulo">Tu consulta</h2>
         <form id="formulario">
           <label for="pregunta">¿Qué quieres saber?</label>
-          <input id="pregunta" type="text" maxlength="180" value="¿Habrá helada?" required>
+          <input id="pregunta" type="text" enterkeyhint="go" maxlength="180" value="¿Habrá helada?" required>
           <div class="temas">
             <button type="button" data-pregunta="¿Habrá helada?">Helada</button>
-            <button type="button" data-pregunta="¿Cuál será el viento máximo?">Viento</button>
-            <button type="button" data-pregunta="¿Cuál será la humedad máxima?">Humedad</button>
+            <button type="button" data-pregunta="¿Cuál será el viento mínimo?">Viento mínimo</button>
+            <button type="button" data-pregunta="¿Cuál será el viento máximo?">Viento máximo</button>
+            <button type="button" data-pregunta="¿Cuál será la humedad promedio?">Humedad promedio</button>
           </div>
           <div class="coordenadas">
             <label>Latitud <input type="number" id="latitud" step="any" required></label>
@@ -47,7 +48,9 @@
           <h3 id="resultado-titulo"></h3>
           <div id="valor" class="valor"></div>
           <p id="diagnostico"></p>
+          <ul id="adicionales" hidden></ul>
           <p id="detalle" class="nota"></p>
+          <p id="periodo" class="nota"></p>
           <details>
             <summary>Ver pronóstico por hora</summary>
             <table><thead><tr><th scope="col">Hora de Lima</th><th scope="col" id="tabla-unidad">Valor</th></tr></thead><tbody id="horas"></tbody></table>

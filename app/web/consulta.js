@@ -7,7 +7,14 @@ const fecha = hora => new Date(`${hora.slice(0, 4)}-${hora.slice(4, 6)}-${hora.s
 const canvas = id("mapa");
 const ctx = canvas.getContext("2d");
 let grilla;
-let solicitud = 0;
+let controlador;
+let ultima;
+let contextoActivo;
+let espera;
+let seguir = true;
+let temporizador;
+let claveMapa;
+let claveResultado;
 
 function dibujar(datos) {
   const plano = datos.mapa.flat();
@@ -47,10 +54,29 @@ function mostrar(datos) {
   id("resultado").hidden = false;
   id("resultado-titulo").textContent = datos.titulo;
   id("valor").textContent = `${numero.format(datos.extremo)} ${datos.unidad}`;
-  id("diagnostico").textContent = datos.tema === "helada"
-    ? (datos.helada ? "El pronóstico baja de 0 °C." : "El pronóstico se mantiene en 0 °C o más.")
-    : "";
-  id("detalle").textContent = `${formato.format(fecha(datos.hora))} · celda ${datos.celda.join(", ")}`;
+  const inicio = formato.format(fecha(datos.tiempos[0]));
+  const fin = formato.format(fecha(datos.tiempos.at(-1)));
+  const cantidad = datos.tiempos.length;
+  let diagnostico = "";
+  if (datos.tema === "helada") {
+    diagnostico = datos.helada ? "La temperatura prevista baja de 0 °C." : "La temperatura prevista se mantiene en 0 °C o más.";
+  } else if (datos.umbral) {
+    const { signo, valor, horas } = datos.umbral;
+    const condicion = `${signo} ${numero.format(valor)} ${datos.unidad}`;
+    diagnostico = horas.length
+      ? `Sí. Se cumple ${condicion} en ${horas.length} de ${cantidad} horas. Primera: ${formato.format(fecha(horas[0]))}.`
+      : `Ninguna de las ${cantidad} horas cumple ${condicion}.`;
+  }
+  id("diagnostico").textContent = diagnostico;
+  id("detalle").textContent = [datos.hora && formato.format(fecha(datos.hora)), `Celda ${datos.celda.join(", ")}`].filter(Boolean).join(" · ");
+  id("periodo").textContent = cantidad === 1 ? "1 hora disponible · Lima" : `${cantidad} horas disponibles · ${inicio} – ${fin} (Lima)`;
+  const otros = datos.resultados.slice(1).map(r => {
+    const li = document.createElement("li");
+    li.textContent = `${r.titulo}: ${numero.format(r.extremo)} ${datos.unidad}${r.hora ? " · " + formato.format(fecha(r.hora)) : ""}`;
+    return li;
+  });
+  id("adicionales").replaceChildren(...otros);
+  id("adicionales").hidden = !otros.length;
   id("tabla-unidad").textContent = datos.unidad;
   id("horas").replaceChildren(...datos.tiempos.map((hora, i) => {
     const fila = document.createElement("tr");
@@ -58,34 +84,100 @@ function mostrar(datos) {
     fila.insertCell().textContent = numero.format(datos.serie[i]);
     return fila;
   }));
-  id("estado").textContent = datos.origen === "caché sin actualizar"
-    ? `Pronóstico guardado. Última descarga ${formato.format(datos.actualizado * 1000)}.`
-    : `GFS descargado el ${formato.format(datos.actualizado * 1000)} (Lima).`;
-  dibujar(datos);
+  const mapa = [datos.actualizado, datos.titulo, ...datos.celda, datos.tiempos[0], datos.tiempos.at(-1)].join("|");
+  if (mapa !== claveMapa) dibujar(datos);
+  claveMapa = mapa;
 }
 
-async function consultar() {
-  const actual = ++solicitud;
-  id("estado").textContent = "Consultando el pronóstico…";
-  id("resultado").hidden = true;
-  id("formulario").setAttribute("aria-busy", "true");
-  const q = new URLSearchParams({
-    lat: id("latitud").value, lon: id("longitud").value, q: id("pregunta").value,
-  });
+async function escuchar(version) {
+  espera?.abort();
+  if (document.hidden || !seguir) return;
+  const peticion = new AbortController();
+  espera = peticion;
   try {
-    const respuesta = await fetch(`/api/pronostico?${q}`);
-    const datos = await respuesta.json();
-    if (actual !== solicitud) return;
-    if (!respuesta.ok) throw new Error(datos.error);
-    mostrar(datos);
+    const r = await fetch("/api/cambios?" + new URLSearchParams({ version }), { signal: peticion.signal });
+    if (espera !== peticion || document.hidden) return;
+    if (r.status === 204) {
+      temporizador = setTimeout(() => escuchar(version), 250);
+    } else if (r.ok) {
+      consultar(true);
+    } else {
+      programar(30000);
+    }
   } catch (error) {
-    if (actual === solicitud) id("estado").textContent = error instanceof TypeError
-      ? "No se pudo conectar con el servidor. Intenta otra vez."
-      : error.message;
-  } finally {
-    if (actual === solicitud) id("formulario").removeAttribute("aria-busy");
+    if (error.name !== "AbortError" && espera === peticion) {
+      id("estado").textContent = "Conexión interrumpida. Se conserva el pronóstico mientras se reintenta.";
+      programar(10000);
+    }
   }
 }
+
+function programar(ms) {
+  clearTimeout(temporizador);
+  if (!document.hidden) temporizador = setTimeout(() => consultar(true), ms);
+}
+
+async function consultar(automatica = false) {
+  clearTimeout(temporizador);
+  if (automatica && (!ultima || controlador || document.hidden)) return;
+  espera?.abort();
+  espera = null;
+  seguir = true;
+  controlador?.abort();
+  const actual = new AbortController();
+  controlador = actual;
+  const q = automatica ? ultima : new URLSearchParams({
+    lat: id("latitud").value, lon: id("longitud").value, q: id("pregunta").value,
+  });
+  if (!automatica && contextoActivo) q.set("contexto", contextoActivo);
+  if (!automatica) {
+    id("estado").removeAttribute("data-aviso");
+    id("estado").textContent = "Consultando el pronóstico…";
+    id("formulario").setAttribute("aria-busy", "true");
+  }
+  try {
+    const respuesta = await fetch(`/api/pronostico?${q}`, { signal: actual.signal });
+    const datos = await respuesta.json();
+    if (controlador !== actual) return;
+    if (!respuesta.ok) throw Object.assign(new Error(datos.error), { status: respuesta.status });
+    ultima = new URLSearchParams(q);
+    contextoActivo = datos.contexto;
+    const clave = [q.toString(), datos.actualizado, datos.tiempos[0], datos.tiempos.at(-1)].join("|");
+    if (clave !== claveResultado) mostrar(datos);
+    claveResultado = clave;
+    const descarga = formato.format(datos.actualizado * 1000);
+    const estado = datos.origen === "actualizando" ? "Actualizando GFS. Se muestra el último pronóstico disponible."
+      : datos.origen === "caché sin actualizar" ? "GFS pendiente. Se muestra el último pronóstico disponible."
+      : "Actualización automática activa.";
+    id("estado").textContent = `${estado} Descarga: ${descarga} (Lima).`;
+    id("estado").toggleAttribute("data-aviso", datos.origen === "caché sin actualizar");
+    escuchar(datos.version);
+  } catch (error) {
+    if (controlador !== actual || error.name === "AbortError") return;
+    const mensaje = error instanceof TypeError ? "Sin conexión con el servidor." : error.message;
+    id("estado").textContent = mensaje + (claveResultado ? " Se conserva el resultado anterior." : "");
+    id("estado").setAttribute("data-aviso", "");
+    if (!error.status || error.status >= 500) {
+      ultima = q;
+      programar(120000);
+    } else {
+      seguir = false;
+    }
+  } finally {
+    if (controlador === actual) {
+      controlador = null;
+      id("formulario").removeAttribute("aria-busy");
+    }
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(temporizador);
+  if (document.hidden) {
+    espera?.abort();
+    espera = null;
+  } else if (ultima && seguir) consultar(true);
+});
 
 id("formulario").addEventListener("submit", e => {
   e.preventDefault();

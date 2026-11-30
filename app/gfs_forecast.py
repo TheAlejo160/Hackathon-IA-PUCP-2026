@@ -63,14 +63,15 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
             js = r.json()
             return js if isinstance(js, list) else [js]
         if r.status_code == 429:  # límite de la API: espera y reintenta
-            time.sleep(30 * (intento + 1))
+            if intento + 1 < retries:
+                time.sleep(30 * (intento + 1))
             continue
         r.raise_for_status()
     raise RuntimeError("Open-Meteo no respondió después de varios intentos (¿límite de la API?).")
 
 
 def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=None,
-                     chunk=50, cache_path=None, cache_max_age_h=1.0):
+                     chunk=50, cache_path=None, cache_max_age_h=1.0, retries=5):
     """
     Devuelve (X, times):
       X     : np.ndarray float32 (H, 17, 13, 4) con RH (%), T (K), U, V (m/s)
@@ -94,7 +95,7 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     for i in range(0, len(pts), chunk):
         sub = pts[i:i + chunk]
         js = _fetch_chunk([a for a, _ in sub], [b for _, b in sub], past_hours, forecast_hours,
-                          start_date, end_date)
+                          start_date, end_date, retries)
         if len(js) != len(sub):
             raise RuntimeError("Open-Meteo devolvió una grilla incompleta.")
         if start_date and i + chunk < len(pts):

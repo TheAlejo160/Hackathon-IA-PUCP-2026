@@ -1,122 +1,160 @@
 import argparse
 import hashlib
 import json
-import re
+import operator
 import tempfile
 import time
-import unicodedata
 from datetime import datetime, timezone
+from dataclasses import dataclass
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Lock
+from threading import Condition, Thread
 from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 import requests
 
+from app.consultas import UNIDADES, contexto_de, interpretar, intervalo
 from app.gfs_forecast import get_gfs_forecast
 from app.modelo import Modelo, PESOS, ROOT, ventanas
 
 WEB = ROOT / "app" / "web"
 CACHE = ROOT / "data" / "pronostico_cache.npz"
 TTL = 3600
-TEMAS = {
-    "helada": (r"helad\w*|congel\w*|escarcha", "Temperatura mínima", "°C"),
-    "viento": (r"vientos?|sopla\w*", "Viento máximo a 10 m", "km/h"),
-    "humedad": (r"humedad|humed[oa]s?", "Humedad máxima a 2 m", "%"),
-    "calor": (r"calor|temperatura maxima|maxima temperatura", "Temperatura máxima", "°C"),
-    "temperatura": (r"temperatura\w*|fri[oa]s?|grados", "Temperatura mínima", "°C"),
+TITULOS = {
+    "temperatura": ("Temperatura mínima", "Temperatura máxima", "Temperatura promedio", "Temperatura horaria"),
+    "viento": ("Viento mínimo a 10 m", "Viento máximo a 10 m", "Viento promedio a 10 m", "Viento horario a 10 m"),
+    "humedad": ("Humedad mínima a 2 m", "Humedad máxima a 2 m", "Humedad promedio a 2 m", "Humedad horaria a 2 m"),
 }
 
 
 def tema_de(pregunta):
-    if len(pregunta) > 180:
-        raise ValueError("Usa hasta 180 caracteres.")
-    normal = unicodedata.normalize("NFKD", pregunta.casefold())
-    limpio = "".join(c for c in normal if not unicodedata.combining(c))
-    if re.search(r"\brafagas?\b", limpio):
-        raise ValueError("Prueba «viento máximo» para consultar la velocidad estimada a 10 m.")
-    for tema, (patron, _, _) in TEMAS.items():
-        if re.search(rf"\b(?:{patron})\b", limpio):
-            return tema
-    raise ValueError("Pregunta por helada, temperatura, humedad o viento.")
+    return tema_compatible(interpretar(pregunta))
+
+
+def tema_compatible(consulta):
+    if consulta.helada:
+        return "helada"
+    if consulta.variable == "temperatura" and consulta.operaciones[0] == "max":
+        return "calor"
+    return consulta.variable
+
+
+@dataclass(eq=False, frozen=True)
+class Ciclo:
+    valores: np.ndarray
+    tiempos: np.ndarray
+    actualizado: float
+
+    @lru_cache(maxsize=6)
+    def serie(self, variable):
+        if variable == "viento":
+            return np.hypot(self.valores[..., 2], self.valores[..., 3]) * 3.6
+        if variable == "humedad":
+            return self.valores[..., 0]
+        return self.valores[..., 1] - 273.15
+
+    @lru_cache(maxsize=48)
+    def reducir(self, variable, operacion, inicio, fin):
+        serie = self.serie(variable)[inicio:fin]
+        indices = None
+        if operacion == "media":
+            mapa = serie.mean(axis=0, dtype=np.float64)
+        elif operacion == "hora":
+            mapa = serie[0]
+        else:
+            indices = serie.argmin(0) if operacion == "min" else serie.argmax(0)
+            mapa = np.take_along_axis(serie, indices[None], axis=0)[0]
+        return indices, mapa.astype(float).round(1).tolist()
 
 
 class Pronostico:
     def __init__(self, modelo, ruta=CACHE):
         self.modelo, self.ruta = modelo, ruta
         self.id_modelo = hashlib.sha256(PESOS.read_bytes()).hexdigest()
-        self.bloqueo = Lock()
-        self.proximo_intento = self.actualizado = 0
-        self.tiempos = np.empty(0, dtype="U10")
-        self.valores = np.empty((0, *modelo.grilla.forma, 4), dtype=np.float32)
+        self.condicion = Condition()
+        self.cargando = False
+        self.proximo_intento = 0
+        self.ciclo = None
         try:
             with np.load(ruta, allow_pickle=False) as archivo:
                 valores, tiempos = archivo["y"], archivo["t"]
-                if (archivo["modelo"].item() == self.id_modelo
+                if (archivo["modelo"].item() == self.id_modelo and len(tiempos)
                     and valores.shape == (len(tiempos), *modelo.grilla.forma, 4)
                     and np.isfinite(valores).all() and np.all(tiempos[:-1] < tiempos[1:])):
-                    self.valores, self.tiempos = valores, tiempos
-                    self.actualizado = archivo["actualizado"].item()
+                    self.ciclo = Ciclo(valores, tiempos, archivo["actualizado"].item())
         except (OSError, KeyError, ValueError):
             pass
 
-    def guardar(self):
+    def guardar(self, ciclo):
         self.ruta.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=self.ruta.parent, suffix=".npz", delete=False) as f:
             temporal = self.ruta.parent / f.name
         try:
-            np.savez_compressed(temporal, y=self.valores, t=self.tiempos,
-                                modelo=self.id_modelo, actualizado=self.actualizado)
+            np.savez_compressed(temporal, y=ciclo.valores, t=ciclo.tiempos,
+                                modelo=self.id_modelo, actualizado=ciclo.actualizado)
             temporal.replace(self.ruta)
         finally:
             temporal.unlink(missing_ok=True)
 
-    def actualizar(self, ahora):
-        hora = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y%m%d%H")
-        corte = int(self.tiempos.searchsorted(hora))
-        disponible = corte < len(self.tiempos)
-        if disponible and ahora - self.actualizado < TTL:
-            return corte, "caché"
-        if ahora >= self.proximo_intento:
+    def descargar(self):
+        try:
+            x, tiempos = get_gfs_forecast(forecast_hours=24, retries=1)
+            hora = datetime.fromtimestamp(time.time(), timezone.utc).strftime("%Y%m%d%H")
+            futuro = tiempos >= hora
+            if not futuro.any():
+                raise RuntimeError("El GFS recibido no cubre horas vigentes.")
+            y = self.modelo.predecir(ventanas(x, tiempos)[futuro], tiempos[futuro])
+            if not np.isfinite(y).all():
+                raise RuntimeError("El cálculo devolvió valores incompletos.")
+            ciclo = Ciclo(y, tiempos[futuro], time.time())
             try:
-                x, tiempos = get_gfs_forecast(forecast_hours=24)
-                futuro = tiempos >= hora
-                if not futuro.any():
-                    raise RuntimeError("El GFS recibido no cubre horas futuras.")
-                y = self.modelo.predecir(ventanas(x, tiempos)[futuro], tiempos[futuro])
-                if not np.isfinite(y).all():
-                    raise RuntimeError("El cálculo devolvió valores incompletos.")
-            except (requests.RequestException, OSError, KeyError, ValueError, RuntimeError) as error:
-                print(f"No se actualizó el GFS: {error}", flush=True)
-                self.proximo_intento = ahora + 120
-            else:
-                self.valores, self.tiempos = y, tiempos[futuro]
-                self.actualizado = time.time()
-                self.reducir.cache_clear()
-                try:
-                    self.guardar()
-                except OSError as error:
-                    print(f"No se guardó el caché en disco: {error}", flush=True)
-                return 0, "actualizado"
-        if disponible:
-            return corte, "caché sin actualizar"
-        raise RuntimeError("Open-Meteo aún no entregó un pronóstico. Vuelve a intentar en dos minutos.")
+                self.guardar(ciclo)
+            except OSError as error:
+                print(f"No se guardó el pronóstico en disco: {error}", flush=True)
+            with self.condicion:
+                self.ciclo = ciclo
+        except (requests.RequestException, OSError, KeyError, ValueError, RuntimeError) as error:
+            print(f"No se actualizó el GFS: {error}", flush=True)
+        finally:
+            with self.condicion:
+                self.proximo_intento = time.time() + 120
+                self.cargando = False
+                self.condicion.notify_all()
 
-    @lru_cache(maxsize=96)
-    def reducir(self, corte, tema):
-        valores = self.valores[corte:]
-        if tema == "viento":
-            serie = np.hypot(valores[..., 2], valores[..., 3]) * 3.6
-        elif tema == "humedad":
-            serie = valores[..., 0]
-        else:
-            serie = valores[..., 1] - 273.15
-        indices = (serie.argmax(0) if tema in ("viento", "humedad", "calor") else serie.argmin(0))
-        mapa = np.take_along_axis(serie, indices[None], axis=0)[0]
-        return serie, indices, mapa.astype(float).round(1).tolist()
+    def obtener(self):
+        with self.condicion:
+            espero = False
+            while True:
+                ahora = time.time()
+                hora = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y%m%d%H")
+                usable = self.ciclo is not None and self.ciclo.tiempos[-1] >= hora
+                if usable and ahora - self.ciclo.actualizado < TTL:
+                    return self.ciclo, "actualizado" if espero else "caché"
+                if not self.cargando and ahora >= self.proximo_intento:
+                    self.cargando = True
+                    Thread(target=self.descargar, daemon=True).start()
+                if usable:
+                    return self.ciclo, "actualizando" if self.cargando else "caché sin actualizar"
+                if not self.cargando:
+                    raise RuntimeError("Open-Meteo aún no entregó un pronóstico. Vuelve a intentar en dos minutos.")
+                self.condicion.wait()
+                espero = True
 
-    def consultar(self, lat, lon, pregunta):
+    @staticmethod
+    def version(ciclo, origen):
+        estado = origen if origen in ("actualizando", "caché sin actualizar") else "vigente"
+        return f"{ciclo.actualizado:.6f}/{int(time.time() // 3600)}/{estado}"
+
+    def esperar_cambio(self, version, segundos=25):
+        with self.condicion:
+            ciclo, origen = self.obtener()
+            if self.version(ciclo, origen) == version:
+                self.condicion.wait(timeout=min(segundos, 3600 - time.time() % 3600))
+                ciclo, origen = self.obtener()
+            return self.version(ciclo, origen) != version
+
+    def consultar(self, lat, lon, pregunta, contexto=None):
         g = self.modelo.grilla
         redondeo = 0.00005
         if not (float(g.lats[0]) - redondeo <= lat <= float(g.lats[-1]) + redondeo
@@ -124,25 +162,37 @@ class Pronostico:
             raise ValueError("Elige un punto dentro de la cobertura del mapa.")
         fila = int(np.argmin(np.abs(g.lats - lat)))
         columna = int(np.argmin(np.abs(g.lons - lon)))
-        tema = tema_de(pregunta)
-        _, titulo, unidad = TEMAS[tema]
-        with self.bloqueo:
-            corte, origen = self.actualizar(time.time())
-            serie, indices, mapa = self.reducir(corte, tema)
-            indice = int(indices[fila, columna])
-            valores = serie[:, fila, columna]
-            return {
-                "tema": tema, "titulo": titulo, "unidad": unidad,
-                "fila": fila, "columna": columna, "mapa": mapa,
-                "extremo": round(float(valores[indice]), 1),
-                "hora": str(self.tiempos[corte + indice]),
-                "helada": bool(valores[indice] < 0) if tema == "helada" else None,
-                "tiempos": self.tiempos[corte:].tolist(),
-                "serie": valores.astype(float).round(1).tolist(),
-                "celda": [round(float(g.lats[fila]), 4), round(float(g.lons[columna]), 4)],
-                "actualizado": self.actualizado,
-                "origen": origen,
-            }
+        consulta = interpretar(pregunta, contexto)
+        ciclo, origen = self.obtener()
+        a, b = intervalo(consulta, ciclo.tiempos, time.time())
+        tiempos = ciclo.tiempos[a:b].tolist()
+        variable = consulta.variable
+        serie = ciclo.serie(variable)[a:b, fila, columna]
+        resultados = []
+        for op in consulta.operaciones:
+            indices, mapa = ciclo.reducir(variable, op, a, b)
+            indice = int(indices[fila, columna]) if indices is not None else 0
+            valor = mapa[fila][columna]
+            titulo = TITULOS[variable][("min", "max", "media", "hora").index(op)]
+            resultados.append({"operacion": op, "titulo": titulo, "extremo": valor,
+                               "hora": None if op == "media" else tiempos[indice]})
+            if len(resultados) == 1:
+                mapa_principal = mapa
+        umbral = None
+        if consulta.umbral:
+            signo, limite = consulta.umbral
+            comparar = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}[signo]
+            horas = [t for t, cumple in zip(tiempos, comparar(serie, limite)) if cumple]
+            umbral = {"signo": signo, "valor": limite, "horas": horas}
+        return {
+            "umbral": umbral, **resultados[0], "resultados": resultados, "variable": variable,
+            "contexto": contexto_de(consulta), "tema": tema_compatible(consulta),
+            "unidad": UNIDADES[variable], "fila": fila, "columna": columna, "mapa": mapa_principal,
+            "helada": bool(serie.min() < 0) if consulta.helada else None,
+            "tiempos": tiempos, "serie": serie.astype(float).round(1).tolist(),
+            "celda": [round(float(g.lats[fila]), 4), round(float(g.lons[columna]), 4)],
+            "actualizado": ciclo.actualizado, "origen": origen, "version": self.version(ciclo, origen),
+        }
 
 
 def servir(host, puerto, motor):
@@ -158,7 +208,10 @@ def servir(host, puerto, motor):
             self.send_header("Content-Length", str(len(contenido)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(contenido)
+            try:
+                self.wfile.write(contenido)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def json(self, status, datos):
             self.enviar(status, json.dumps(datos, ensure_ascii=False, allow_nan=False).encode())
@@ -170,15 +223,25 @@ def servir(host, puerto, motor):
                 self.enviar(200, (WEB / nombre).read_bytes(), tipo)
             elif url.path == "/api/grilla":
                 self.json(200, {"lats": g.lats.tolist(), "lons": g.lons.tolist()})
+            elif url.path == "/api/cambios":
+                try:
+                    version = parse_qs(url.query, max_num_fields=1)["version"][0]
+                    cambio = pronostico.esperar_cambio(version)
+                except (ValueError, KeyError):
+                    self.json(400, {"error": "Falta la versión del pronóstico."})
+                except RuntimeError as error:
+                    self.json(503, {"error": str(error)})
+                else:
+                    self.enviar(200 if cambio else 204, b"", "text/plain")
             elif url.path == "/api/pronostico":
                 try:
-                    q = parse_qs(url.query, max_num_fields=3)
+                    q = parse_qs(url.query, max_num_fields=4)
                     lat, lon, pregunta = float(q["lat"][0]), float(q["lon"][0]), q["q"][0]
                 except (KeyError, ValueError):
                     self.json(400, {"error": "Completa las coordenadas y la pregunta."})
                     return
                 try:
-                    datos = pronostico.consultar(lat, lon, pregunta)
+                    datos = pronostico.consultar(lat, lon, pregunta, q.get("contexto", [None])[0])
                 except ValueError as error:
                     self.json(400, {"error": str(error)})
                 except RuntimeError as error:

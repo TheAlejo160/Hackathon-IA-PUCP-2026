@@ -1,6 +1,6 @@
 # Cordillera
 
-Pronóstico de 3 km para agricultores y técnicos del Callejón de Huaylas. Elige una celda y pregunta por heladas, temperatura, viento o humedad. El visor muestra el valor más relevante, la hora en Lima y el pronóstico hora a hora.
+Pronóstico de 3 km para agricultores y técnicos del Callejón de Huaylas. Elige una celda y pregunta por heladas, temperatura, viento o humedad. El visor muestra el valor pedido, el mapa y el pronóstico hora a hora en Lima.
 
 ## Arranque local
 
@@ -22,11 +22,20 @@ py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m app.servidor
 ```
 
-Abre [Cordillera en localhost](http://127.0.0.1:8000). La primera consulta obtiene el GFS y predice las próximas 24 horas. Las consultas siguientes aprovechan el pronóstico guardado.
+Abre [Cordillera en localhost](http://127.0.0.1:8000). Si falta un pronóstico vigente, la primera consulta espera el GFS y calcula hasta 24 horas. Con un pronóstico guardado, puedes seguir consultando mientras el servidor lo renueva. El visor incorpora la nueva descarga sin recargar la página.
 
 **iPad**
 
 Inicia el servidor en el Mac o PC con `--host 0.0.0.0`. Con los dos equipos en la misma red, abre `http://IP-DEL-SERVIDOR:8000` en Safari. La inferencia se ejecuta en el servidor.
+
+## Qué puedes preguntar
+
+- «¿Cuál será el viento mínimo?» y después «¿y el máximo?». La segunda pregunta conserva la variable y el periodo de la primera.
+- «Humedad máxima entre las 9:00 y las 12:00» o «temperatura promedio de las próximas 6 horas».
+- «¿Superará el viento los 20 km/h?» o «¿habrá helada esta madrugada?». La señal de helada usa la temperatura prevista por debajo de 0 °C.
+- «¿Qué temperatura habrá mañana a las 7:00?». Solo se incluyen horas del pronóstico disponible. La interfaz muestra el intervalo efectivo.
+
+El clasificador entrenado en español reconoce la variable. El servidor calcula los valores sobre las horas de Cordillera. Para regenerar el clasificador del visor, ejecuta `python -m train.entrenar_consultas`. Ejecuta `python -m unittest discover -s tests -v` para comprobar consultas, cálculos y caché.
 
 ## MLX en Apple Silicon
 
@@ -45,11 +54,11 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El CSV es un candidato reproducible. Su *skill score* local es **0,2890**, con corte desde el 16 de junio de 2024. El puntaje de Kaggle queda pendiente.
+El CSV es un candidato reproducible. Su *skill score* local es **0,2890**, con corte desde el 16 de junio de 2024. En el leaderboard público de Kaggle ese envío marcó **0,37420**. El puntaje privado se conoce al cierre.
 
 ## Entrega del equipo
 
-- Responsable del repositorio: [@TheAlejo160](https://github.com/TheAlejo160). El nombre registrado y la lista final de integrantes quedan pendientes.
+- Equipo **Machine Unlearning**. Líder: Rodrigo Apcho ([@TheAlejo160](https://github.com/TheAlejo160)). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
 - [Reporte del producto](REPORTE_PRODUCTO.md) y [guía del equipo](docs/GUIA_EQUIPO.md). Video pitch pendiente.
 - [AGENTS.md](AGENTS.md) reúne las reglas y las comprobaciones para trabajar en el repositorio.
 - [Starter de la plantilla](train/starter_notebook.ipynb) y [copia del notebook de Kaggle](train/starter-notebook.ipynb). [Sesión original en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)

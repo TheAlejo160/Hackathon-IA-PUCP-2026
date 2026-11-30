@@ -26,7 +26,8 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | [train/entrenar.py](train/entrenar.py) | Entrena el MLP con **PyTorch en CPU**, evalúa por corte temporal y genera `models/cordillera.npz` y `train/submission.csv`. |
 | [app/modelo.py](app/modelo.py) | Preprocesamiento compartido y ejecución de los pesos con NumPy o MLX. |
 | [app/gfs_forecast.py](app/gfs_forecast.py) y [app/servidor.py](app/servidor.py) | Obtienen GFS actual, ejecutan el modelo y sirven el visor. El caché reutiliza mapas y conserva horas vigentes del último pronóstico si la descarga falla. |
-| [app/web/](app/web/) | Visor web con selección por celda, preguntas por indicador y tabla horaria. |
+| [app/consultas.py](app/consultas.py) y [train/entrenar_consultas.py](train/entrenar_consultas.py) | Interpretan preguntas en español y reproducen el clasificador auxiliar `models/consultas.json`. Sus ejemplos de lenguaje pertenecen al visor, conforme a la regla 7d. |
+| [app/web/](app/web/) | Visor con selección por celda, consultas, tabla horaria y actualización automática. |
 
 Desde la raíz del repositorio, con un entorno virtual de Python 3.13 activado:
 
@@ -40,7 +41,7 @@ python -m pip install -r requirements.txt
 python -m notebook train/submission_notebook.ipynb
 ```
 
-El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumPy. El iPad abre la interfaz en Safari conectado a un servidor de la misma red. En un Mac Apple Silicon con MLX instalado, `python -m app.servidor --motor mlx` ejecuta el mismo modelo. Mantén NumPy como arranque por defecto. El enrutador por tema y el caché son suficientes para la consulta actual. Laya, una base vectorial o una aplicación nativa solo se incorporan si una tarea concreta los necesita.
+El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumPy. El iPad abre la interfaz en Safari conectado a un servidor de la misma red. En un Mac Apple Silicon con MLX instalado, `python -m app.servidor --motor mlx` ejecuta el mismo modelo. Mantén NumPy como arranque por defecto. El clasificador auxiliar se entrena con `python -m train.entrenar_consultas`. Para cada consulta calcula el indicador sobre la celda y las horas vigentes. Un único hilo de descarga renueva el pronóstico y el visor recibe el cambio sin recargar la página.
 
 ## Contrato del modelo y comprobaciones
 
@@ -48,6 +49,7 @@ El visor funciona en `http://127.0.0.1:8000`. En Windows puede servirse con NumP
 - Usa tres horas de GFS `t-2, t-1, t` con forma `(3, 17, 13, 4)`; la salida por hora tiene forma `(70, 35, 4)`. Respeta el orden `RH, T, U, V`, las unidades `%, K, m/s, m/s` y la orientación de las grillas. La fila 0 es norte en GFS y sur en WRF. La columna 0 es oeste. Los timestamps de los datos son UTC.
 - El CSV debe tener **646 800 filas**, columnas `id,RH,T,U,V`, los IDs en el orden exacto de `sample_submission.csv` y valores finitos. Registra los SHA-256 del CSV y del checkpoint. El *skill score* temporal local y el puntaje del leaderboard son mediciones distintas.
 - Corre `python -m unittest discover -s tests`. Si modificas el entrenamiento, ejecuta el notebook completo y comprueba el CSV y el checkpoint. Si modificas la inferencia, prueba el visor con GFS actual y usa `python -m train.medir --mlx` en Mac para comprobar que MLX y NumPy siguen dando predicciones equivalentes.
+- Al modificar las consultas, verifica mínimos, máximos, promedios, umbrales y hora de Lima con una serie de valores distintos. Prueba una pregunta fuera de alcance y un cambio de pregunta durante la actualización.
 - Si cambian los pesos elegidos para Kaggle, actualiza el visor, el notebook y el reporte con el mismo candidato. Reinicia el servidor para cargar los nuevos pesos.
 
 ## Entrega
