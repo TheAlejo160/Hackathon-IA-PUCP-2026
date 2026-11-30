@@ -160,6 +160,7 @@ class ModeloHibrido(ModeloRegional):
                            for i in range(3)]
         self.dec = {f"{k}{i}": self.motor.array(self.espacial[f"{k}{i}"])
                     for i in range(3) for k in ("w", "b")}
+        self.pasar_espacial_mlx = self.compilar_espacial_mlx() if motor == "mlx" else None
 
         self.corrector = None
         if "corr_coeficientes" in estado:
@@ -167,20 +168,46 @@ class ModeloHibrido(ModeloRegional):
 
             self.corrector = Corrector(grilla, estado, motor)
 
+    def codificar(self, codigo):
+        n, filas, cols, _ = codigo.shape
+        for (w, b), d in zip(self.conv_pesos, (1, 2, 1)):
+            codigo = self.motor.maximum(self.conv(codigo, w, b, d), 0)
+        return codigo.reshape(n, filas * cols, -1)
+
+    def compilar_espacial_mlx(self):
+        mx = self.motor
+        vecinos = tuple(mx.array(indices) for indices in self.grilla.vecinos)
+        pesos = tuple(mx.array(peso[:, None]) for peso in self.grilla.coeficientes)
+        celda = mx.array(self.espacial["celdas"])
+
+        @mx.compile
+        def inferir(codigo, entradas):
+            cod = self.codificar(codigo)
+            local = sum(cod[:, indices] * peso for indices, peso in zip(vecinos, pesos))
+            contexto = mx.broadcast_to(cod.mean(1, keepdims=True), local.shape)
+            estatica = mx.broadcast_to(celda, (*local.shape[:2], celda.shape[1]))
+            entrada = mx.concatenate((entradas, local, contexto, estatica), axis=-1)
+            return pasar_red(entrada, self.dec, mx.maximum)
+
+        return inferir
+
     def predecir_espacial(self, x, h):
-        estado, motor = self.espacial, self.motor
-        g = self.grilla
+        estado, g = self.espacial, self.grilla
         n, _, filas, cols, _ = x.shape
         escala = (x - estado["media"]) / estado["desv"]
-        codigo = motor.array(escala.transpose(0, 2, 3, 1, 4).reshape(n, filas, cols, 12))
-        for (w, b), d in zip(self.conv_pesos, (1, 2, 1)):
-            codigo = motor.maximum(self.conv(codigo, w, b, d), 0)
-        cod = np.array(codigo).reshape(n, filas * cols, -1)
-        local = (cod[:, g.vecinos] * g.coeficientes[..., None]).sum(1)
-        contexto = np.broadcast_to(cod.mean(1, keepdims=True), local.shape)
-        celda = np.broadcast_to(estado["celdas"], (*local.shape[:2], estado["celdas"].shape[1]))
-        entrada = np.concatenate((g.entradas(x, h, estado), local, contexto, celda), axis=-1)
-        salida = estado["clima"][h] + np.array(pasar_red(motor.array(entrada), self.dec, motor.maximum)) * estado["esc_error"]
+        codigo = escala.transpose(0, 2, 3, 1, 4).reshape(n, filas, cols, 12)
+        entradas = g.entradas(x, h, estado)
+        if self.pasar_espacial_mlx is not None:
+            mx = self.motor
+            anomalia = np.array(self.pasar_espacial_mlx(mx.array(codigo), mx.array(entradas)))
+        else:
+            cod = self.codificar(codigo)
+            local = (cod[:, g.vecinos] * g.coeficientes[..., None]).sum(1)
+            contexto = np.broadcast_to(cod.mean(1, keepdims=True), local.shape)
+            celda = np.broadcast_to(estado["celdas"], (*local.shape[:2], estado["celdas"].shape[1]))
+            entrada = np.concatenate((entradas, local, contexto, celda), axis=-1)
+            anomalia = pasar_red(entrada, self.dec)
+        salida = estado["clima"][h] + anomalia * estado["esc_error"]
         salida[..., 0] = salida[..., 0].clip(0, 100)
         return salida
 
