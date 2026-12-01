@@ -63,13 +63,14 @@ Desde la raíz del repo, usa el entorno de Python 3.13 y ejecuta estos comandos 
 ```bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests
-python -m train.afinar_horas --validar 2024061600
-python -m train.afinar_horas
-python -m train.probar_moe --destino salidas/experimentos_moe
-python -m app.servidor --pesos models/cordillera_v10.npz --puerto 8012
+python -m unittest discover -s tests
+python -m train.afinar_viento --solo-validar
+python -m train.probar_humedad
+python -m train.medir --mlx --pesos models/cordillera_v11.npz
+python -m app.servidor --pesos models/cordillera_v11.npz --motor mlx --puerto 8014
 ```
 
-El [notebook v10](../train/candidato_v10.ipynb) reproduce los pesos y el CSV `salidas/candidato_v10/submission_v10.csv`. La prueba de equivalencia en Mac es `python -m train.medir --mlx --pesos models/cordillera_v10.npz`. Consulta el registro antes de decidir qué candidato enviar.
+El [notebook v11](../train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv` y el checkpoint versionado en `models/cordillera_v11.npz`. La skill local del proyecto está en [`.agents/skills/cordillera/SKILL.md`](../.agents/skills/cordillera/SKILL.md). Ejecuta `python -m train.afinar_viento --solo-validar` para reconstruir el control antes del envío final. El detalle de la ganancia y los límites pendientes está en [CONTINUIDAD.md](../CONTINUIDAD.md#candidato-v11).
 
 1. Revisa el esquema del CSV, sus 646 800 filas, IDs únicos en el orden oficial y valores finitos. Guarda los SHA-256.
 2. El líder registra el puntaje real y selecciona los dos envíos finales según las bases. Revisa los permisos antes de publicar el repo o enviar el formulario.

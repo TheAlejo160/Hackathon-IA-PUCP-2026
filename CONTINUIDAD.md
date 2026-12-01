@@ -17,7 +17,7 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v10.csv` | 0,49236 |
 | `submission_v11.csv` | 0,49273 |
 
-El equipo confirmó **0,49273** para v11, **+0,00037** frente a v10. El referente público informado es **0,53031**, a **0,03758** de v11. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo confirmó **0,49273** para v11, **+0,00037** frente a v10. El referente público informado es **0,53031**, a **0,03758** de v11, equivalente a reducir aproximadamente **7,4 %** el error normalizado restante. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
 
 ## Candidatos y pruebas
 
@@ -129,4 +129,6 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - En el horario de Kaggle de la segunda mitad de junio, el sesgo condicionado a RH WRF de 90 % o más fue **−8,33 pp**. El perfil de análogos de menor pérdida en el peor tramo lo dejó en **−8,05 pp** y redujo el RMSE general de RH de **8,388 a 8,376 pp** en ese corte. Su peor tramo subió **0,226 pp** de RMSE. El calibrador con menor pérdida en el peor tramo también empeoró cinco tramos. V11 permanece como candidato y su CSV conserva su SHA-256.
 - MLX calcula ahora los rasgos espaciales y la CNN en un bloque compilado. El árbol de V reutiliza la máscara de altura. Comparación pareada de 25 lotes de 24 mapas en Apple M4 Pro, de **51,32 a 40,89 ms** de mediana. Una primera compilación sin caché tomó **773 ms**. Sobre 792 mapas, la diferencia máxima fue **0,0000611** entre NumPy y MLX, y **0,0000305** frente al MLX anterior.
 - Se reprodujo en CPU un corte completo con sus tres pronósticos expertos idénticos. CUDA es optativo y su ruta sin GPU devuelve un error explícito. Entrenar y medir en NVIDIA queda pendiente. Las 13 pruebas y el visor en escritorio e iPad emulado pasaron.
+- La búsqueda de humedad se ejecuta con `python -m train.probar_humedad`. Sus resultados detallados quedan en `salidas/pruebas_v12/humedad_reproducible.json`, archivo local excluido de Git. Un perfil de análogos redujo el sesgo saturado, pero dañó otras ventanas y no pasa el criterio global. No lo incluyas en el checkpoint.
+- MLX se prueba con `python -m train.medir --mlx --pesos models/cordillera_v11.npz`. El entrenamiento CUDA en NVIDIA aún no se ha probado. `CORDILLERA_TORCH_DEVICE=cuda` solo acelera CNN de PyTorch. Mide un entrenamiento completo y sus predicciones antes de comparar pesos.
 - Próxima línea de precisión. Investiga análogos con características espaciales locales y estima probabilidad de saturación a partir de GFS y del mapa WRF estimado. Usa el RMSE total y el sesgo en los extremos como controles simultáneos. La [skill del proyecto](.agents/skills/cordillera/SKILL.md) resume el protocolo.
