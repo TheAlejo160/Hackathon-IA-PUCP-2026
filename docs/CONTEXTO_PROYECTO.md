@@ -54,6 +54,8 @@ El selector experimental de `train/probar_moe.py` aplica una división binaria p
 
 El ciclo de mejora supervisada compara pronósticos con WRF oficial, estudia sus errores, ajusta la corrección y repite con otras fechas. DeepSeek-R1 usa recompensas verificables en un contexto de aprendizaje por refuerzo. En Cordillera la señal directa es el error por variable. Un LLM opcional del visor puede convertir preguntas libres a una consulta estructurada, validada antes de calcular sobre el mapa. El CSV y el mapa provienen del mismo modelo meteorológico. [DeepSeek-R1](https://arxiv.org/abs/2501.12948)
 
+V11 toma el aporte que más se sostuvo en el ensayo, el selector del viento norte-sur, y añade una corrección de temperatura por celda. Conserva el cálculo de humedad y del componente este-oeste. La regla de viento puede escoger entre v8, v9 y el experto horario con un aporte máximo del 10 %. La temperatura incorpora el 12,5 % del error medio local aprendido con WRF anterior al corte. [Validación y artefactos](../CONTINUIDAD.md#candidato-v11)
+
 ## Reproducción y entrega
 
 Desde la raíz del repo, usa el entorno de Python 3.13 y ejecuta estos comandos según lo que necesites verificar.

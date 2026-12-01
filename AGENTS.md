@@ -30,6 +30,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | [train/candidato_v8.ipynb](train/candidato_v8.ipynb) y [train/anclar.py](train/anclar.py) | Reproducen v8. `--validar 2024061600` compara v7 y v8 en el corte de junio. |
 | [train/candidato_v9.ipynb](train/candidato_v9.ipynb) y [train/aprender_afinidad.py](train/aprender_afinidad.py) | Reproducen v9. `--validar 2024061600` compara v8 y v9 con la misma climatología del corte. |
 | [train/candidato_v10.ipynb](train/candidato_v10.ipynb) y [train/afinar_horas.py](train/afinar_horas.py) | Reproducen la rama horaria. `--validar 2024032600` evalúa una ventana adicional con la arquitectura congelada. |
+| [train/candidato_v11.ipynb](train/candidato_v11.ipynb) y [train/afinar_viento.py](train/afinar_viento.py) | Reproducen v11, miden 10 tramos y vuelven a entrenar el modelo base para comprobar el corte adicional del 23 de junio. |
 | [train/probar_moe.py](train/probar_moe.py) | Reentrena expertos por cortes, compara selectores binarios y calibradores de residuos. Guarda RMSE, reglas y errores en extremos por ventana. |
 | [train/candidato_v4.ipynb](train/candidato_v4.ipynb) y [train/sectorizar.py](train/sectorizar.py) | Reproducen los expertos meteorológicos por sector y el CSV v4. El backtest de mayo corre con `--mayo`. |
 | [train/candidato_v3.ipynb](train/candidato_v3.ipynb) y [train/repuntar.py](train/repuntar.py) | Entrenan las ramas regional y espacial de v3 y generan el segundo candidato de repunte. |

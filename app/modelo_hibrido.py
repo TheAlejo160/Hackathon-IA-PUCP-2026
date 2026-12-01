@@ -61,6 +61,22 @@ def interpolar_gfs(grilla, x):
                for indices, peso in zip(grilla.vecinos, grilla.coeficientes))
 
 
+def atributos_expertos(g, x, h):
+    f = interpolar_gfs(g, x)
+    return np.stack((f[..., 0], f[..., 1], np.hypot(f[..., 2], f[..., 3]),
+                     np.broadcast_to(g.dem.ravel(), f.shape[:2]),
+                     np.broadcast_to(np.cos((h[:, None] - 18) * np.pi / 12), f.shape[:2])), axis=-1)
+
+
+def corregir_viento_v(base, expertos, atributos, regla):
+    col, umbral, a, peso_a, b, peso_b = regla.tolist()
+    parte_a = peso_a * (expertos[..., int(a)] - base)
+    if col < 0:
+        return parte_a
+    parte_b = peso_b * (expertos[..., int(b)] - base)
+    return np.where(atributos[..., int(col)] <= umbral, parte_a, parte_b)
+
+
 def separar_base(base, celdas):
     campos = base.reshape(len(base), celdas, 4)
     return tuple(campos[:, :, i:i + 2].reshape(len(base), -1).copy() for i in (0, 2))
@@ -184,6 +200,10 @@ class ModeloHibrido(ModeloRegional):
                     for i in range(3) for k in ("w", "b")}
         self.pasar_espacial_mlx = self.compilar_espacial_mlx() if motor == "mlx" else None
 
+        self.regla_viento_v = estado.get("v11_regla_v")
+        self.sesgo_temperatura = estado.get("v11_sesgo_t")
+        if self.regla_viento_v is not None and (self.especialista is None or self.horario.get("confianza") != 1):
+            raise ValueError("El selector de viento requiere los expertos de v10 con confianza completa.")
         self.corrector = None
         if "corr_coeficientes" in estado:
             from app.calibracion import Corrector
@@ -246,12 +266,23 @@ class ModeloHibrido(ModeloRegional):
             if anclado is not None:
                 combinado += self.ancla["peso"] * (anclado - regional)
                 combinado[..., 0] = combinado[..., 0].clip(0, 100)
+            if self.regla_viento_v is not None:
+                viento_v8 = combinado[..., 3].copy()
             if especial is not None:
                 peso = self.especialista.estado["peso"] * self.horario.get("confianza", np.float32(1))
                 combinado += peso * (especial - combinado)
                 combinado[..., 0] = combinado[..., 0].clip(0, 100)
+                if self.regla_viento_v is not None:
+                    viento_v9 = combinado[..., 3].copy()
             if horario is not None:
                 combinado += self.horario["peso"] * (horario - combinado)
                 combinado[..., 0] = combinado[..., 0].clip(0, 100)
+            if self.regla_viento_v is not None:
+                expertos = np.stack((viento_v8, viento_v9, horario[..., 3]), axis=-1)
+                combinado[..., 3] += corregir_viento_v(combinado[..., 3], expertos,
+                                                       atributos_expertos(self.grilla, lote, horas),
+                                                       self.regla_viento_v)
+            if self.sesgo_temperatura is not None:
+                combinado[..., 1] += self.sesgo_temperatura
             resultados.append(combinado)
         return np.concatenate(resultados)

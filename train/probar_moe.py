@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from app.modelo import ROOT
-from app.modelo_hibrido import ModeloHibrido, interpolar_gfs
+from app.modelo_hibrido import ModeloHibrido, atributos_expertos as atributos, interpolar_gfs
 from train.afinar_horas import ajustar_horas
 from train.anclar import preparar_validacion
 from train.aprender_afinidad import ajustar_especialista
@@ -18,8 +18,8 @@ VARIABLES = ("humedad GFS", "temperatura GFS", "rapidez GFS", "altitud", "fase d
 ESCALAS = np.array([15., 4., 4., 4.], dtype=np.float32)
 
 
-def obtener_mapas(datos, destino, corte):
-    ruta = destino / f"mapas-{corte}.npz"
+def obtener_mapas(datos, destino, corte, fin=None):
+    ruta = destino / (f"mapas-{corte}.npz" if fin is None else f"mapas-{corte}-{fin}.npz")
     if ruta.exists():
         with np.load(ruta, allow_pickle=False) as f:
             return f["v10"], f["expertos"]
@@ -27,7 +27,8 @@ def obtener_mapas(datos, destino, corte):
     v8 = v7 | ancla
     v9 = v8 | ajustar_especialista(g, x, h, y, ent, dias, v8)
     v10 = v9 | ajustar_horas(g, x, h, y, ent, dias, v9)
-    fin = CORTES[CORTES.index(corte) + 1]
+    if fin is None:
+        fin = CORTES[CORTES.index(corte) + 1]
     idx = np.flatnonzero((t >= corte) & (t < fin))
     m = ModeloHibrido(g, v10, "numpy")
     base = m.predecir(x[idx], t[idx])
@@ -38,13 +39,6 @@ def obtener_mapas(datos, destino, corte):
                          ModeloHibrido(g, v9, "numpy").predecir(x[idx], t[idx]), horario], axis=-1)
     np.savez(ruta, v10=base, expertos=expertos)
     return base, expertos
-
-
-def atributos(g, x, h):
-    f = interpolar_gfs(g, x)
-    return np.stack((f[..., 0], f[..., 1], np.hypot(f[..., 2], f[..., 3]),
-                     np.broadcast_to(g.dem.ravel(), f.shape[:2]),
-                     np.broadcast_to(np.cos((h[:, None] - 18) * np.pi / 12), f.shape[:2])), axis=-1)
 
 
 def ajustar_hoja(delta, error, limite, lam):

@@ -50,6 +50,7 @@ class CordilleraTest(unittest.TestCase):
             predecir_campos_regionales=lambda *_: (regional, None, especialista, horario),
             predecir_espacial=lambda *_: regional,
             corrector=None,
+            regla_viento_v=None, sesgo_temperatura=None,
             especialista=SimpleNamespace(estado={"peso": np.float32(.2)}),
             horario={"confianza": np.float32(.5), "peso": np.array([.8, .25, .5, .5], dtype=np.float32)},
         )
@@ -69,10 +70,29 @@ class CordilleraTest(unittest.TestCase):
             predecir_campos_regionales=lambda *_: (regional, anclado, None, None),
             predecir_espacial=lambda *_: regional,
             corrector=SimpleNamespace(aplicar=lambda *_: previo.copy()),
+            regla_viento_v=None, sesgo_temperatura=None,
             ancla={"peso": np.array([.2, .4, .2, .2], dtype=np.float32)},
         )
         estimado = ModeloHibrido.predecir(modelo, x, ["2024061600"])
         np.testing.assert_array_equal(estimado, [[[100., 273., 1., -1.]]])
+
+    def test_v11_selecciona_por_celda_y_corrige_temperatura(self):
+        regional = np.array([[[60., 270., 1., 0.], [70., 280., 2., 0.]]], dtype=np.float32)
+        especialista = regional + np.array([0., 0., 0., 4.], dtype=np.float32)
+        horario = regional + np.array([0., 0., 0., 8.], dtype=np.float32)
+        modelo = SimpleNamespace(
+            predecir_campos_regionales=lambda *_: (regional, None, especialista, horario),
+            predecir_espacial=lambda *_: regional,
+            corrector=None, grilla=None,
+            especialista=SimpleNamespace(estado={"peso": np.float32(.25)}),
+            horario={"confianza": np.float32(1), "peso": np.array([0., 0., 0., .25], dtype=np.float32)},
+            regla_viento_v=np.array([0, 65, 0, .1, 2, .1]),
+            sesgo_temperatura=np.array([.25, -.5], dtype=np.float32),
+        )
+        with patch("app.modelo_hibrido.atributos_expertos", return_value=np.array([[[60.], [70.]]])):
+            estimado = ModeloHibrido.predecir(modelo, np.zeros((1, 3, 2, 2, 4)), ["2024061600"])
+        np.testing.assert_allclose(estimado, [[[60., 270.25, 1., 2.475], [70., 279.5, 2., 3.275]]],
+                                   rtol=0, atol=.00001)
 
     def test_correccion_respeta_limites_fisicos(self):
         grilla = SimpleNamespace(dem=ModeloFalso.grilla.dem, terreno=np.zeros((4, 5), dtype=np.float32))

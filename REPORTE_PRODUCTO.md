@@ -282,3 +282,7 @@ El notebook completo y un segundo ajuste de la rama horaria sobre el checkpoint 
 ### Selector de expertos y caché horaria
 
 El ensayo reproducible ajusta un selector binario por variable a partir de predicciones de expertos sobre fechas excluidas de su entrenamiento. Ganó hasta 7 de 10 tramos. Los seis perfiles perdieron en el horario oficial de la segunda mitad de junio, por lo que el candidato se mantiene en v10. Al precalcular las afinidades por hora UTC, los 792 mapas MLX y el CSV oficial conservaron sus valores exactos. La latencia para 24 mapas se mantuvo alrededor de 59 ms en Mac Apple Silicon. El visor pasó la prueba de pronóstico de mañana en escritorio e iPad emulado. [Ensayo y protocolo](CONTINUIDAD.md#selector-binario-de-expertos--30-de-noviembre-de-2026)
+
+## Candidato v11
+
+Aplica una corrección de sesgo térmico por celda de peso 0,125 y un selector de viento norte-sur de aporte máximo 0,10. Para cada corte, ambas correcciones se entrenaron sobre pronósticos de bloques anteriores y su WRF oficial. V11 mejoró el *skill* del corte principal en las horas de Kaggle de **0,393929 a 0,394254**. T bajó de **0,84163 a 0,83959 K** y V de **1,52059 a 1,52004 m/s**. El corte adicional del 23 de junio ganó en promedio de variables, con una subida de RMSE de V de **1,36549 a 1,36585 m/s** al evaluar todas las horas. [Reproducción y resultados](CONTINUIDAD.md#candidato-v11)

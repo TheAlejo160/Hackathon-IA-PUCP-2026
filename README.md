@@ -220,3 +220,14 @@ python -m app.servidor --pesos models/cordillera_v10.npz --puerto 8012
 - [Contexto del proyecto](docs/CONTEXTO_PROYECTO.md) reúne la arquitectura, el protocolo de validación y los pasos de entrega para el equipo.
 - [Starter de la plantilla](train/starter_notebook.ipynb) y [copia del notebook de Kaggle](train/starter-notebook.ipynb). [Sesión original en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
 - Proyecto creado desde la plantilla de DSC PUCP e IA-PUCP. [Repositorio oficial](https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026)
+
+### Cordillera v11 · viento norte-sur y temperatura por celda
+
+V11 mejoró frente a v10 en **10 de 10 tramos** de validación temporal, incluidos los **6 de 6** usados en la comparación de calibradores. Pasó también el corte adicional del 23 de junio. Su resultado público está pendiente. [Protocolo y SHA-256](CONTINUIDAD.md#candidato-v11)
+
+```bash
+python -m train.afinar_viento
+python -m app.servidor --pesos models/cordillera_v11.npz --puerto 8014
+```
+
+El [notebook v11](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv`. El visor carga ese mismo checkpoint con NumPy o, en Apple Silicon, con `--motor mlx`.
