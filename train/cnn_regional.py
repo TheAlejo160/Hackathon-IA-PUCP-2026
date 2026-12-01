@@ -1,4 +1,5 @@
 """Entrenamiento reproducible de la rama espacial de Cordillera v3."""
+import os
 from time import perf_counter
 
 import numpy as np
@@ -42,17 +43,29 @@ class RedEspacial(nn.Module):
 
 
 def exportar(red):
-    exportado = {"celdas": red.estatica.weight.detach().numpy().copy()}
+    exportado = {"celdas": red.estatica.weight.detach().cpu().numpy().copy()}
     for i, capa in enumerate(red.encoder[::2]):
-        exportado[f"enc{i}"] = capa.weight.detach().numpy().transpose(0, 2, 3, 1).copy()
-        exportado[f"bias{i}"] = capa.bias.detach().numpy().copy()
+        exportado[f"enc{i}"] = capa.weight.detach().cpu().numpy().transpose(0, 2, 3, 1).copy()
+        exportado[f"bias{i}"] = capa.bias.detach().cpu().numpy().copy()
     for i, capa in enumerate(red.decoder[::2]):
-        exportado[f"w{i}"] = capa.weight.detach().numpy().T.copy()
-        exportado[f"b{i}"] = capa.bias.detach().numpy().copy()
+        exportado[f"w{i}"] = capa.weight.detach().cpu().numpy().T.copy()
+        exportado[f"b{i}"] = capa.bias.detach().cpu().numpy().copy()
     return exportado
 
 
+def dispositivo_entrenamiento():
+    nombre = os.environ.get("CORDILLERA_TORCH_DEVICE", "cpu")
+    if nombre == "cuda":
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA no está disponible para PyTorch.")
+    elif nombre != "cpu":
+        raise ValueError("CORDILLERA_TORCH_DEVICE debe ser cpu o cuda.")
+    return torch.device(nombre)
+
+
 def ajustar_cnn(g, x, gfs, h, y, train, dias, clima_base):
+    dispositivo = dispositivo_entrenamiento()
     semilla = SEMILLA + 48
     torch.set_num_threads(4)
     torch.manual_seed(semilla)
@@ -68,14 +81,14 @@ def ajustar_cnn(g, x, gfs, h, y, train, dias, clima_base):
         "esc_error": np.sqrt(np.mean(error ** 2, axis=(0, 1))),
     }
     referencia = np.sqrt(np.mean((y[train] - clima_base[h[train]]) ** 2, axis=(0, 1)))
-    peso_error = torch.from_numpy((estado["esc_error"] / referencia) ** 2)
-    red = RedEspacial(g).to(memory_format=torch.channels_last)
+    peso_error = torch.from_numpy((estado["esc_error"] / referencia) ** 2).to(dispositivo)
+    red = RedEspacial(g).to(device=dispositivo, memory_format=torch.channels_last)
     opt = torch.optim.AdamW(red.parameters(), lr=0.0015, weight_decay=0.01)
     pasos = (len(train) + 31) // 32
     ciclo = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=0.0015, epochs=75, steps_per_epoch=pasos)
     prioridad = np.where(recientes, 4., 1.)
     prioridad /= prioridad.sum()
-    normalizado = torch.from_numpy((x - estado["media"]) / estado["desv"])
+    normalizado = torch.from_numpy((x - estado["media"]) / estado["desv"]).to(dispositivo)
     for epoca in range(1, EPOCA_FINAL + 1):
         inicio = perf_counter()
         muestra = rng.choice(train, size=len(train), replace=True, p=prioridad)
@@ -85,8 +98,10 @@ def ajustar_cnn(g, x, gfs, h, y, train, dias, clima_base):
             locales = g.entradas(x[lote], horas, estado, pixeles)
             objetivo = (y[lote[:, None], pixeles] - clima[horas[:, None], pixeles]) / estado["esc_error"]
             opt.zero_grad(set_to_none=True)
-            pred = red(normalizado[lote], torch.from_numpy(locales), pixeles)
-            ((pred - torch.from_numpy(objetivo)).square() * peso_error).mean().backward()
+            indices = torch.as_tensor(lote, device=dispositivo)
+            celdas = torch.as_tensor(pixeles, device=dispositivo)
+            pred = red(normalizado[indices], torch.from_numpy(locales).to(dispositivo), celdas)
+            ((pred - torch.from_numpy(objetivo).to(dispositivo)).square() * peso_error).mean().backward()
             opt.step()
             ciclo.step()
         if epoca % 6 == 0:

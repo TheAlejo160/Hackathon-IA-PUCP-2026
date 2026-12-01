@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El mejor puntaje público confirmado por el equipo es **0,49236 con v10**. La referencia de primer puesto informada es **0,53031**, a **0,03795** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
+El mejor puntaje público confirmado por el equipo es **0,49273 con v11**. La referencia de primer puesto informada es **0,53031**, a **0,03758** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -223,7 +223,7 @@ python -m app.servidor --pesos models/cordillera_v10.npz --puerto 8012
 
 ### Cordillera v11 · viento norte-sur y temperatura por celda
 
-V11 mejoró frente a v10 en **10 de 10 tramos** de validación temporal, incluidos los **6 de 6** usados en la comparación de calibradores. Pasó también el corte adicional del 23 de junio. Su resultado público está pendiente. [Protocolo y SHA-256](CONTINUIDAD.md#candidato-v11)
+V11 mejoró frente a v10 en **10 de 10 tramos** de validación temporal, incluidos los **6 de 6** usados en la comparación de calibradores. Pasó también el corte adicional del 23 de junio. Obtuvo **0,49273** público, **+0,00037** frente a v10. [Protocolo y SHA-256](CONTINUIDAD.md#candidato-v11)
 
 ```bash
 python -m train.afinar_viento
@@ -231,3 +231,11 @@ python -m app.servidor --pesos models/cordillera_v11.npz --puerto 8014
 ```
 
 El [notebook v11](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv`. El visor carga ese mismo checkpoint con NumPy o, en Apple Silicon, con `--motor mlx`.
+
+### Dispositivos y pruebas de rendimiento
+
+El M4 Pro ejecuta en la GPU de MLX los rasgos espaciales del GFS, la CNN y el corrector neuronal. El lookup exacto de expertos sigue en NumPy. El selector del viento usa una máscara de altitud calculada al cargar los pesos. El visor de Windows conserva NumPy y el iPad usa Safari como cliente. El acceso al Neural Engine se evaluaría como otra implementación con Core ML. [Apple Core ML](https://developer.apple.com/documentation/coreml/mlcomputeunits)
+
+En una máquina NVIDIA con PyTorch CUDA, la CNN puede entrenarse con `CORDILLERA_TORCH_DEVICE=cuda`. Usa una carpeta de caché distinta y verifica métricas, hashes y paridad con el checkpoint producido. CPU es la ruta reproducible de los candidatos publicados. La documentación de MLX también ofrece un backend CUDA para Linux. El hardware probado para este repo fue el M4 Pro. [PyTorch CUDA](https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_available.html) · [Instalación MLX](https://ml-explore.github.io/mlx/build/html/install.html)
+
+La [skill Cordillera](.agents/skills/cordillera/SKILL.md) y el [registro de continuidad](CONTINUIDAD.md) indican cómo reproducir y evaluar la siguiente variante.

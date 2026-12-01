@@ -15,8 +15,9 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v8.csv` | 0,48959 |
 | `submission_v9.csv` | 0,49199 |
 | `submission_v10.csv` | 0,49236 |
+| `submission_v11.csv` | 0,49273 |
 
-El equipo confirmó **0,49236** para v10, **+0,00037** frente a v9. El referente público informado es **0,53031**, a **0,03795** de v10. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo confirmó **0,49273** para v11, **+0,00037** frente a v10. El referente público informado es **0,53031**, a **0,03758** de v11. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
 
 ## Candidatos y pruebas
 
@@ -116,8 +117,16 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 
 ## Candidato v11
 
-- El [notebook](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv` y el [checkpoint del visor](models/cordillera_v11.npz). El puntaje de Kaggle está pendiente. V10 conserva su resultado público de **0,49236**.
+- El [notebook](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv` y el [checkpoint del visor](models/cordillera_v11.npz). El equipo confirmó **0,49273** en Kaggle. V10 obtuvo **0,49236**.
 - V11 aprende dos ajustes sobre predicciones causales de v10. El selector binario se aplica al componente norte-sur V. La temperatura incorpora una fracción del sesgo medio por celda. El CSV de 646 800 filas modificó T en **631 175** filas y V en **586 226**. RH y U conservan su valor.
 - La ganancia de *skill* en los 10 tramos de desarrollo va de **+0,000110 a +0,000594**. Los 6 tramos del calibrador forman parte de esos mismos 10. El corte adicional del 23 de junio se reentrenó con datos anteriores y ganó **+0,000147** en las horas de Kaggle y **+0,000047** en todas las horas. Se usó un corte adicional que se solapa en fechas con el control previo. Las diferencias del leaderboard público y privado siguen pendientes.
 - Pasaron **13 pruebas**, la reproducción byte por byte del CSV y los pesos, la comparación MLX con NumPy en 792 mapas y la prueba de mañana en escritorio e iPad emulado.
 - CSV SHA-256 `2fd61ae470ca0d17b367ce7fc180001c9c9ef9b930580af5ede6d08efacab96c`. Checkpoint SHA-256 `d79d95cd2ed9a35989d9aa085112bc6fef74b5acc910f4111282b95db88a75dc`.
+
+## Humedad extrema y aceleración del M4 Pro
+
+- `python -m train.probar_humedad` reproduce **216 calibradores** y **48 búsquedas de análogos** en diez tramos. Cada ajuste usa exclusivamente GFS y WRF de bloques previos. Los mejores perfiles por desempeño en el peor tramo ganaron **5 de 10** y **3 de 10**, respectivamente.
+- En el horario de Kaggle de la segunda mitad de junio, el sesgo condicionado a RH WRF de 90 % o más fue **−8,33 pp**. El perfil de análogos de menor pérdida en el peor tramo lo dejó en **−8,05 pp** y redujo el RMSE general de RH de **8,388 a 8,376 pp** en ese corte. Su peor tramo subió **0,226 pp** de RMSE. El calibrador con menor pérdida en el peor tramo también empeoró cinco tramos. V11 permanece como candidato y su CSV conserva su SHA-256.
+- MLX calcula ahora los rasgos espaciales y la CNN en un bloque compilado. El árbol de V reutiliza la máscara de altura. Comparación pareada de 25 lotes de 24 mapas en Apple M4 Pro, de **51,32 a 40,89 ms** de mediana. Una primera compilación sin caché tomó **773 ms**. Sobre 792 mapas, la diferencia máxima fue **0,0000611** entre NumPy y MLX, y **0,0000305** frente al MLX anterior.
+- Se reprodujo en CPU un corte completo con sus tres pronósticos expertos idénticos. CUDA es optativo y su ruta sin GPU devuelve un error explícito. Entrenar y medir en NVIDIA queda pendiente. Las 13 pruebas y el visor en escritorio e iPad emulado pasaron.
+- Próxima línea de precisión. Investiga análogos con características espaciales locales y estima probabilidad de saturación a partir de GFS y del mapa WRF estimado. Usa el RMSE total y el sesgo en los extremos como controles simultáneos. La [skill del proyecto](.agents/skills/cordillera/SKILL.md) resume el protocolo.

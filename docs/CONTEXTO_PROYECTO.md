@@ -4,7 +4,7 @@ Cordillera es el modelo y visor del equipo Machine Unlearning para la Hackathon 
 
 ## Estado competitivo
 
-V10 registró **0,49236** público, **+0,00037** frente a v9. La referencia de primer puesto informada es **0,53031**. Igualarla requiere reducir el error normalizado medio del tramo público aproximadamente **7,48 %**. La tabla pública usa aproximadamente el 30 % de la prueba y el resultado final usa el 70 % restante. Registra los nuevos resultados en [CONTINUIDAD.md](../CONTINUIDAD.md).
+V11 registró **0,49273** público, **+0,00037** frente a v10. La referencia de primer puesto informada es **0,53031**. Igualarla requiere reducir el error normalizado medio del tramo público aproximadamente **7,41 %**. La tabla pública usa aproximadamente el 30 % de la prueba y el resultado final usa el 70 % restante. Registra los nuevos resultados en [CONTINUIDAD.md](../CONTINUIDAD.md).
 
 ## Datos y separación temporal
 

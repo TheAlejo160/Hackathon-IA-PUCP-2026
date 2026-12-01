@@ -1,9 +1,11 @@
 """Modelo v3: regresión regional y corrección espacial neuronal."""
+from types import SimpleNamespace
+
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 from app.especialista import Especialista, distancia_normalizada
-from app.modelo import horas_utc, pasar_red
+from app.modelo import Grilla, horas_utc, pasar_red
 
 PESO_CNN = np.float32(0.25)
 LAG = np.array([.4, .6, 1.], dtype=np.float32)
@@ -68,13 +70,15 @@ def atributos_expertos(g, x, h):
                      np.broadcast_to(np.cos((h[:, None] - 18) * np.pi / 12), f.shape[:2])), axis=-1)
 
 
-def corregir_viento_v(base, expertos, atributos, regla):
+def corregir_viento_v(base, expertos, atributos, regla, *, mascara=None):
     col, umbral, a, peso_a, b, peso_b = regla.tolist()
     parte_a = peso_a * (expertos[..., int(a)] - base)
     if col < 0:
         return parte_a
     parte_b = peso_b * (expertos[..., int(b)] - base)
-    return np.where(atributos[..., int(col)] <= umbral, parte_a, parte_b)
+    if mascara is None:
+        mascara = atributos[..., int(col)] <= umbral
+    return np.where(mascara, parte_a, parte_b)
 
 
 def separar_base(base, celdas):
@@ -202,8 +206,11 @@ class ModeloHibrido(ModeloRegional):
 
         self.regla_viento_v = estado.get("v11_regla_v")
         self.sesgo_temperatura = estado.get("v11_sesgo_t")
+        self.mascara_viento_v = None
         if self.regla_viento_v is not None and (self.especialista is None or self.horario.get("confianza") != 1):
             raise ValueError("El selector de viento requiere los expertos de v10 con confianza completa.")
+        if self.regla_viento_v is not None and self.regla_viento_v[0] == 3:
+            self.mascara_viento_v = grilla.dem.ravel() <= self.regla_viento_v[1]
         self.corrector = None
         if "corr_coeficientes" in estado:
             from app.calibracion import Corrector
@@ -219,11 +226,20 @@ class ModeloHibrido(ModeloRegional):
     def compilar_espacial_mlx(self):
         mx = self.motor
         vecinos = tuple(mx.array(indices) for indices in self.grilla.vecinos)
-        pesos = tuple(mx.array(peso[:, None]) for peso in self.grilla.coeficientes)
+        coeficientes = mx.array(self.grilla.coeficientes)
+        pesos = tuple(peso[:, None] for peso in coeficientes)
+        grilla = SimpleNamespace(vecinos=vecinos, coeficientes=coeficientes,
+                                 alrededor=tuple(tuple(map(mx.array, d)) for d in self.grilla.alrededor),
+                                 terreno=mx.array(self.grilla.terreno))
+        estado = {k: mx.array(self.espacial[k]) for k in ("clima", "centro", "esc_clima", "media", "desv")}
         celda = mx.array(self.espacial["celdas"])
 
         @mx.compile
-        def inferir(codigo, entradas):
+        def inferir(temporal, horas):
+            n, _, filas, cols, _ = temporal.shape
+            escala = (temporal - estado["media"]) / estado["desv"]
+            codigo = escala.transpose(0, 2, 3, 1, 4).reshape(n, filas, cols, 12)
+            entradas = Grilla.entradas_normalizadas(grilla, codigo.reshape(n, -1, 12), horas, estado, motor=mx)
             cod = self.codificar(codigo)
             local = sum(cod[:, indices] * peso for indices, peso in zip(vecinos, pesos))
             contexto = mx.broadcast_to(cod.mean(1, keepdims=True), local.shape)
@@ -235,14 +251,14 @@ class ModeloHibrido(ModeloRegional):
 
     def predecir_espacial(self, x, h):
         estado, g = self.espacial, self.grilla
-        n, _, filas, cols, _ = x.shape
-        escala = (x - estado["media"]) / estado["desv"]
-        codigo = escala.transpose(0, 2, 3, 1, 4).reshape(n, filas, cols, 12)
-        entradas = g.entradas(x, h, estado)
         if self.pasar_espacial_mlx is not None:
             mx = self.motor
-            anomalia = np.array(self.pasar_espacial_mlx(mx.array(codigo), mx.array(entradas)))
+            anomalia = np.array(self.pasar_espacial_mlx(mx.array(x), mx.array(h)))
         else:
+            n, _, filas, cols, _ = x.shape
+            escala = (x - estado["media"]) / estado["desv"]
+            codigo = escala.transpose(0, 2, 3, 1, 4).reshape(n, filas, cols, 12)
+            entradas = g.entradas(x, h, estado)
             cod = self.codificar(codigo)
             local = (cod[:, g.vecinos] * g.coeficientes[..., None]).sum(1)
             contexto = np.broadcast_to(cod.mean(1, keepdims=True), local.shape)
@@ -279,9 +295,11 @@ class ModeloHibrido(ModeloRegional):
                 combinado[..., 0] = combinado[..., 0].clip(0, 100)
             if self.regla_viento_v is not None:
                 expertos = np.stack((viento_v8, viento_v9, horario[..., 3]), axis=-1)
-                combinado[..., 3] += corregir_viento_v(combinado[..., 3], expertos,
-                                                       atributos_expertos(self.grilla, lote, horas),
-                                                       self.regla_viento_v)
+                atributos = None
+                if self.mascara_viento_v is None and self.regla_viento_v[0] >= 0:
+                    atributos = atributos_expertos(self.grilla, lote, horas)
+                combinado[..., 3] += corregir_viento_v(combinado[..., 3], expertos, atributos,
+                                                       self.regla_viento_v, mascara=self.mascara_viento_v)
             if self.sesgo_temperatura is not None:
                 combinado[..., 1] += self.sesgo_temperatura
             resultados.append(combinado)

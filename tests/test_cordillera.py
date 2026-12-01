@@ -87,6 +87,7 @@ class CordilleraTest(unittest.TestCase):
             especialista=SimpleNamespace(estado={"peso": np.float32(.25)}),
             horario={"confianza": np.float32(1), "peso": np.array([0., 0., 0., .25], dtype=np.float32)},
             regla_viento_v=np.array([0, 65, 0, .1, 2, .1]),
+            mascara_viento_v=None,
             sesgo_temperatura=np.array([.25, -.5], dtype=np.float32),
         )
         with patch("app.modelo_hibrido.atributos_expertos", return_value=np.array([[[60.], [70.]]])):

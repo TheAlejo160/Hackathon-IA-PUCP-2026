@@ -51,6 +51,9 @@ class Grilla:
     def entradas(self, x, horas, estado, pixeles=slice(None)):
         normalizado = (x - estado["media"]) / estado["desv"]
         gfs = normalizado.transpose(0, 2, 3, 1, 4).reshape(len(x), -1, 12)
+        return self.entradas_normalizadas(gfs, horas, estado, pixeles)
+
+    def entradas_normalizadas(self, gfs, horas, estado, pixeles=slice(None), motor=np):
         pesos = self.coeficientes[:, pixeles]
         interp = sum(gfs[:, indices[pixeles]] * peso[:, None]
                      for indices, peso in zip(self.vecinos, pesos))
@@ -60,17 +63,17 @@ class Grilla:
                 for indices, peso in zip(direccion, pesos))
             for direccion in self.alrededor
         ]
-        contexto = np.concatenate([actual.mean(1), actual.std(1)], axis=-1)
-        angulo = horas.astype(np.float32) * np.float32(2 * np.pi / 24)
-        ciclo = np.stack([np.sin(angulo), np.cos(angulo)], axis=-1)
+        contexto = motor.concatenate([actual.mean(1), actual.std(1)], axis=-1)
+        angulo = horas.astype(motor.float32) * np.float32(2 * np.pi / 24)
+        ciclo = motor.stack([motor.sin(angulo), motor.cos(angulo)], axis=-1)
         clima = estado["clima"][horas][:, pixeles]
-        comunes = (len(x), interp.shape[1])
-        return np.concatenate([
+        comunes = (len(gfs), interp.shape[1])
+        return motor.concatenate([
             interp,
             *alrededores,
-            np.broadcast_to(contexto[:, None], comunes + (8,)),
-            np.broadcast_to(ciclo[:, None], comunes + (2,)),
-            np.broadcast_to(self.terreno[pixeles], comunes + (5,)),
+            motor.broadcast_to(contexto[:, None], comunes + (8,)),
+            motor.broadcast_to(ciclo[:, None], comunes + (2,)),
+            motor.broadcast_to(self.terreno[pixeles], comunes + (5,)),
             (clima - estado["centro"]) / estado["esc_clima"],
         ], axis=-1)
 
