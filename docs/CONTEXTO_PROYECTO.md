@@ -4,7 +4,7 @@ Cordillera es el modelo y visor del equipo Machine Unlearning para la Hackathon 
 
 ## Estado competitivo
 
-V9 registró **0,49199** público y el equipo informó el puesto **35**. La referencia de primer puesto informada es **0,53031**. La diferencia es **0,03832**, equivalente a cerca de **7,54 %** del error normalizado medio actual. V8 registró **0,48959**. La tabla pública usa aproximadamente el 30 % de la prueba y el resultado final usa el 70 % restante. Registra los nuevos resultados en [CONTINUIDAD.md](../CONTINUIDAD.md).
+V10 registró **0,49236** público, **+0,00037** frente a v9. La referencia de primer puesto informada es **0,53031**. Igualarla requiere reducir el error normalizado medio del tramo público aproximadamente **7,48 %**. La tabla pública usa aproximadamente el 30 % de la prueba y el resultado final usa el 70 % restante. Registra los nuevos resultados en [CONTINUIDAD.md](../CONTINUIDAD.md).
 
 ## Datos y separación temporal
 
@@ -33,7 +33,8 @@ flowchart LR
     D --> G["Mapas regionales anclados"]
     B --> H["Mezcla de pronósticos"]
     E --> H
-    F --> H
+    F --> L["Afinidad horaria por variable"]
+    L --> H
     G --> H
     C --> H
     H --> I["RH, T, U y V a 3 km"]
@@ -43,7 +44,15 @@ flowchart LR
 
 V9 aprende dos espacios vectoriales de GFS con objetivos WRF. Uno agrupa humedad y temperatura. El otro agrupa viento. El checkpoint guarda los vectores, las bases espaciales y los coeficientes. La memoria vectorial usa similitud exacta en el proceso local. Los ensayos de árbol binario de mezcla por régimen quedaron registrados en el reporte. La rama horaria de v10 reutiliza las mismas distancias espaciales y añade afinidad más selectiva por hora y una regla de confianza según el historial.
 
-El visor interpreta preguntas en `app/consultas.py`. El intérprete decide variable, periodo, operación y umbral. `app/servidor.py` calcula los resultados con el pronóstico de v9 o con el checkpoint que se indique al arrancar. El servidor conserva en caché el ciclo de pronóstico. Los pesos de Kaggle se ejecutan en NumPy. MLX acelera partes de la inferencia en Mac Apple Silicon. Un iPad usa el visor desde Safari por la red local. [Reporte de arquitectura y métricas](../REPORTE_PRODUCTO.md)
+El visor interpreta preguntas en `app/consultas.py`. El intérprete decide variable, periodo, operación y umbral. `app/servidor.py` calcula los resultados con el pronóstico del checkpoint que se indique al arrancar. El servidor conserva en caché el ciclo de pronóstico. Los pesos de Kaggle se ejecutan en NumPy. MLX acelera partes de la inferencia en Mac Apple Silicon. Un iPad usa el visor desde Safari por la red local. [Reporte de arquitectura y métricas](../REPORTE_PRODUCTO.md)
+
+## Aprendizaje y selección de expertos
+
+La regresión regional recupera análogos dentro de los 2 935 registros GFS oficiales en el ajuste final. Los vectores y las proyecciones viven en el checkpoint. La búsqueda exacta permite conservar los resultados y evita una dependencia de base de datos en Windows y Mac. V10 comparte las distancias entre ramas y precalcula las afinidades de las 24 horas UTC al cargar los pesos. [Analog Ensemble, Delle Monache et al.](https://doi.org/10.1175/MWR-D-12-00281.1)
+
+El selector experimental de `train/probar_moe.py` aplica una división binaria por variable. Cada hoja elige candidato y peso según sus errores WRF de ventanas cronológicas anteriores. Las mezclas son acotadas. Ganó hasta 7 de 10 tramos y los seis perfiles perdieron en el horario oficial de la segunda mitad de junio. La rama se conserva como ensayo. La calibración lineal y cuadrática aprende correcciones acotando su contribución sobre el mapa final. La mejor en promedio ganó cuatro de seis comparaciones. Para otro ajuste, evalúa por separado los extremos de humedad y viento y valida cualquier mezcla aprendida contra v10 en un bloque excluido. [Adaptive Mixtures of Local Experts](https://www.cs.toronto.edu/~fritz/absps/jjnh91.pdf) · [Gradient-boosted mixture regression para posprocesamiento meteorológico](https://arxiv.org/abs/2412.09583)
+
+El ciclo de mejora supervisada compara pronósticos con WRF oficial, estudia sus errores, ajusta la corrección y repite con otras fechas. DeepSeek-R1 usa recompensas verificables en un contexto de aprendizaje por refuerzo. En Cordillera la señal directa es el error por variable. Un LLM opcional del visor puede convertir preguntas libres a una consulta estructurada, validada antes de calcular sobre el mapa. El CSV y el mapa provienen del mismo modelo meteorológico. [DeepSeek-R1](https://arxiv.org/abs/2501.12948)
 
 ## Reproducción y entrega
 
@@ -52,12 +61,13 @@ Desde la raíz del repo, usa el entorno de Python 3.13 y ejecuta estos comandos 
 ```bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests
-python -m train.aprender_afinidad --validar 2024061600
-python -m train.aprender_afinidad
-python -m app.servidor --pesos models/cordillera_v9.npz --puerto 8009
+python -m train.afinar_horas --validar 2024061600
+python -m train.afinar_horas
+python -m train.probar_moe --destino salidas/experimentos_moe
+python -m app.servidor --pesos models/cordillera_v10.npz --puerto 8012
 ```
 
-El [notebook v9](../train/candidato_v9.ipynb) reproduce los mismos pesos y el CSV `salidas/candidato_v9/submission_v9.csv`. La prueba de equivalencia en Mac es `python -m train.medir --mlx --pesos models/cordillera_v9.npz`. Para entrenar v10 usa `python -m train.afinar_horas`. La misma orden con `--validar 2024032600` prueba una ventana adicional. Consulta el registro antes de decidir qué candidato enviar.
+El [notebook v10](../train/candidato_v10.ipynb) reproduce los pesos y el CSV `salidas/candidato_v10/submission_v10.csv`. La prueba de equivalencia en Mac es `python -m train.medir --mlx --pesos models/cordillera_v10.npz`. Consulta el registro antes de decidir qué candidato enviar.
 
 1. Revisa el esquema del CSV, sus 646 800 filas, IDs únicos en el orden oficial y valores finitos. Guarda los SHA-256.
 2. El líder registra el puntaje real y selecciona los dos envíos finales según las bases. Revisa los permisos antes de publicar el repo o enviar el formulario.

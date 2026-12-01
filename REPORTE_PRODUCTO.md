@@ -275,6 +275,10 @@ El perfil de v10 superó al mejor entre v8 y v9 en **15 de 15 comparaciones** de
 | 16–30 de junio | 0,393748 | **0,393929** |
 | Control de junio desde el día 23 | 0,409524 | **0,409602** |
 
-El cambio es pequeño. El puntaje público confirmado del equipo sigue en **0,49199** con v9. La referencia del primer puesto es **0,53031**. La precisión en humedad extrema y viento intenso sigue siendo la prioridad para acercarse a esa referencia.
+V10 obtuvo **0,49236** público, una mejora de **0,00037** sobre v9. La referencia del primer puesto es **0,53031**. La precisión en humedad extrema y viento intenso sigue siendo la prioridad para acercarse a esa referencia.
 
 El notebook completo y un segundo ajuste de la rama horaria sobre el checkpoint verificado de v9 generaron los mismos pesos y CSV byte por byte. Se verificaron las **646 800 filas**, el orden de IDs y los valores finitos. El checkpoint ocupa **93,5 MiB**. Pasaron **12 pruebas**. La diferencia máxima entre MLX y NumPy en los **792 mapas** fue **0,0000611**. En una comparación pareada en Mac, la mediana MLX por 24 mapas pasó de **54,12 ms con v9 a 59,76 ms con v10**. El visor pasó las pruebas con GFS actual en escritorio y iPad emulado. [Notebook v10](train/candidato_v10.ipynb)
+
+### Selector de expertos y caché horaria
+
+El ensayo reproducible ajusta un selector binario por variable a partir de predicciones de expertos sobre fechas excluidas de su entrenamiento. Ganó hasta 7 de 10 tramos. Los seis perfiles perdieron en el horario oficial de la segunda mitad de junio, por lo que el candidato se mantiene en v10. Al precalcular las afinidades por hora UTC, los 792 mapas MLX y el CSV oficial conservaron sus valores exactos. La latencia para 24 mapas se mantuvo alrededor de 59 ms en Mac Apple Silicon. El visor pasó la prueba de pronóstico de mañana en escritorio e iPad emulado. [Ensayo y protocolo](CONTINUIDAD.md#selector-binario-de-expertos--30-de-noviembre-de-2026)

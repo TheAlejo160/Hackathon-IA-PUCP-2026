@@ -77,6 +77,11 @@ class ModeloRegional:
         if self.sectores:
             self.referencias_sector = self.regional["referencias"] @ self.sectores["proyecciones"]
             self.normas_sector = np.sum(self.referencias_sector ** 2, axis=-1)
+            reloj = np.arange(24, dtype=np.float32)[:, None] * np.float32(np.pi / 12)
+            horas_ref = self.regional["horas_ref"]
+            self.afinidades_hora = afinidad_horaria(reloj, horas_ref)
+            if self.horario:
+                self.afinidades_selectivas = afinidad_horaria_selectiva(reloj, horas_ref)
             if self.sectores["proyecciones"].ndim == 4:
                 self.bases_sector = separar_base(self.regional["base"], grilla.dem.size)
                 if self.ancla:
@@ -93,7 +98,7 @@ class ModeloRegional:
         anclado = especial = horario = None
         # El núcleo mantiene el mismo orden numérico que generó el CSV.
         if self.sectores:
-            anomalia, anclado, especial, horario = self.predecir_sectores(z, angulo)
+            anomalia, anclado, especial, horario = self.predecir_sectores(z, angulo, horas=h)
         else:
             pesos = nucleo(z, angulo, *(estado[k] for k in self.claves))
             anomalia = (pesos @ estado["coeficientes"] @ estado["base"]).reshape(len(x), -1, 4)
@@ -111,16 +116,18 @@ class ModeloRegional:
             horario[..., 0] = horario[..., 0].clip(0, 100)
         return salida, anclado, especial, horario
 
-    def predecir_sectores(self, z, angulo):
+    def predecir_sectores(self, z, angulo, *, horas=None):
         estado = self.regional
         sectores = self.sectores
         global_ = distancia_normalizada(z, estado["referencias"], estado["normas"], estado["escala_dist"])
-        horaria = afinidad_horaria(angulo, estado["horas_ref"])
+        horaria = (self.afinidades_hora[horas] if horas is not None
+                   else afinidad_horaria(angulo, estado["horas_ref"]))
         salida = np.zeros((len(z), self.grilla.dem.size, 4), dtype=np.float32)
         anclada = np.zeros_like(salida) if self.ancla else None
         horario = np.zeros_like(salida) if self.horario else None
         if horario is not None:
-            fase = afinidad_horaria_selectiva(angulo, estado["horas_ref"])
+            fase = (self.afinidades_selectivas[horas] if horas is not None
+                    else afinidad_horaria_selectiva(angulo, estado["horas_ref"]))
         especial = None
         if self.especialista is not None and (not self.horario or self.horario["confianza"] > 0):
             especial = np.zeros_like(salida)

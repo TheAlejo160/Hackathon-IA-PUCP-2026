@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El mejor puntaje público confirmado por el equipo es **0,49199 con v9**, en el puesto **35** informado. La referencia de primer puesto informada es **0,53031**, a **0,03832** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
+El mejor puntaje público confirmado por el equipo es **0,49236 con v10**. La referencia de primer puesto informada es **0,53031**, a **0,03795** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -204,7 +204,7 @@ El [notebook v9](train/candidato_v9.ipynb) reproduce el entrenamiento y el CSV `
 
 ### Cordillera v10 · afinidad horaria
 
-V10 da más peso a situaciones que ocurren en horas UTC cercanas. Usa una rama horaria comprimida para temperatura y la componente norte-sur del viento. Regula la contribución de la rama supervisada según la cantidad de historial. El [notebook v10](train/candidato_v10.ipynb) genera `salidas/candidato_v10/submission_v10.csv`. El puntaje público de v10 está pendiente. [Resultados locales](REPORTE_PRODUCTO.md#candidato-v10)
+V10 da más peso a situaciones que ocurren en horas UTC cercanas. Usa una rama horaria comprimida para temperatura y la componente norte-sur del viento. Regula la contribución de la rama supervisada según la cantidad de historial. El [notebook v10](train/candidato_v10.ipynb) genera `salidas/candidato_v10/submission_v10.csv`. V10 obtuvo **0,49236** público. La [guía de arquitectura](docs/CONTEXTO_PROYECTO.md#aprendizaje-y-selección-de-expertos) registra los ensayos de selección de expertos y cómo reproducirlos. [Resultados locales](REPORTE_PRODUCTO.md#candidato-v10)
 
 ```bash
 python -m train.afinar_horas --validar 2024061600
