@@ -257,3 +257,24 @@ En la versión optimizada de v9, el bloque espacial mantiene su interpolación, 
 Se compararon **36 configuraciones** que dan más peso a horas con ciclos meteorológicos parecidos. Siete mejoraron a v9 en los seis cortes. La mejor mezcla de peso fijo frente al mejor entre v8 y v9 mejoró **siete de nueve tramos**. El mayor avance de ese perfil fue **+0,00420** en el control de mayo desde el día 23. Los otros dos tramos retrocedieron en **0,00007** y **0,00002**.
 
 La búsqueda de pesos por variable mostró ganancias en los nueve tramos usados para ajustarlos. Al elegir los pesos dejando una ventana fuera cada vez, mejoró en **siete de nueve tramos**. Las pérdidas quedaron en la primera mitad de abril y al final de junio. La red neuronal pequeña sobre errores de v9 previos al corte se probó en **24 configuraciones**. Sus ganancias dependieron del periodo. Se conserva el envío de v9 como candidato mientras se contrasta la afinidad horaria en una ventana adicional. Los resultados están en `salidas/experimentos_v11/`.
+
+## Candidato v10
+
+V10 reutiliza la base vectorial de v9. La rama nueva combina distancia espacial y proximidad de hora UTC. Ajusta los mapas sobre las anomalías de GFS y comprime cada grupo a **144 componentes espaciales**. El checkpoint guarda las proyecciones de temperatura y V. Su aporte a la mezcla es de **2,5 %** y **5 %**, respectivamente. La confianza del experto supervisado aumenta entre 960 y 1 120 horas de entrenamiento y se mantiene al máximo con las **2 935 horas oficiales** del ajuste final.
+
+Se compararon bases de 96, 128, 144 y 160 componentes. La de 96 con los pesos iniciales perdió **0,000081** en el control final de junio. Se corrigió limitando la contribución y priorizando temperatura y V. También se probaron **48 combinaciones** de humedad transformada y viento rotado respecto al flujo de GFS. Dieron ganancias aisladas y el incremento en la segunda mitad de junio fue irregular. Los resultados quedan en `salidas/experimentos_v12/`.
+
+El perfil de v10 superó al mejor entre v8 y v9 en **15 de 15 comparaciones** de las seis ventanas de desarrollo. El conteo incluye el horario de Kaggle, los controles desde el día 23 y todas las horas. Al repetir la selección de pesos por canal dejando cada ventana fuera, la mejora también conservó el signo positivo para el perfil de 144 componentes. Las ventanas usadas para escoger la familia y el rango forman parte del conjunto de desarrollo.
+
+| Horas de Kaggle | Mejor entre v8 y v9 | V10 |
+| --- | ---: | ---: |
+| 18–20 de marzo, ventana adicional | 0,239119 | **0,239471** |
+| 26–31 de marzo, ventana adicional | 0,234143 | **0,234600** |
+| 1–15 de abril | 0,157016 | **0,157299** |
+| 16–31 de mayo | 0,365472 | **0,365956** |
+| 16–30 de junio | 0,393748 | **0,393929** |
+| Control de junio desde el día 23 | 0,409524 | **0,409602** |
+
+El cambio es pequeño. El puntaje público confirmado del equipo sigue en **0,49199** con v9. La referencia del primer puesto es **0,53031**. La precisión en humedad extrema y viento intenso sigue siendo la prioridad para acercarse a esa referencia.
+
+El notebook completo y un segundo ajuste de la rama horaria sobre el checkpoint verificado de v9 generaron los mismos pesos y CSV byte por byte. Se verificaron las **646 800 filas**, el orden de IDs y los valores finitos. El checkpoint ocupa **93,5 MiB**. Pasaron **12 pruebas**. La diferencia máxima entre MLX y NumPy en los **792 mapas** fue **0,0000611**. En una comparación pareada en Mac, la mediana MLX por 24 mapas pasó de **54,12 ms con v9 a 59,76 ms con v10**. El visor pasó las pruebas con GFS actual en escritorio y iPad emulado. [Notebook v10](train/candidato_v10.ipynb)

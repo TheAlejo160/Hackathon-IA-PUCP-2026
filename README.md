@@ -202,6 +202,16 @@ python -m app.servidor --pesos models/cordillera_v9.npz --puerto 8009
 
 El [notebook v9](train/candidato_v9.ipynb) reproduce el entrenamiento y el CSV `salidas/candidato_v9/submission_v9.csv`. V9 obtuvo **0,49199** público. El visor admite NumPy y MLX. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
 
+### Cordillera v10 · afinidad horaria
+
+V10 da más peso a situaciones que ocurren en horas UTC cercanas. Usa una rama horaria comprimida para temperatura y la componente norte-sur del viento. Regula la contribución de la rama supervisada según la cantidad de historial. El [notebook v10](train/candidato_v10.ipynb) genera `salidas/candidato_v10/submission_v10.csv`. El puntaje público de v10 está pendiente. [Resultados locales](REPORTE_PRODUCTO.md#candidato-v10)
+
+```bash
+python -m train.afinar_horas --validar 2024061600
+python -m train.afinar_horas
+python -m app.servidor --pesos models/cordillera_v10.npz --puerto 8012
+```
+
 ## Entrega del equipo
 
 - Equipo **Machine Unlearning**. Líder: Rodrigo Apcho ([@TheAlejo160](https://github.com/TheAlejo160)). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.

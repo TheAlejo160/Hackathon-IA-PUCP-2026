@@ -33,13 +33,13 @@ def aprender_metrica(z, respuesta, dias):
     return media, escala, proyeccion, centrado @ proyeccion
 
 
-def base_espacial(objetivo):
+def base_espacial(objetivo, rango=RANGO_SALIDA):
     rng = np.random.default_rng(811)
-    muestra = rng.standard_normal((objetivo.shape[1], RANGO_SALIDA + 32), dtype=np.float32)
+    muestra = rng.standard_normal((objetivo.shape[1], rango + 32), dtype=np.float32)
     q, _ = np.linalg.qr(objetivo @ muestra)
     bloque = q.T @ objetivo
     autovalores, ejes = np.linalg.eigh(bloque @ bloque.T)
-    return (ejes[:, -RANGO_SALIDA:].T @ bloque) / np.sqrt(autovalores[-RANGO_SALIDA:, None].clip(1.e-8))
+    return (ejes[:, -rango:].T @ bloque) / np.sqrt(autovalores[-rango:, None].clip(1.e-8))
 
 
 def ajustar_especialista(g, x, h, y, ent, dias, e):

@@ -42,6 +42,20 @@ class CordilleraTest(unittest.TestCase):
         np.testing.assert_array_equal(a, [[0, 4], [4, 0]])
         np.testing.assert_array_equal(b, [[1, 4], [1, 0]])
 
+    def test_experto_horario_respeta_la_confianza_y_limita_la_humedad(self):
+        regional = np.array([[[80., 270., 0., 0.]]], dtype=np.float32)
+        especialista = regional + np.array([[[10., 5., 4., -4.]]], dtype=np.float32)
+        horario = regional + np.array([[[30., 4., 2., -2.]]], dtype=np.float32)
+        modelo = SimpleNamespace(
+            predecir_campos_regionales=lambda *_: (regional, None, especialista, horario),
+            predecir_espacial=lambda *_: regional,
+            corrector=None,
+            especialista=SimpleNamespace(estado={"peso": np.float32(.2)}),
+            horario={"confianza": np.float32(.5), "peso": np.array([.8, .25, .5, .5], dtype=np.float32)},
+        )
+        estimado = ModeloHibrido.predecir(modelo, np.zeros((1, 3, 2, 2, 4)), ["2024061600"])
+        np.testing.assert_allclose(estimado, [[[100., 271.375, 1.2, -1.2]]], rtol=0, atol=.00001)
+
     def test_anclaje_usa_el_gfs_actual_y_el_peso_por_variable(self):
         x = np.arange(48, dtype=np.float32).reshape(1, 3, 2, 2, 4)
         grilla = SimpleNamespace(vecinos=np.arange(4).reshape(4, 1),
@@ -52,7 +66,7 @@ class CordilleraTest(unittest.TestCase):
         anclado = regional + np.array([[[1., 5., 5., -5.]]], dtype=np.float32)
         previo = regional + np.array([[[1., 1., 0., 0.]]], dtype=np.float32)
         modelo = SimpleNamespace(
-            predecir_campos_regionales=lambda *_: (regional, anclado, None),
+            predecir_campos_regionales=lambda *_: (regional, anclado, None, None),
             predecir_espacial=lambda *_: regional,
             corrector=SimpleNamespace(aplicar=lambda *_: previo.copy()),
             ancla={"peso": np.array([.2, .4, .2, .2], dtype=np.float32)},

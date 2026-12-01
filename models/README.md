@@ -25,3 +25,5 @@ Los [notebooks de v5](../train/candidato_v5.ipynb) y [v6](../train/candidato_v6.
 `cordillera_v8.npz` añade una rama que ajusta el detalle de WRF a los cambios locales de GFS. El [notebook v8](../train/candidato_v8.ipynb) reproduce el checkpoint y el CSV con los datos oficiales.
 
 `cordillera_v9.npz` añade vectores GFS supervisados con WRF y una mezcla regional por similitud. El [notebook v9](../train/candidato_v9.ipynb) reproduce el checkpoint y el CSV.
+
+`cordillera_v10.npz` añade un experto horario comprimido para temperatura y viento norte-sur. El [notebook v10](../train/candidato_v10.ipynb) reproduce el checkpoint y el CSV.

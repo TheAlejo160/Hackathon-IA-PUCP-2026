@@ -32,6 +32,7 @@ El equipo confirmó **0,49199** para v9 y el puesto **35**. V9 subió **0,00240*
 | v7 | `b63f465111c0398b1fb0506ef464d9309e2f3c9756a9b7076afb03e889a387a9` | `c78b50d3cf5ca962eaf6a8ef591f0421a465c5b9e96bc639be1d920064730c1d` |
 | v8 | `6fbf30af3103d90840c99db7d01650ffc1abafd3ec681ae06b16ba60f2bcebf0` | `674f05fcedeb5481b48d5092a874406414a2a19940558c5fb30dee7641f3a8c4` |
 | v9 | `176df8fbd3db54530244e1914c5d01185fe95a51b86e599af46b465f82cf1efc` | `605ed6ce2084f876cd84f46f485c97ad17fa0357f161b753f4ddbe4dc014bed7` |
+| v10 | `1b1b11608040961fa45b44039d7fb1f0aaa4abf79c8bb401f659ae31a882949c` | `0e03300fd606913137f52ed8d1018207cf540076ea4396aaf2717529af9f0aaa` |
 
 - CSV v4, v5 y v6 verificados con **646 800 filas**, orden e IDs exactos, sin duplicados y con magnitudes finitas. En NumPy/MLX ambas variantes difieren como máximo en 0,0000305. Los visores v5 y v6 usan el GFS y el checkpoint correspondientes en los puertos 8004 y 8005.
 - Con 10 % restante de la ventana corta se programó el recordatorio **Retomar Cordillera** para las **08:10 en Lima**, después del reinicio estimado para las 08:01. La tarea puede retomarse leyendo este archivo. Kaggle sigue pendiente.
@@ -94,3 +95,10 @@ El backtest terminó. Se mantiene v6. En el control de mayo, la referencia marc�
 Se probaron 324 configuraciones que ajustan la contribución de v9 según cuántas horas oficiales preceden al corte. Se penalizaron las correcciones grandes al elegir los pesos de la rama horaria. La mezcla regularizada superó al mejor entre v8 y v9 en **9 de 9 tramos** al dejar cada ventana fuera de la selección de pesos. La ganancia fue de **+0,000143 a +0,002265**. Abril temprano pasó de 0,157016 a 0,158180. El control final de junio pasó de 0,409524 a 0,409666. La familia del experto horario ya se había explorado sobre estas fechas.
 
 En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla por ventana y `confianza-verificacion.json` conserva la evaluación con RH acotada y la métrica original. Ese ensayo usó mapas ya generados. El recordatorio único de las 13:15 en Lima se completó.
+
+## Estado de v10 y traspaso
+
+- La [guía de contexto](docs/CONTEXTO_PROYECTO.md) y [AGENTS.md](AGENTS.md) están versionados en el repo privado. Los compañeros autorizados pueden reproducir los candidatos con los archivos de Kaggle. Los datos originales y los CSV generados se conservan fuera de Git.
+- El [notebook de v10](train/candidato_v10.ipynb) y `python -m train.afinar_horas` reproducen `salidas/candidato_v10/submission_v10.csv`. Para probar la rama horaria sin alterar el envío de v9, usa `python -m train.afinar_horas --validar 2024061600` o los cortes adicionales `2024031800` y `2024032600`. El visor admite `--pesos models/cordillera_v10.npz --motor mlx --puerto 8012`. Los hashes están en la tabla anterior.
+- V10 superó al mejor entre v8 y v9 en 15 comparaciones de desarrollo y en los dos cortes adicionales de marzo. El aumento va de **0,000075 a 0,000829** en desarrollo. En el corte principal de junio alcanzó **0,393929** en las horas del CSV. El mejor puntaje público confirmado sigue siendo **0,49199** para v9. [Informe de v10](REPORTE_PRODUCTO.md#candidato-v10)
+- Prioridad para otra tanda. Medir primero el error de humedad seca y saturada y de los componentes del viento intenso en ventanas excluidas. Comparar contra v9 y v10 con los mismos horizontes. La rama de viento alineado con GFS y de humedad transformada ganó en algunos cortes y perdió al final de junio. `salidas/experimentos_v12/fisica.json` y `seleccion.json` conservan esos resultados locales. Al decidir el envío final, alinear el notebook canónico, el visor y los pesos con la misma versión.
