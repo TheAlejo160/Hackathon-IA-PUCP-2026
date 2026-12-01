@@ -8,6 +8,8 @@ For structural codebase exploration, use the installed `codebase-memory` skill.
 
 Cordillera participa en la Hackathon IA PUCP 2026. El reto pide convertir el GFS de unos 27 km en mapas de 3 km de humedad, temperatura y viento, competir en Kaggle y usar el mismo modelo en un producto. El visor ayuda a revisar qué celdas agrícolas requieren atención y a qué hora.
 
+Para retomar el trabajo, lee primero el [contexto del proyecto](docs/CONTEXTO_PROYECTO.md) y [CONTINUIDAD.md](CONTINUIDAD.md). El contexto reúne arquitectura, datos, entrega y skills. Continuidad registra los puntajes, hashes, pruebas y cambios que el equipo aún debe verificar.
+
 Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bases v1.3, la guía de participantes, el kickoff y la guía de equipos de Kaggle. La [auditoría de requisitos](docs/AUDITORIA_HACKATHON.md) incluye la ronda de preguntas del kickoff. Las bases y las actualizaciones oficiales de la organización resuelven discrepancias. Por ejemplo, la guía indica cinco envíos diarios y el kickoff indica diez. Verifica el límite vigente en Kaggle antes de planificar los envíos. El [reporte del producto](REPORTE_PRODUCTO.md) conserva los resultados y las limitaciones medidos.
 
 ## Reglas del reto y del repositorio
@@ -27,6 +29,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | [train/candidato_v7.ipynb](train/candidato_v7.ipynb) y [train/calibrar_residuos.py](train/calibrar_residuos.py) | Reproducen el candidato v7. `--validar 2024061600` compara v6 y v7 con observaciones excluidas del ajuste. |
 | [train/candidato_v8.ipynb](train/candidato_v8.ipynb) y [train/anclar.py](train/anclar.py) | Reproducen v8. `--validar 2024061600` compara v7 y v8 en el corte de junio. |
 | [train/candidato_v9.ipynb](train/candidato_v9.ipynb) y [train/aprender_afinidad.py](train/aprender_afinidad.py) | Reproducen v9. `--validar 2024061600` compara v8 y v9 con la misma climatología del corte. |
+| [train/candidato_v10.ipynb](train/candidato_v10.ipynb) y [train/afinar_horas.py](train/afinar_horas.py) | Reproducen la rama horaria. `--validar 2024032600` evalúa una ventana adicional con la arquitectura congelada. |
 | [train/candidato_v4.ipynb](train/candidato_v4.ipynb) y [train/sectorizar.py](train/sectorizar.py) | Reproducen los expertos meteorológicos por sector y el CSV v4. El backtest de mayo corre con `--mayo`. |
 | [train/candidato_v3.ipynb](train/candidato_v3.ipynb) y [train/repuntar.py](train/repuntar.py) | Entrenan las ramas regional y espacial de v3 y generan el segundo candidato de repunte. |
 | [train/candidato_v2.ipynb](train/candidato_v2.ipynb) y [train/mejorar.py](train/mejorar.py) | Reproducen el candidato v2, comparan los bloques de junio y generan el CSV y los pesos en `salidas/candidato_v2/`. |

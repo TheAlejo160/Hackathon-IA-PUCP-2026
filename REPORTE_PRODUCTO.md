@@ -244,7 +244,7 @@ Sobre todas las horas de validación desde el 16 de junio, v9 alcanzó **0,39180
 
 Al diagnosticar los extremos con WRF, v9 mantiene un sesgo de **+13,46 puntos de RH** para valores inferiores al 30 % en la segunda mitad de mayo. En junio, para valores WRF de 90 % o más, el sesgo es de **−8,33 puntos**. En el mismo corte de junio, el RMSE de U con magnitud WRF de 8 m/s o más bajó de **5,68 a 5,63 m/s**. El remuestreo pareado por días dio un intervalo descriptivo de **+0,00127 a +0,00308** en *skill* para el corte del 16 de junio.
 
-El notebook y el entrenamiento por terminal reprodujeron los pesos y el CSV byte por byte. El CSV tiene **646 800 filas**, IDs únicos en el orden oficial y valores finitos. Pasaron las **11 pruebas** y los **792 mapas** de prueba coinciden entre NumPy y MLX con una diferencia absoluta máxima de **0,0000611**. En el Mac, la mediana para 24 mapas fue de **91,77 ms con NumPy y 65,05 ms con MLX**. El checkpoint pesa **78,1 MiB**. Se comprobó el pronóstico con GFS actual en escritorio y en iPad emulado. V9 tiene un CSV listo para evaluar en Kaggle y v8 queda como respaldo confirmado.
+El notebook y el entrenamiento por terminal reprodujeron los pesos y el CSV byte por byte. El CSV tiene **646 800 filas**, IDs únicos en el orden oficial y valores finitos. Pasaron las **11 pruebas** y los **792 mapas** de prueba coinciden entre NumPy y MLX con una diferencia absoluta máxima de **0,0000611**. En el Mac, la mediana para 24 mapas fue de **91,77 ms con NumPy y 65,05 ms con MLX**. El checkpoint pesa **78,1 MiB**. Se comprobó el pronóstico con GFS actual en escritorio y en iPad emulado. El equipo confirmó **0,49199** para v9 y quedó a **0,03832** del primer puesto informado.
 
 ### Comprobación adicional de precisión y latencia
 

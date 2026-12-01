@@ -13,8 +13,9 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v6.csv` | 0,48426 |
 | `submission_v7.csv` | 0,48548 |
 | `submission_v8.csv` | 0,48959 |
+| `submission_v9.csv` | 0,49199 |
 
-La captura del equipo confirma los puntajes de la tabla. V8 subió **0,00411** frente a v7. El referente público informado es **0,53031**, a **0,04072** de v8. El resultado privado queda pendiente.
+El equipo confirmó **0,49199** para v9 y el puesto **35**. V9 subió **0,00240** frente a v8. El referente público informado es **0,53031**, a **0,03832** de v9. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
 
 ## Candidatos y pruebas
 
@@ -71,7 +72,7 @@ El backtest terminó. Se mantiene v6. En el control de mayo, la referencia marc�
 
 ## Estado de v9
 
-- [Notebook reproducible](train/candidato_v9.ipynb), [pesos v9](models/cordillera_v9.npz) y CSV local `salidas/candidato_v9/submission_v9.csv`. El CSV está verificado y es el candidato prioritario para uno de los tres intentos que el equipo indicó. El puntaje público de v9 queda pendiente. V8 sigue como respaldo con **0,48959**.
+- [Notebook reproducible](train/candidato_v9.ipynb), [pesos v9](models/cordillera_v9.npz) y CSV local `salidas/candidato_v9/submission_v9.csv`. El CSV registrado por el equipo obtuvo **0,49199** público. V8 sigue como respaldo con **0,48959**.
 - `python -m train.aprender_afinidad` entrena y genera v9. `python -m train.aprender_afinidad --validar 2024061600` compara con v8 usando las mismas fechas, y admite también `2024040100` para reproducir el retroceso observado en el corte adicional de abril. El visor usa `python -m app.servidor --pesos models/cordillera_v9.npz --puerto 8009` y admite `--motor mlx`.
 - La asimetría de resultados sigue en `salidas/experimentos_v9/`. Afinidad supervisada recuperó **+0,002141** en la segunda mitad de junio. La primera mitad de abril perdió **0,001865**. La recuperación de residuos por vecinos y la mezcla con árbol binario no sostuvieron ganancias en los cinco cortes de selección. [Reporte de v9](REPORTE_PRODUCTO.md#candidato-v9)
 
@@ -92,4 +93,4 @@ El backtest terminó. Se mantiene v6. En el control de mayo, la referencia marc�
 
 Se probaron 324 configuraciones que ajustan la contribución de v9 según cuántas horas oficiales preceden al corte. Se penalizaron las correcciones grandes al elegir los pesos de la rama horaria. La mezcla regularizada superó al mejor entre v8 y v9 en **9 de 9 tramos** al dejar cada ventana fuera de la selección de pesos. La ganancia fue de **+0,000143 a +0,002265**. Abril temprano pasó de 0,157016 a 0,158180. El control final de junio pasó de 0,409524 a 0,409666. La familia del experto horario ya se había explorado sobre estas fechas.
 
-En `salidas/experimentos_v11/`, `confianza_regularizada.py` refita la mezcla por ventana y `confianza-verificacion.json` conserva la evaluación con RH acotada y la métrica original. El ensayo trabaja sobre mapas locales de los cortes. Falta compactar el experto horario, congelar sus pesos, evaluarlo en otra ventana y reproducir el ajuste completo y el CSV. El recordatorio de las 13:15 en Lima ya está activo.
+En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla por ventana y `confianza-verificacion.json` conserva la evaluación con RH acotada y la métrica original. Ese ensayo usó mapas ya generados. El recordatorio único de las 13:15 en Lima se completó.

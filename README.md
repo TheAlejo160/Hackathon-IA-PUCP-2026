@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El mejor puntaje público confirmado por el equipo es **0,48959 con v8**. La referencia de primer puesto informada es **0,53031**, a **0,04072** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
+El mejor puntaje público confirmado por el equipo es **0,49199 con v9**, en el puesto **35** informado. La referencia de primer puesto informada es **0,53031**, a **0,03832** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -200,12 +200,13 @@ python -m train.aprender_afinidad
 python -m app.servidor --pesos models/cordillera_v9.npz --puerto 8009
 ```
 
-El [notebook v9](train/candidato_v9.ipynb) reproduce el entrenamiento y el CSV `salidas/candidato_v9/submission_v9.csv`. El visor admite NumPy y MLX. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
+El [notebook v9](train/candidato_v9.ipynb) reproduce el entrenamiento y el CSV `salidas/candidato_v9/submission_v9.csv`. V9 obtuvo **0,49199** público. El visor admite NumPy y MLX. Al elegir el envío final, registra su checkpoint en el visor y su flujo en `submission_notebook.ipynb`. [Registro de continuidad](CONTINUIDAD.md)
 
 ## Entrega del equipo
 
 - Equipo **Machine Unlearning**. Líder: Rodrigo Apcho ([@TheAlejo160](https://github.com/TheAlejo160)). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
 - [Reporte del producto](REPORTE_PRODUCTO.md), [guía del equipo](docs/GUIA_EQUIPO.md) y [auditoría de requisitos](docs/AUDITORIA_HACKATHON.md). [Guion del video pitch](docs/GUION_PITCH.md). Grabación y URL pública pendientes.
 - [AGENTS.md](AGENTS.md) reúne las reglas y las comprobaciones para trabajar en el repositorio.
+- [Contexto del proyecto](docs/CONTEXTO_PROYECTO.md) reúne la arquitectura, el protocolo de validación y los pasos de entrega para el equipo.
 - [Starter de la plantilla](train/starter_notebook.ipynb) y [copia del notebook de Kaggle](train/starter-notebook.ipynb). [Sesión original en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
 - Proyecto creado desde la plantilla de DSC PUCP e IA-PUCP. [Repositorio oficial](https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026)
