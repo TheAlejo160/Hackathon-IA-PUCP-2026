@@ -1,6 +1,6 @@
 # Continuidad de Cordillera
 
-Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al cerrar cada tanda de experimentos.
+Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al cerrar cada tanda de experimentos.
 
 ## Estado confirmado
 
@@ -16,8 +16,9 @@ Actualización: 30 de noviembre de 2026, Lima. Este archivo se puede editar al c
 | `submission_v9.csv` | 0,49199 |
 | `submission_v10.csv` | 0,49236 |
 | `submission_v11.csv` | 0,49273 |
+| `submission_v13.csv` | 0,49978 |
 
-El equipo confirmó **0,49273** para v11, **+0,00037** frente a v10. El referente público informado es **0,53031**, a **0,03758** de v11, equivalente a reducir aproximadamente **7,4 %** el error normalizado restante. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo confirmó **0,49978** para v13, **+0,00705** frente a v11 (`0,49273`). El referente público informado es **0,53031**, a **0,03053** de v13, equivalente a reducir aproximadamente **6,1 %** el error normalizado restante. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
 
 ## Candidatos y pruebas
 
@@ -132,8 +133,6 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - La búsqueda de humedad se ejecuta con `python -m train.probar_humedad`. Sus resultados detallados quedan en `salidas/pruebas_v12/humedad_reproducible.json`, archivo local excluido de Git. Un perfil de análogos redujo el sesgo saturado, pero dañó otras ventanas y no pasa el criterio global. No lo incluyas en el checkpoint.
 - MLX se prueba con `python -m train.medir --mlx --pesos models/cordillera_v11.npz`. El entrenamiento CUDA en NVIDIA aún no se ha probado. `CORDILLERA_TORCH_DEVICE=cuda` solo acelera CNN de PyTorch. Mide un entrenamiento completo y sus predicciones antes de comparar pesos.
 - Próxima línea de precisión. Investiga análogos con características espaciales locales y estima probabilidad de saturación a partir de GFS y del mapa WRF estimado. Usa el RMSE total y el sesgo en los extremos como controles simultáneos. La [skill del proyecto](.agents/skills/cordillera/SKILL.md) resume el protocolo.
-<<<<<<< Updated upstream
-=======
 
 ## Experimento y candidato v12 en CUDA · 7 de diciembre de 2026
 
@@ -168,9 +167,25 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - Entrenamiento final sobre las **2 935 horas oficiales** en CUDA (GTX 1660 Ti, `975,1 s` totales: `U2 286,7 s`, `U3 238,9 s`, `U4 + EMA 449,5 s`) con [train/entrenar_v13.py](train/entrenar_v13.py), conservando intactos `models/cordillera_v11.npz` y `salidas/candidato_v12/`. Los tensores 2D+ y deltas de climatología de `U2/U3/U4` se exportan en `float16` reutilizando `ancla_clima_gfs` de `v11`:
   - `cordillera_v13.npz` (`101 136 305` bytes / `96,45 MiB`, bajo el límite de 100 MiB de GitHub): SHA-256 `1d2d5b1ec5f227a60d27add48c82cabc385f6ab261b3b3a071ec334ab3397083`
   - `submission_v13.csv` (`29 616 117` bytes): SHA-256 `3018fc2f0f5473c21931c67af7394e857e18c3f5d13bd79e1eff7b517bbeebbe`
-  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,869 ; 100,000]`. Paridad `float16` vs `float32` en 792 mapas (MAE final `v13`): `RH 0,0054 pp`, `T 0,00048 K`, `U 0,00085 m/s`, `V 0,00079 m/s` (paridad NumPy `float32` vs PyTorch CUDA previa: `<= 0,0001564`). Pasaron las **13 pruebas** del repositorio. Puntaje en Kaggle pendiente de envío autorizado.
+  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,869 ; 100,000]`. Paridad `float16` vs `float32` en 792 mapas (MAE final `v13`): `RH 0,0054 pp`, `T 0,00048 K`, `U 0,00085 m/s`, `V 0,00079 m/s` (paridad NumPy `float32` vs PyTorch CUDA previa: `<= 0,0001564`). Pasaron las **13 pruebas** del repositorio. **Kaggle público confirmado: 0,49978 (+0,00705 frente a v11).**
 - Comandos reproducibles (PowerShell en Windows con GTX 1660 Ti):
   - Validación 12 tramos: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.experimento_v13 --modo ensamble --incluir-adicional`
   - Entrenamiento y exportación `float16` v13: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.entrenar_v13`
-- Próxima comprobación al retomar: confirmar en Kaggle `submission_v13.csv` (con autorización del líder); si el equipo promueve `v13` al producto, integrar las claves `v13_u2/u3/u4_*` en `app/modelo_hibrido.py` (NumPy + MLX), añadir `train/candidato_v13.ipynb` y actualizar `models/` y `.gitignore`.
->>>>>>> Stashed changes
+- Próxima comprobación al retomar: prototipar `v14` con **`U5_geo_multiescala`** (corrigiendo la alineación geográfica Norte–Sur de la rama sinóptica `17 × 13` mediante `grilla.vecinos`/`grilla.coeficientes` + condicionamiento FiLM + cabeza dual `RH`/Magnus) y evaluar memoria de análogos neuronal diferenciable; al congelar el candidato final del equipo, integrar sus pesos en `app/modelo_hibrido.py` (NumPy + MLX), notebook reproducible y `models/`.
+
+## Experimento y candidato v14 en CUDA · 7 de diciembre de 2026
+
+- Se creó [train/experimento_v14.py](train/experimento_v14.py) (salidas en `salidas/experimentos_v14_cuda/`) evaluando dos ramas nuevas sobre los **12 tramos causales** frente a `v11` (`0,49273`) y `v13` (`0,49978`):
+  - **`M1_analog_neural`** (`276 732` parámetros): recuperador neuronal diferenciable de análogos WRF entrenado en CUDA con enmascaramiento temporal `|Δt| >= 48 h`, cuatro espacios de similitud por variable y afinidad horaria aprendida (alcanzó `0,3805` individual en `2024062300`).
+  - **`U5_geo_multiescala`** (`645 589` parámetros): UNet `70 × 35` anclada a GFS que corrige la proyección geográfica Norte–Sur `17 × 13 → 70 × 35` usando `grilla.vecinos`/`grilla.coeficientes`, agrega modulación sinóptica global FiLM, aceleración temporal de GFS y cabeza física dual `RH`/Magnus + EMA (alcanzó `0,3873` individual en `2024062300`).
+- El ensamble **`U2 + U3 + U4 + U5 + M1_ch`** (`U2 [0,03, 0,06, 0,06, 0,06]`, `U3 [0,06, 0,08, 0,08, 0,08]`, `U4 [0,10, 0,10, 0,10, 0,10]`, `U5 [0,16, 0,18, 0,18, 0,18]`, `M1 [0,05, 0,05, 0,05, 0,05]`) ganó **12/12 frente a `v11`** (delta medio **+0,010636**) y **12/12 frente a `v13`** (delta medio **+0,003462**, mínimo **+0,000725**):
+  - Corte principal `2024061600` (horario CSV): *skill* `0,392098 (v11) → 0,397018 (v13) → 0,400959 (v14)` (**+0,008861** vs `v11`, **+0,003941** vs `v13`); `RH 8,425 pp`, `T 0,823 K`, `U 1,552 m/s`, `V 1,498 m/s`; extremos `RH < 30 %` `8,66 pp`, `RH >= 90 %` sesgo `−8,19 pp` (RMSE `11,33 pp`), `U >= 8 m/s` `3,59 m/s`, `V >= 8 m/s` `3,05 m/s`.
+  - Corte adicional `2024062300` (horario CSV, 2 743 h, fechas solapadas con el control del 16 de junio): *skill* `0,409133 (v11) → 0,417268 (v13) → 0,424996 (v14)` (**+0,015863** vs `v11`, **+0,007728** vs `v13`); `RH 7,686 pp`, `T 0,737 K`, `U 1,371 m/s`, `V 1,291 m/s`; extremos `RH >= 90 %` `8,93 pp` (sesgo `−6,54 pp`), `U >= 8 m/s` `3,17 m/s`, `V >= 8 m/s` `2,44 m/s`.
+- Entrenamiento final sobre las **2 935 horas oficiales** en CUDA (GTX 1660 Ti, `705,2 s`: `M1 164,7 s`, `U5 + EMA 540,4 s`) con [train/entrenar_v14.py](train/entrenar_v14.py), reutilizando en solo lectura `U2, U3, U4` desde `salidas/candidato_v13/cordillera_v13.npz` y dejando intactos `models/cordillera_v11.npz`, `salidas/candidato_v12/` y `salidas/candidato_v13/`:
+  - `cordillera_v14.npz` (`110 062 515` bytes / `104,96 MiB`, tensores 2D+ en `float16`): SHA-256 `da6a5a9e0250fc61bf73e123ed625d637f998778322490692ad98c041cbbde31`
+  - `submission_v14.csv` (`29 616 924` bytes): SHA-256 `5e605b0f399fb5ed16cb4ee075860cbec9af7ab821463763a16d6e6946e30ff5`
+  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,815 ; 100,000]`. Paridad NumPy `float16` vs PyTorch CUDA `float32` en 792 mapas: `M1` MAE `RH 0,0021 pp`, `T 0,00014 K`, `U 0,00026`, `V 0,00021`; `U5` MAE `RH 0,0028 pp`, `T 0,00029 K`, `U 0,00054`, `V 0,00049`. Pasaron las **13 pruebas** del repositorio. Puntaje en Kaggle pendiente de envío autorizado.
+- Comandos reproducibles (PowerShell en Windows con GTX 1660 Ti):
+  - Validación 12 tramos: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.experimento_v14 --modo ensamble --incluir-adicional`
+  - Entrenamiento y exportación v14: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.entrenar_v14`
+- Próxima comprobación al retomar: confirmar en Kaggle `submission_v14.csv` (con autorización del líder); si el equipo selecciona `v14`, preparar enlace de checkpoint o archivo delta `v14_*` (~11 MiB sobre `v11`) para cumplir el límite de GitHub sin LFS, e integrar en `app/modelo_hibrido.py` y el notebook final.
