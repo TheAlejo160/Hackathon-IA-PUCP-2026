@@ -4,7 +4,7 @@ Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al ce
 
 ## Estado de Kaggle registrado por el equipo
 
-| Archivo enviado | Puntaje público registrado |
+| Archivo enviado | Puntaje público informado por el equipo |
 | --- | ---: |
 | `submission.csv` | 0,37420 |
 | `submission_v2.csv` | 0,42730 |
@@ -19,8 +19,12 @@ Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al ce
 | `submission_v12.csv` | 0,49718 |
 | `submission_v13.csv` | 0,49978 |
 | `submission_v14.csv` | 0,50378 |
+| `submission_v16.csv` | 0,50315 |
+| `submission_v17.csv` | 0,50664 |
 
-El equipo reporta estos puntajes públicos; falta conservar capturas o registros de Kaggle en el repositorio: v12 **0,49718**, v13 **0,49978** y v14 **0,50378**. La mejora fue **+0,00260** de v12 a v13 y **+0,00400** de v13 a v14; v14 queda **+0,01105** sobre v11. El referente público informado es **0,53031**, a **0,02653** de v14. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo reporta estos puntajes públicos; falta conservar capturas o registros de Kaggle en el repositorio. V17 obtuvo **0,50664**, +**0,00286** frente a v14 y +**0,00349** frente a v16. El líder informado tiene **0,53397**, a **0,02733** de v17; el equipo figura **39 de 82**. El resultado privado sigue pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+
+El puntaje de V17 y el puesto son datos informados por el equipo, aún sin recibo adjunto. La métrica oficial es un *skill score* normalizado contra la climatología; no es RMSE y no se traduce directamente desde las ventanas locales. El público y el privado evalúan particiones distintas. No uses el 12/12 local como pronóstico del leaderboard.
 
 ## Candidatos y pruebas
 
@@ -242,4 +246,23 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - El backtest de `train/experimento_v17.py` ganó **12/12** frente a V14 MPS, delta mínimo **+0,00071972** y medio **+0,00261292**. En el horario CSV del 16 de junio el delta fue **+0,00268968**; en el corte adicional del 23 de junio fue **+0,00224469** en horario CSV y **+0,00071972** en todas las horas. Este corte se solapa en fechas con el control del 16 de junio. Los tramos ya se habían usado para explorar la corrección, así que el 12/12 es un resultado de desarrollo, no una prueba ciega.
 - Reproducción: `.venv/bin/python -m train.experimento_v17`. Exportación protegida por el backtest: `.venv/bin/python -m train.experimento_v17 --exportar`.
 - El CSV `salidas/candidato_v17_mps/submission_v17.csv` pasó la verificación de **646 800 filas**, encabezado `id,RH,T,U,V`, IDs en orden exacto, sin NaN ni infinitos y RH entre 0 y 100. SHA-256 del CSV `1129e2e994d448de12dca7fd0bf8d6fbe167a3bb0ddff98fa5e9bde7f73b8cba`; de la corrección `2f06de88a132446c149f473d91b3516fa90c6c63041edfdf71c7111296717aa6`; del estado `593f1e6aa0f477001e02d622487030da4de0785a4b57fd7c556e7d64faaabc1a`.
-- SHA-256 del V14 MPS base `0a2176c8e7b83717b63d835720ee871304851388f4bbe1d257bac0a7a01cdcfe`; del V10 `1b1b11608040961fa45b44039d7fb1f0aaa4abf79c8bb401f659ae31a882949c`. El puntaje de V17 en Kaggle sigue pendiente; los **0,50378** de V14 y **0,50315** de V16 no permiten inferir el puntaje de este CSV. Antes de promoverlo, valida la corrección en un periodo no usado para elegirla y solicita al líder autorización para el envío.
+- SHA-256 del V14 MPS base `0a2176c8e7b83717b63d835720ee871304851388f4bbe1d257bac0a7a01cdcfe`; del V10 `1b1b11608040961fa45b44039d7fb1f0aaa4abf79c8bb401f659ae31a882949c`. El equipo reporta **0,50664** para V17 en Kaggle; falta adjuntar el recibo. Los **0,50378** de V14 y **0,50315** de V16 son resultados separados. Antes de promover V17 al visor, valida la corrección en un periodo no usado para elegirla y solicita al líder autorización para el envío.
+- **Diagnóstico estructural:** para H>0 `ajustar_rff` aprende `WRF − V10`, pero `exportar` suma esa corrección a V14. Es una transferencia entre bases que no se debe asumir equivalente. Próxima prueba recomendada: generar predicciones causales *out-of-fold* de V14 y aprender `WRF − V14`, comparando en un periodo reservado. V17 no usa directamente la lista enlazada ni el árbol binario en su corrección nueva.
+- **Diagnóstico local por régimen:** el resumen de los 12 registros reportó RMSE medio por canal de RH **8,57916 → 8,54504**, T **0,81193 → 0,80492**, U **1,53206 → 1,52653** y V **1,40132 → 1,39834** (V14 MPS → V17). RH seca (<30 %) retrocedió aproximadamente **0,112 pp**; RH ≥90 % mejoró aproximadamente **0,101 pp**. Con rapidez WRF ≥8 m/s, el RMSE de rapidez subió de **3,89406 a 3,91218 m/s** y el sesgo negativo aumentó. Son diagnósticos de ventanas de desarrollo, no un control independiente; regenera estas cifras desde los artefactos antes de usarlas para una promoción.
+- **Límite de entrada por comprobar:** `train.npz` termina en `2024063023`; `test.npz` empieza en `2024070200`, con 25 horas de separación. `app.modelo.ventanas` busca horas previas solo dentro del arreglo recibido y reemplaza las faltantes por la hora actual. El primer tiempo del `sample_submission.csv` es `2024070200`; de los 264 tiempos enviados, solo ese mapa (2 450 filas) cae en ese borde. Su impacto en el score no se ha medido. No atribuyas a este detalle la brecha con el líder sin una evaluación controlada.
+- La validación 12/12 de desarrollo ya participó en la selección de V17; además, el corte adicional del 23 de junio se solapa en fechas con el control de junio. Para una promoción se requiere una ventana no usada al seleccionar el corrector, diagnóstico por RH/T/U/V y extremos, y la misma base y preprocesamiento en entrenamiento causal y aplicación.
+- El visor continúa con V11. El CSV y `correccion_v17.npz` no integran V17 en la aplicación. Mantén separadas las cifras del envío y del producto hasta que se pruebe una ruta común de inferencia.
+- Guía de arquitectura, riesgos y proceso: [Flujo del modelo y mejora](docs/FLUJO_MODELO_Y_MEJORA.md). Mantén allí las reglas estables; registra aquí los resultados medidos, hashes, comandos y próximos experimentos.
+
+## Próximo ciclo de mejora
+
+Este plan es una prioridad de trabajo, no un experimento ya ejecutado. Sigue las reglas de las Bases v1.3 §7a/§7d: modelos públicos de IA permitidos, pero solo los datos oficiales para entrenar y generar el CSV de Kaggle; el producto debe integrar como núcleo el mismo modelo del envío.
+
+1. Añadir una prueba automatizada que exponga el fallback de `t-2,t-1` al inicio de `test.npz`. Confirmar si existen entradas GFS oficiales autorizadas para completarlo; si no, documentar el fallback y medir su efecto sin usar etiquetas externas.
+2. Construir mapas V14 causales *out-of-fold* y aprender el residuo `WRF − V14`. Compararlo con el corrector V17 que aprende `WRF − V10`; fijar desde el inicio cortes, base, dispositivo, parámetros, tolerancias y métricas.
+3. Medir ganancia y regresiones por tramo, canal y régimen; validar una sola vez en un periodo reservado. Si un tramo pierde más que `epsilon`, no promover. Si queda dentro de `±epsilon`, registrar empate, conservar el baseline y ajustar solo con datos de desarrollo. No convertir el holdout en feedback repetido.
+4. Solo con el flujo anterior estable, hacer ensayos separados de capacidad (U-Net/atención/Transformer meteorológico), pesos públicos pequeños, un Transformer local para NLP de consultas y estructuras de recuperación. Para NLP, la salida debe ser una llamada estructurada validada por el servidor; no debe generar pronósticos.
+5. No iniciar RL salvo que exista una política secuencial, recompensa válida basada en datos permitidos y prueba sin fuga. Para mapas continuos, mantener primero la pérdida supervisada contra WRF. No usar leaderboard, `test.npz` ni autoetiquetas no verificadas como recompensa.
+6. Tras pasar los gates, verificar CSV, hashes, paridad de inferencia y producto; actualizar el notebook canónico y solicitar autorización al líder para envío o promoción.
+
+Los gates, el formato de feedback, los criterios de empate/rechazo y el conjunto de pruebas están en la [skill Cordillera](.agents/skills/cordillera/SKILL.md) y en la [guía del flujo](docs/FLUJO_MODELO_Y_MEJORA.md). No hay aún un sistema automático que reentrene o promocione modelos; este procedimiento se registra y ejecuta de forma controlada.

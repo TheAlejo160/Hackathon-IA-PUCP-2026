@@ -4,7 +4,7 @@ Cordillera es el modelo y visor del equipo Machine Unlearning para la Hackathon 
 
 ## Estado competitivo
 
-El equipo reporta en Kaggle **0,49718 para v12**, **0,49978 para v13** y **0,50378 para v14**. V14 mejora **0,00400** frente a v13 y también lidera la validación temporal local (*skill* **0,400959** frente a **0,397018** en el corte del 16 de junio). El visor sigue usando v11 hasta integrar y validar el checkpoint elegido. La referencia pública informada es **0,53031**. Registra resultados y hashes en [CONTINUIDAD.md](../CONTINUIDAD.md).
+El equipo reporta en Kaggle **0,49718 para v12**, **0,49978 para v13**, **0,50378 para v14**, **0,50315 para v16** y **0,50664 para v17 MPS**. V17 sube **0,00286** frente a v14; el primer puesto reportado es **0,53397**, a **0,02733**, y el equipo figura **39 de 82**. Falta conservar capturas o recibos de los puntajes. El visor sigue usando v11 hasta integrar y validar el checkpoint elegido. Registra resultados y hashes en [CONTINUIDAD.md](../CONTINUIDAD.md).
 
 ## Datos y separación temporal
 
@@ -17,9 +17,13 @@ Descarga los cuatro archivos desde la competencia y colócalos en `data/`. Las c
 | `static.npz` | Relieve, coordenadas y orden de canales de las dos grillas. |
 | `sample_submission.csv` | Esquema y orden oficial de 646 800 IDs. |
 
-El modelo recibe las horas UTC `t−2, t−1, t` en una grilla `17 × 13 × 4`. Los huecos se resuelven con el mismo método del starter. La salida por hora es `70 × 35 × 4`. GFS empieza en el norte y WRF empieza en el sur. Ambos empiezan en el oeste. El CSV usa `id,RH,T,U,V`, humedad en %, temperatura en K y viento en m/s. El visor convierte temperatura a °C, rapidez del viento a km/h y las horas a Lima.
+El modelo recibe las horas UTC `t−2, t−1, t` en una grilla `17 × 13 × 4`. La salida por hora es `70 × 35 × 4`. GFS empieza en el norte y WRF empieza en el sur. Ambos empiezan en el oeste. El CSV usa `id,RH,T,U,V`, humedad en %, temperatura en K y viento en m/s. El visor convierte temperatura a °C, rapidez del viento a km/h y las horas a Lima.
+
+Hay un borde conocido en los datos oficiales: `train.npz` termina en `2024063023` y `test.npz` comienza en `2024070200`. `app.modelo.ventanas` no combina ambos archivos para reconstruir el historial; si no encuentra `t−2` o `t−1` en su arreglo, repite la hora actual. Esto afecta la entrada del primer timestamp de envío (`2024070200`, 2 450 celdas), pero su efecto en el puntaje no se ha medido. Consulta [Flujo del modelo y mejora](FLUJO_MODELO_Y_MEJORA.md) para el protocolo y la regla de tratamiento.
 
 La referencia local es `1 − promedio(RMSE por variable / RMSE climatológico por variable)`. Ajusta pesos, normalización y climatología antes de cada corte y mide las fechas posteriores. Usa siempre el corte del 16 de junio y compara también abril, mayo y la primera mitad de junio. Reporta las horas cada tres UTC y, por separado, todas las horas. Guarda métricas por variable. Para el candidato final autorizado, congela la arquitectura y reajusta con todo `train.npz`. [Reglas y protocolo](../AGENTS.md)
+
+Las bases v1.3 permiten modelos públicos de IA, pero el entrenamiento y el CSV de Kaggle deben usar exclusivamente los datos oficiales; el producto puede añadir herramientas alrededor del modelo enviado. La [auditoría](AUDITORIA_HACKATHON.md) y la [guía del equipo](GUIA_EQUIPO.md) resumen las reglas. Un Transformer, fine-tuning, RL o una base vectorial externa son solo opciones de experimento: primero define qué error resuelven, conserva validación causal y supera el baseline en un periodo reservado. [Protocolo especializado y gates](FLUJO_MODELO_Y_MEJORA.md)
 
 ## Arquitectura
 
@@ -46,6 +50,8 @@ V9 aprende dos espacios vectoriales de GFS con objetivos WRF. Uno agrupa humedad
 
 V12 añade la rama espacial U3; V13 combina U2, U3 y U4; V14 suma el recuperador neural de análogos M1 y la red geográfica U5. V15 prueba una corrección por canal sobre esas cinco ramas, ajustada solo con residuos causales de ventanas anteriores. El árbol binario selecciona experto por régimen y la lista enlazada conserva los registros cronológicos. El entrenamiento es supervisado con errores frente a WRF, no aprendizaje por refuerzo convencional. V15 solo exporta un CSV si mejora al menos uno de los 12 registros comparados y no retrocede en ninguno.
 
+V17 deja V14 como base. Ajusta Ridge espacial para H0 y un corrector RFF para H>0. Ese RFF aprende `WRF − V10`, aunque su corrección se suma a V14; la siguiente prueba recomendada es aprender sobre predicciones causales *out-of-fold* de V14 y corregir `WRF − V14`. Un 12/12 en ventanas ya usadas para elegir la corrección es desarrollo, no validación ciega. La recuperación vectorial usa arreglos y pesos en checkpoints, no una base de datos externa; las cachés de `salidas/experimentos_*` son artefactos de backtest. El árbol y la lista son estructuras auxiliares, no razonamiento general. El [flujo real y las reglas de evaluación](FLUJO_MODELO_Y_MEJORA.md) describen estos límites y el orden de trabajo.
+
 El visor interpreta preguntas en `app/consultas.py`. El intérprete decide variable, periodo, operación y umbral. `app/servidor.py` calcula los resultados con el pronóstico del checkpoint que se indique al arrancar. El servidor conserva en caché el ciclo de pronóstico. Los pesos de Kaggle se ejecutan en NumPy. MLX acelera partes de la inferencia en Mac Apple Silicon. Un iPad usa el visor desde Safari por la red local. [Reporte de arquitectura y métricas](../REPORTE_PRODUCTO.md)
 
 ## Aprendizaje y selección de expertos
@@ -54,11 +60,11 @@ La regresión regional recupera análogos dentro de los 2 935 registros GFS ofic
 
 El selector experimental de `train/probar_moe.py` aplica una división binaria por variable. Cada hoja elige candidato y peso según sus errores WRF de ventanas cronológicas anteriores. Las mezclas son acotadas. Ganó hasta 7 de 10 tramos y los seis perfiles perdieron en el horario oficial de la segunda mitad de junio. La rama se conserva como ensayo. La calibración lineal y cuadrática aprende correcciones acotando su contribución sobre el mapa final. La mejor en promedio ganó cuatro de seis comparaciones. Para otro ajuste, evalúa por separado los extremos de humedad y viento y valida cualquier mezcla aprendida contra v10 en un bloque excluido. [Adaptive Mixtures of Local Experts](https://www.cs.toronto.edu/~fritz/absps/jjnh91.pdf) · [Gradient-boosted mixture regression para posprocesamiento meteorológico](https://arxiv.org/abs/2412.09583)
 
-El ciclo de mejora supervisada compara pronósticos con WRF oficial, estudia sus errores, ajusta la corrección y repite con otras fechas. DeepSeek-R1 usa recompensas verificables en un contexto de aprendizaje por refuerzo. En Cordillera la señal directa es el error por variable. Un LLM opcional del visor puede convertir preguntas libres a una consulta estructurada, validada antes de calcular sobre el mapa. El CSV y el mapa provienen del mismo modelo meteorológico. [DeepSeek-R1](https://arxiv.org/abs/2501.12948)
+El ciclo de mejora supervisada compara pronósticos con WRF oficial, estudia sus errores, ajusta la corrección y repite con otras fechas. DeepSeek-R1 usa recompensas verificables en un contexto de aprendizaje por refuerzo. En Cordillera la señal directa es el error por variable. Un LLM opcional del visor puede convertir preguntas libres a una consulta estructurada, validada antes de calcular sobre el mapa. La entrega requiere integrar en el visor el candidato seleccionado para Kaggle; hoy el visor conserva V11 y V17 aún no está integrado. [DeepSeek-R1](https://arxiv.org/abs/2501.12948)
 
 V16 ajusta el error de U por celda con PyTorch usando los pronósticos causales de V14. Reutiliza el historial enlazado y las cinco ramas expertas de V14. El aporte se reduce cuando la componente U estimada es débil. [Backtest y exportación V16](../CONTINUIDAD.md#candidato-v16-mps)
 
-V11 sigue siendo la referencia desplegada en el visor. V12, V13, V14 y V15 se entrenan por separado y escriben en `salidas/`; no cambian los pesos de producto. [Resultados, hashes y validación](../CONTINUIDAD.md)
+V11 sigue siendo la referencia desplegada en el visor. V12–V17 se entrenan o corrigen por separado y escriben en `salidas/`; no cambian los pesos de producto automáticamente. El CSV V17 reportado en Kaggle no integra por sí solo esa corrección al visor. [Resultados, hashes y validación](../CONTINUIDAD.md)
 
 ## Reproducción y entrega
 

@@ -41,6 +41,10 @@ Arrastra el marcador o usa las flechas con el mapa enfocado. El valor de la celd
 
 El clasificador entrenado en español reconoce la variable. El servidor calcula los valores sobre las horas de Cordillera. Para regenerar el clasificador del visor, ejecuta `python -m train.entrenar_consultas`. Ejecuta `python -m unittest discover -s tests -v` para comprobar consultas, cálculos y caché.
 
+La recuperación de análogos del predictor usa arreglos y pesos de checkpoints `.npz`; no es una base de datos vectorial externa ni un motor de razonamiento. Las cachés de `salidas/experimentos_*` son mapas para backtests, no la caché en vivo del visor. El árbol binario y la lista enlazada son estructuras auxiliares de ciertos experimentos. [Arquitectura real, límites y protocolo de mejora](docs/FLUJO_MODELO_Y_MEJORA.md).
+
+El clasificador actual de consultas es NLP local ligero, no un LLM ni un Transformer. Se puede comparar con un modelo público pequeño para convertir preguntas en parámetros tipados; la predicción meteorológica sigue en el modelo supervisado y el servidor valida cualquier solicitud. RL, Transformers meteorológicos, pesos preentrenados y bases vectoriales externas son hipótesis, no componentes actuales ni mejoras garantizadas. La skill Cordillera y el flujo de mejora fijan cómo evaluarlos sin usar datos de test.
+
 ## Cómo funciona Cordillera
 
 ```mermaid
@@ -59,7 +63,7 @@ flowchart LR
     S --> V["Mapa, serie horaria y primeras celdas bajo 0 °C"]
 ```
 
-El clasificador local y las reglas de consulta producen una decisión de un catálogo cerrado, siguiendo el enfoque de decisiones tipadas de Laya. Los cálculos consultan los mapas numéricos y la elevación oficial. El ajuste meteorológico y la interpretación de preguntas tienen pesos y entrenamientos independientes. [Proyecto Laya](https://github.com/NandhaKishorM/laya)
+El clasificador local y las reglas de consulta producen una decisión de un catálogo cerrado, siguiendo el enfoque de decisiones tipadas de Laya. Los cálculos consultan los mapas numéricos y la elevación oficial. El ajuste meteorológico y la interpretación de preguntas tienen pesos y entrenamientos independientes. En la entrega, el visor debe cargar el candidato elegido para Kaggle; hoy sigue con V11 y V17 aún no está integrado. [Proyecto Laya](https://github.com/NandhaKishorM/laya)
 
 ## MLX en Apple Silicon
 
@@ -78,7 +82,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El equipo reporta **0,49718 con v12**, **0,49978 con v13** y **0,50378 con v14** en Kaggle; V14 mejora **0,00400** sobre V13. Conservamos V11 en el visor hasta integrar y validar otro checkpoint. La referencia de primer puesto informada es **0,53031**. [Resultados y artefactos](CONTINUIDAD.md)
+El equipo reporta **0,49718 con v12**, **0,49978 con v13**, **0,50378 con v14**, **0,50315 con v16** y **0,50664 con v17 MPS** en Kaggle. V17 mejora **0,00286** sobre V14; el primer puesto reportado es **0,53397**, y el equipo figura **39 de 82**. Falta adjuntar los recibos de Kaggle. Conservamos V11 en el visor hasta integrar y validar otro checkpoint. [Resultados y artefactos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -155,7 +159,7 @@ flowchart LR
     G --> C
     M --> F["RH, T, U, V · grilla de 3 km"]
     C -->|"25 % de la corrección acotada"| F
-    F --> V["CSV o visor con los mismos pesos"]
+    F --> V["Visor con el candidato integrado"]
 ```
 
 | Corte local en horas del CSV | V6 | V7 |
@@ -234,7 +238,7 @@ El [notebook v11](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/su
 
 ### Candidatos v12, v13 y v14
 
-V12, V13 y V14 se reproducen con los cuatro archivos oficiales de `data/`. Sus experimentos guardan cachés y resultados en `salidas/`, sin sustituir el checkpoint v11 que usa el visor. El equipo reporta puntajes Kaggle de **0,49718 (v12)**, **0,49978 (v13)** y **0,50378 (v14)**. V14 también superó a V13 en los 12 tramos causales medidos.
+V12, V13 y V14 se reproducen con los cuatro archivos oficiales de `data/`. Sus experimentos guardan cachés y resultados en `salidas/`, sin sustituir el checkpoint v11 que usa el visor. V17 MPS combina una corrección Ridge espacial para H0 con un RFF que aprende residuos de V10 para H>0 y se aplica sobre V14. Ganó 12/12 tramos locales de desarrollo, aunque esas ventanas ya se usaron para explorar la corrección. El equipo reporta **0,50664 en Kaggle**; falta el recibo y una validación independiente antes de promoverlo. La diferencia entre la base que enseña el RFF y la base a la que se suma es un riesgo conocido, descrito en la [guía del flujo](docs/FLUJO_MODELO_Y_MEJORA.md).
 
 En el backtest MPS, U3 al 15 % de V12 ganó **12/12** tramos frente a V11, con delta medio de **+0,004239**. El ensamble previsto de V13 ganó **12/12** frente a V12, con delta medio de **+0,002455**. Son resultados de validación temporal local. [Continuidad de V15](CONTINUIDAD.md#reanudación-con-codex--7-de-diciembre-de-2026)
 
@@ -279,4 +283,10 @@ python -m train.experimento_v16
 python -m train.experimento_v16 --exportar
 ```
 
-El [notebook V16](train/candidato_v16.ipynb) usa los cuatro archivos oficiales, las cachés causales de V12–V14 y el checkpoint V14 MPS. El CSV de 646 800 filas se guarda en `salidas/candidato_v16_mps/`. El puntaje de Kaggle queda pendiente.
+El [notebook V16](train/candidato_v16.ipynb) usa los cuatro archivos oficiales, las cachés causales de V12–V14 y el checkpoint V14 MPS. El CSV de 646 800 filas se guarda en `salidas/candidato_v16_mps/`. El equipo reporta **0,50315 en Kaggle**; falta adjuntar el recibo.
+
+### Estado de V17 y siguiente mejora
+
+V17 es una corrección de salida, no un reentrenamiento integral de V14. Para H0 predice con Ridge y U5; para H>0 aprende residuos contra V10 y los suma a V14. La próxima comparación debería aprender `WRF − V14` con predicciones causales *out-of-fold* de V14 y reservar fechas no usadas para ajustar el corrector. Diagnostica RH, T, U y V por separado, con extremos de humedad y viento: una mejora promedio no basta si oculta regresiones.
+
+El exportador respeta los IDs oficiales y verifica las 646 800 filas. Hay un caso de borde aún no cuantificado: el último GFS de entrenamiento es `2024063023` y el test empieza `2024070200`; `ventanas()` rellena con la hora actual las entradas previas que faltan. Solo el primer timestamp del CSV coincide con ese borde, pero su impacto no se ha medido. El visor sigue con V11 hasta integrar y probar explícitamente el checkpoint y corrector elegidos. El [registro](CONTINUIDAD.md#candidato-v17-mps--7-de-diciembre-de-2026) conserva el estado y la [guía de flujo](docs/FLUJO_MODELO_Y_MEJORA.md) define las reglas.

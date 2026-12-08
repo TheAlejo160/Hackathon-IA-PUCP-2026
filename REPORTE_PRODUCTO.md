@@ -315,3 +315,33 @@ En el corte principal, el RMSE de RH subió de **8,34028 a 8,36583 pp**. En el c
 ### Candidato V16 MPS
 
 La calibración de U con estadísticos por celda y penalización de PyTorch corrigió más tramos que el selector V15. En las 12 comparaciones, ganó 10 y empató dos. Las otras tres variables conservan los valores del CSV V14 MPS. En el corte principal de junio, el RMSE de U bajó **0,00081 m/s** y el skill global subió **0,00009105**. La ganancia más alta de skill fue **+0,00028788** en el horario CSV del 1 de junio. El CSV conserva la validación de formato y el orden de IDs. [Resultados y hashes](CONTINUIDAD.md#candidato-v16-mps)
+
+## Estado actual del modelo y plan de mejora · 7 de diciembre de 2026
+
+El equipo reporta **0,50664** para V17, frente a **0,50315** para V16 y **0,50378** para V14. El primer puesto reportado es **0,53397**, una diferencia de **0,02733**; el equipo figura **39/82**. Faltan recibos de Kaggle en el repositorio. Estos valores son *skill score* del leaderboard, normalizados frente a la climatología; no equivalen a RMSE local. El leaderboard público y la evaluación privada tampoco son la misma medición.
+
+### Arquitectura observada
+
+V14 combina V11 con las ramas U2, U3, U4, U5 y M1. M1 recupera análogos con operaciones sobre vectores y parámetros del checkpoint; no usa una base vectorial externa. Las cachés de `salidas/experimentos_*` guardan predicciones para backtests. `HistorialEnlazado` conserva registros en orden causal y `ArbolBinarioExpertos` selecciona entre ramas con una división y dos hojas; son estructuras de entrenamiento/experimento, no un sistema general de razonamiento. `app.consultas.py` interpreta preguntas sobre mapas existentes, pero no participa en la predicción meteorológica.
+
+V17 deja V14 como base. Para H0 usa Ridge espacial y U5; para H>0 ajusta un corrector RFF con `WRF − V10` y lo suma a V14. Aprender el residuo contra V10 y aplicarlo a V14 puede introducir un desajuste de base. La prueba prioritaria es usar predicciones causales *out-of-fold* de V14 y entrenar `WRF − V14`, con un periodo reservado que no participe en la selección.
+
+En el resumen local de los 12 registros, el RMSE medio de V14 MPS → V17 fue RH **8,57916 → 8,54504**, T **0,81193 → 0,80492**, U **1,53206 → 1,52653** y V **1,40132 → 1,39834**. RH seca (<30 %) retrocedió alrededor de **0,112 pp**, mientras RH ≥90 % mejoró alrededor de **0,101 pp**. Para rapidez WRF ≥8 m/s, el RMSE subió de **3,89406 a 3,91218 m/s** y se agravó el sesgo negativo. Como las ventanas participaron en el desarrollo, estos promedios orientan el siguiente diagnóstico, pero no demuestran una mejora independiente.
+
+El resultado 12/12 de V17 es desarrollo: sus ventanas ya se usaron para explorar la corrección y parte de ellas se solapan. No acredita generalización independiente ni predice el score de Kaggle. Toda nueva comparación debe mostrar cada tramo, RMSE de RH/T/U/V, sesgos y extremos de RH seca/saturada y viento intenso, además del skill agregado.
+
+### Riesgo de ventana inicial y exportación
+
+`train.npz` termina en `2024063023` y `test.npz` empieza en `2024070200`. La función `ventanas()` busca las horas anteriores dentro del archivo que recibe; cuando faltan, repite la entrada actual. El primer timestamp de envío (`2024070200`) carece de sus dos GFS previos y afecta 2 450 filas de las 646 800. No se ha medido el efecto en el score. Debe confirmarse si hay una fuente oficial autorizada para completar esas entradas; si no, el fallback debe quedar explícito y cubierto por una prueba automatizada.
+
+El exportador mapea los resultados al orden de `sample_submission.csv`, redondea a tres decimales y la verificación registrada para V17 comprobó filas, encabezado, IDs, finitud y rango de RH. No hay evidencia actual de que el orden o formato del CSV explique la diferencia con el líder. El visor sigue ejecutando V11; un CSV y un archivo de corrección V17 no despliegan esa versión por sí solos.
+
+El proceso reproducible, límites de la evidencia y próximos pasos están en la [guía del flujo del modelo](docs/FLUJO_MODELO_Y_MEJORA.md) y el estado medido en [CONTINUIDAD.md](CONTINUIDAD.md#candidato-v17-mps--7-de-diciembre-de-2026). Actualiza este reporte al verificar un nuevo resultado o integrar un candidato; no reemplaces métricas locales por puntajes de leaderboard.
+
+### Técnicas que se probarán con evidencia
+
+El punto de partida es el aprendizaje supervisado causal con WRF. Las bases permiten modelos públicos de IA, pero los datos de entrenamiento y las predicciones del CSV de Kaggle deben salir solo de los archivos oficiales. Un modelo Transformer de clima, fine-tuning de pesos públicos, o una búsqueda vectorial aproximada son hipótesis: se comparan con el baseline y no se incorporan por el número de parámetros o por novedad.
+
+Un Transformer pequeño en español podría mejorar la interpretación de consultas del producto, no los campos meteorológicos. Su respuesta tendría que limitarse a variable, operación, periodo y celda; el servidor valida los argumentos y calcula con el pronóstico. RL tampoco forma parte del entrenamiento actual. Solo tendría sentido con una política secuencial y una recompensa válida, sin usar el leaderboard ni etiquetas de test.
+
+Para registrar feedback se guardarán métricas y errores por corrida, corte, canal y régimen, junto con hashes, parámetros, semilla y dispositivo. Si un candidato pierde un tramo fuera de la tolerancia predefinida, se conserva el baseline y se revisa el error con datos de desarrollo; un empate se registra como tal y tampoco se promueve. El periodo reservado se evalúa una vez y no se usa para otra ronda de ajuste. Estas reglas describen el procedimiento; la automatización del gate aún no existe. [Gates, pruebas y política de datos](docs/FLUJO_MODELO_Y_MEJORA.md)
