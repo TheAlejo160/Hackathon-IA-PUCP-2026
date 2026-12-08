@@ -48,6 +48,13 @@ El umbral `epsilon` y los guardrails deben guardarse en la configuración antes 
 
 Cada ejecución debe dejar un informe legible por máquina con `run_id`, versión Git, hashes de datos/modelos, semillas, dispositivo, parámetros, cortes, métricas por tramo/canal/régimen, tolerancias, tiempos, memoria y decisión del gate. El feedback conserva resultados positivos y negativos, pero solo transfiere un hallazgo a otra fecha/régimen si se reproduce fuera de las ventanas que lo sugirieron. No hay hoy un orquestador automático que implemente todos estos gates: aplica el protocolo manualmente hasta que exista código y tests para automatizarlo.
 
+### Regla de promoción y publicación para Qiskit
+
+- En una misma ejecución compara la QNN con un control clásico pareado y guarda ambas predicciones, métricas por fold, `delta_skill`, rango mínimo/máximo, intervalo pareado y costes. Los folds, rasgos, objetivo y periodo tienen que ser idénticos.
+- Registra cada corrida en `CONTINUIDAD.md`, también si pierde o empata, y publica el resumen reproducible mediante un commit directo a `main`. Versiona código, configuración y métricas resumidas; no agregues datos oficiales, mapas OOF, cachés, checkpoints ni CSV generados.
+- Qiskit no reemplaza ni elimina las ramas existentes por una mejora promedio. Pasa a la configuración preferida como rama híbrida adicional solo después de superar todas las ventanas predeclaradas por más de `epsilon`, respetar todos los guardrails, obtener un límite inferior del intervalo pareado mayor que cero en un holdout independiente de un solo uso y pasar las pruebas de reproducibilidad, latencia e inferencia local.
+- Si no supera esos gates, registra el resultado negativo o empate y conserva la configuración clásica. El cambio de preferencia no es automático: requiere que el ejecutor, los tests y la integración del producto estén implementados y que las instrucciones del repo reflejen la evidencia. La política aún no significa que exista código de entrenamiento Qiskit.
+
 ## Pruebas que debe cubrir un candidato
 
 - Integridad de los cuatro archivos oficiales, timestamps, huecos, dimensiones, unidades, orientación norte-sur y canales.

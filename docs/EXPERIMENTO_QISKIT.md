@@ -1,6 +1,6 @@
 # Experimento de computación cuántica híbrida con Qiskit
 
-**Estado:** propuesta de investigación. Qiskit no forma parte del entrenamiento, la inferencia, el visor ni el CSV actuales de Cordillera. No se ha medido una mejora de score con esta tecnología. Esta guía define una prueba pequeña y reproducible; no autoriza a sustituir el candidato actual.
+**Estado:** protocolo documentado, aún no implementado. Qiskit no forma parte del entrenamiento, la inferencia, el visor ni el CSV actuales de Cordillera; no existe el ejecutor pareado y no se ha medido una mejora. Esta guía define cómo comparar y cuándo promoverlo, pero no afirma que el entrenamiento ya produzca esos resultados.
 
 ## Resumen
 
@@ -46,28 +46,30 @@ El diagrama muestra el experimento aislado: Qiskit aprende una corrección sobre
 flowchart TD
     A["train.npz oficial<br/>GFS + WRF"]
     B["Generar V14 causal out-of-fold<br/>cada bloque excluye su WRF"]
-    C["Preparar rasgos compactos<br/>GFS, V14, relieve y hora"]
+    C["Mismo fold y rasgos<br/>GFS, V14, relieve y hora"]
     D["Objetivo de entrenamiento<br/>WRF - V14"]
-    E["Qiskit Machine Learning<br/>QNN pequeña + TorchConnector"]
-    F["Ajuste supervisado de parámetros<br/>rasgos + objetivo WRF - V14"]
-    G["Inferencia local<br/>estima corrección residual"]
-    P["Candidato<br/>V14 + corrección"]
-    H["Controles clásicos<br/>V14, Ridge, RFF y MLP"]
-    I["Backtest temporal pareado<br/>desarrollo + holdout reservado"]
-    J{"¿Supera epsilon,<br/>guardrails y pruebas?"}
-    K["Rechazar rama cuántica<br/>mantener V14"]
-    L["Registrar hashes, parámetros,<br/>métricas, coste y dispositivo"]
-    M["Reentrenar candidato aprobado<br/>con datos autorizados"]
-    N["Exportar CSV e integrar producto<br/>con inferencia y pesos coherentes"]
+    E["Rama con Qiskit<br/>QNN + cabeza PyTorch"]
+    F["Rama sin Qiskit<br/>MLP clásico pareado"]
+    G["Predicción Qiskit<br/>V14 + corrección Q"]
+    H["Predicción clásica<br/>V14 + corrección MLP"]
+    I["Métricas de ambos<br/>mismas fechas e IDs"]
+    J["Delta por fold y rango observado<br/>skill Qiskit - skill clásico"]
+    K{"¿Supera epsilon,<br/>guardrails y pruebas?"}
+    L["No promover<br/>conservar V14"]
+    M["Registrar hashes, parámetros,<br/>métricas, coste y dispositivo"]
+    N["Reentrenar candidato aprobado<br/>con datos autorizados"]
+    O["Exportar CSV e integrar producto<br/>con inferencia y pesos coherentes"]
 
     A --> B --> C
-    C --> E --> F
+    D --> E
     D --> F
-    F --> G --> P --> I
-    C --> H --> I
-    I --> J
-    J -- "No" --> K
-    J -- "Sí" --> L --> M --> N
+    C --> E --> G
+    C --> F --> H
+    G --> I
+    H --> I
+    I --> J --> K
+    K -- "No" --> L
+    K -- "Sí" --> M --> N --> O
 ```
 
 En la primera ejecución, Qiskit debe usar un simulador local. El hardware remoto no forma parte de este flujo de entrenamiento por defecto ni debe ser un requisito de inferencia del producto.
@@ -130,11 +132,35 @@ Con los mismos ejemplos, rasgos, particiones temporales, objetivo y presupuesto 
 
 Fijar semillas, número de pruebas y rango de hiperparámetros antes de mirar el bloque de evaluación. Usar el mismo tratamiento de normalización y el mismo presupuesto razonable de búsqueda para el control clásico y el candidato cuántico. De otro modo, no se podrá atribuir la diferencia al circuito.
 
+### Resultado pareado obligatorio
+
+Cada ejecución debe producir **dos candidatos comparables** sobre exactamente los mismos folds:
+
+1. **Sin Qiskit (control principal):** corrector MLP de PyTorch sobre los rasgos y residuos `WRF − V14`.
+2. **Con Qiskit (candidato):** reemplazar el bloque no lineal clásico por la QNN de Qiskit, conservando entrada, salida, cabeza clásica, objetivo, folds, presupuesto de búsqueda y procedimiento de parada.
+
+Ambos parten del mismo mapa V14 causal y generan predicciones para las mismas fechas y celdas. V14 sin corregir, Ridge y RFF siguen como referencias secundarias para saber si cualquiera de las dos ramas aporta algo. El control principal MLP permite aislar mejor el efecto de la capa cuántica que una comparación contra una arquitectura distinta.
+
+Para cada fold `i`, guardar:
+
+```text
+delta_skill[i] = skill_con_qiskit[i] - skill_sin_qiskit[i]
+rango_observado = [min(delta_skill), max(delta_skill)]
+```
+
+El informe debe incluir también el promedio y la mediana de los deltas, el intervalo pareado por días y los cambios de RMSE/sesgo por canal y régimen. Calcular el intervalo mediante remuestreo pareado de días dentro del bloque correspondiente; no mezclar días de entrenamiento con evaluación. Reportar por separado los deltas frente a V14 sin corregir y frente al MLP. El rango es lo observado en los folds predefinidos, no una promesa ni una estimación del leaderboard de Kaggle.
+
+Un mismo `run_id` debe escribir dos artefactos de predicciones y un informe que los enlace por hash, fold, timestamps e IDs. Nombres propuestos: `predicciones_sin_qiskit.npz`, `predicciones_con_qiskit.npz` y `comparacion_pareada.json`, dentro de `salidas/experimento_qiskit/`. Registrar en el informe las métricas por tramo, semillas, hiperparámetros, versiones, dispositivo/backend, tiempo y memoria. Si las formas, los IDs o los periodos no coinciden, el comparador debe fallar y no calcular una mejora.
+
+La estimación de `epsilon` y los guardrails se fija antes de ejecutar. Solo los folds de desarrollo pueden servir para seleccionar el modelo. El holdout reservado se evalúa una vez con ambos candidatos congelados y no se usa para escoger circuitos o hiperparámetros. No se genera un CSV oficial de Kaggle en esta fase.
+
+Al finalizar **cada** corrida, añade a `CONTINUIDAD.md` el `run_id`, commit de código, hashes, resultado de ambas ramas por fold, rango de `delta_skill`, intervalo pareado, guardrails, coste y decisión. Publica el resumen reproducible mediante un commit directo a `main`, incluso si Qiskit pierde o empata. No publiques los mapas, datos oficiales, checkpoints, cachés ni CSV generados; conserva esos artefactos en `salidas/` según las reglas del repo.
+
 ## Implementación en el repositorio
 
 La primera etapa es experimental y opcional; no añade Qiskit a las dependencias de la aplicación ni a los entornos de entrenamiento ya reproducibles.
 
-1. Crear un módulo aislado, por ejemplo `train/experimento_qiskit.py`, que lea predicciones causales ya verificadas y exponga una función de ajuste/predicción para un único canal. No debe modificar `app.modelo`, los pesos del visor ni el exportador oficial.
+1. Crear un módulo aislado, por ejemplo `train/experimento_qiskit.py`, que lea predicciones causales ya verificadas y en una ejecución entrene y evalúe las ramas pareadas con y sin Qiskit para un único canal. Debe validar la igualdad de folds e IDs y guardar las dos predicciones y `comparacion_pareada.json`. No debe modificar `app.modelo`, los pesos del visor ni el exportador oficial.
 2. Crear un entorno de experimento o un archivo opcional `requirements-qiskit.txt` después de comprobar compatibilidad entre Python, PyTorch, Qiskit y Qiskit Machine Learning. No cambiar `requirements.txt` ni `requirements-app.txt` para una hipótesis todavía no validada.
 3. Fijar versiones exactas de dependencias, registrar plataforma y backend, y guardar configuración, semilla, hashes de datos/modelo y métricas en `salidas/experimento_qiskit/` (directorio fuera de Git según las reglas del repo).
 4. Añadir pruebas pequeñas que no requieran acceso remoto: forma de entrada/salida, predicciones finitas, guardado/carga de parámetros, determinismo que soporte el backend escogido y rechazo de características incompatibles.
@@ -155,7 +181,7 @@ Informar, para cada tramo y para el horario puntuado del CSV:
 
 Usar los gates vigentes de [AGENTS.md](../AGENTS.md) y [Flujo del modelo y mejora](FLUJO_MODELO_Y_MEJORA.md): `epsilon` y guardrails definidos antes del ensayo, sin regresiones no permitidas en desarrollo y evaluación reservada independiente. Un “12/12” en ventanas ya usadas para escoger el circuito no demuestra generalización. No ajustar repetidamente contra el holdout.
 
-**Seguir con Qiskit solo si** la mejora del score y del error objetivo supera el baseline clásico más allá de la tolerancia predefinida, se mantiene en cortes temporales no usados para seleccionar el modelo, respeta los guardrails, es reproducible y el coste cabe en el flujo de entrenamiento/inferencia. Una mejora aislada en un tramo, un circuito más grande o una mejora solo en simulación no basta para promoverlo.
+**Hacer de Qiskit la rama preferida solo si** la mejora del score y del error objetivo supera el baseline clásico más allá de la tolerancia predefinida en cada fold de desarrollo, se mantiene en el holdout temporal independiente con límite inferior del intervalo pareado mayor que cero, respeta los guardrails, es reproducible y el coste cabe en el flujo de entrenamiento/inferencia local. En ese caso Qiskit se integra como rama híbrida adicional junto con las ramas clásicas que sigan aportando; no se borran controles ni se sustituye el resto del modelo sin evidencia separada. Una mejora aislada en un tramo, un circuito más grande o una mejora solo en simulación no basta para promoverlo.
 
 Si empata o pierde, conservar el resultado como evidencia negativa y mantener el modelo clásico. No aumentar qubits, profundidad, muestras o rondas de búsqueda sin una hipótesis nueva y un conjunto de desarrollo disponible.
 
