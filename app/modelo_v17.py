@@ -1005,7 +1005,10 @@ class ModeloV17:
         if alfas is not None:
             if destino_reemplazos is None:
                 raise ValueError("V26 requiere los estados U4geo/U5ancha exportados.")
-            self.alfas = {k: np.asarray(alfas[k], dtype=np.float32).reshape(4) for k in ("a4", "a5")}
+            # (4,) por canal o (grupos, 4) por grupo horario UTC de igual tamaño.
+            self.alfas = {k: np.asarray(alfas[k], dtype=np.float32) for k in ("a4", "a5")}
+            if any(a.shape[-1] != 4 or a.ndim > 2 or 24 % len(np.atleast_2d(a)) for a in self.alfas.values()):
+                raise ValueError("Pesos V26 con forma inválida.")
             huellas.append(json.dumps({k: v.tolist() for k, v in self.alfas.items()}, sort_keys=True).encode())
         self.id_modelo = hashlib.sha256(self.version.encode() + b"".join(huellas)).hexdigest()
 
@@ -1057,6 +1060,12 @@ class ModeloV17:
         manifiesto = _verificar_exportacion(destino, "v25", ESTADOS_V18[:4] + ESTADOS_V18[6:])
         return cls(destino_v23=destino, alfas=alfas, ruta=manifiesto)
 
+    @staticmethod
+    def _alfa_horaria(alfa, h, ndim):
+        if alfa.ndim == 1:
+            return alfa
+        return alfa[np.asarray(h) // (24 // len(alfa))].reshape(len(h), *([1] * (ndim - 2)), 4)
+
     def _predecir_rama(self, rama, predictor, x, h, *, usar_reemplazos=True):
         reemplazos = self.estados_v23.get(rama) if usar_reemplazos else None
         original = self.estado_v14 | reemplazos[0] if reemplazos else self.estado_v14
@@ -1081,8 +1090,9 @@ class ModeloV17:
         if self.version == "v26":
             u4_v18 = self._predecir_rama("u4", predecir_u4_numpy, x, h, usar_reemplazos=False)
             u5_v18 = self._predecir_rama("u5", predecir_u5_numpy, x, h, usar_reemplazos=False)
-            u4 = u4_v18 + self.alfas["a4"] * (u4 - u4_v18)
-            u5 = u5_v18 + self.alfas["a5"] * (u5 - u5_v18)
+            a4, a5 = (self._alfa_horaria(self.alfas[k], h, u4.ndim) for k in ("a4", "a5"))
+            u4 = u4_v18 + a4 * (u4 - u4_v18)
+            u5 = u5_v18 + a5 * (u5 - u5_v18)
         elif self.version == "v25":
             u5_v18 = self._predecir_rama("u5", predecir_u5_numpy, x, h, usar_reemplazos=False)
             u5_v18[..., :2] = u5[..., :2]

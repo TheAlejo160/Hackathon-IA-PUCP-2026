@@ -26,10 +26,25 @@ ALFAS_V25 = {"a4": [1, 1, 1, 1], "a5": [1, 1, 0, 0]}
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alfas-v25", action="store_true", help="Reproduce V25 y compara su SHA-256.")
+    parser.add_argument("--experimento", help="Nombre de un resultado de train.apilar (p. ej. v26h).")
     args = parser.parse_args()
     datos = v18.ROOT / "data"
+    global RESULTADOS, DESTINO
+    nombre = "v26"
+    if args.experimento:
+        nombre = args.experimento
+        RESULTADOS = v18.SALIDAS / f"experimentos_{nombre}_mps" / f"resultados_{nombre}.json"
+        DESTINO = v18.SALIDAS / f"candidato_{nombre}_mps"
     informe = v18._leer_json(RESULTADOS)
-    alfas = ALFAS_V25 if args.alfas_v25 else informe["resumen"]["alfa_final"]
+    if args.alfas_v25:
+        alfas = ALFAS_V25
+    elif args.experimento:
+        pesos = informe["resumen"]["pesos_finales"]
+        if set(pesos) != {"u4geo", "u5ancha"}:
+            raise ValueError(f"El modelo NumPy solo integra U4geo y U5ancha: {sorted(pesos)}")
+        alfas = {"a4": pesos["u4geo"], "a5": pesos["u5ancha"]}
+    else:
+        alfas = informe["resumen"]["alfa_final"]
     modelo = ModeloV17.desde_v26(alfas)
     x, tiempos = exportar_v23.cargar_test(datos)
     if args.alfas_v25:
@@ -41,17 +56,17 @@ def main():
         print(json.dumps({"paridad_v25": obtenido == esperado, "sha256": obtenido, "esperado": esperado}))
         return
     DESTINO.mkdir(parents=True, exist_ok=True)
-    csv = DESTINO / "submission_v26.csv"
+    csv = DESTINO / f"submission_{nombre}.csv"
     if csv.exists():
         raise FileExistsError(csv)
     control = exportar_v23._predecir_csv(modelo, datos, csv, x, tiempos)
     hash_csv = v18.v17.sha256(csv)
-    v18._guardar_json(DESTINO / "verificacion_v26.json", {
+    v18._guardar_json(DESTINO / f"verificacion_{nombre}.json", {
         "version": modelo.version, "id_modelo": modelo.id_modelo, "alfas": alfas,
         "fecha_utc": datetime.now(timezone.utc).isoformat(), "csv_sha256": hash_csv,
         "verificacion_csv": control, "resultado_causal_sha256": v18.v17.sha256(RESULTADOS),
         "sha256": modelo.hashes, "aprobado_por_gate": informe["resumen"]["aprobado"],
-        "nota": "No aprobado por el gate: 11/12 en desarrollo rodante; IC95 del 16 abr en horario CSV incluye cero.",
+        "resumen_gate": {k: v for k, v in informe["resumen"].items() if k not in ("alfa_final", "pesos_finales")},
     })
     print(f"{csv} | SHA-256 {hash_csv}", flush=True)
 

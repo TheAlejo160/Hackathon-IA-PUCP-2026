@@ -36,6 +36,8 @@ def entrenar_dev(nombre, datos):
         idx, n_ent = c["bloque"]["idx"], c["n_ent"]
         entrada = g, terreno, x, h, y[:n_ent], t
         for s in v23.semillas_v18(clave, rama):
+            if (DESTINO / "cache" / f"{clave}-{nombre}-{s}.npz").is_file():
+                continue  # mapa ya registrado (p. ej. copiado de un piloto con el mismo entrenador)
             v23.obtener(clave, nombre, s, entrenador, entrada, idx, n_ent, dispositivo, costos)
 
 
@@ -48,6 +50,8 @@ def entrenar_abril(nombre, datos):
         idx, n_ent = bloque["idx"], int(np.searchsorted(t, corte))
         entrada = g, terreno, x, h, y[:n_ent], t
         for s in v18.semillas_rama(rama, corte):
+            if (DESTINO / "cache" / f"{corte}i-{nombre}-{s}.npz").is_file():
+                continue
             v23.obtener(corte + "i", nombre, s, entrenador, entrada, idx, n_ent, dispositivo, costos)
 
 

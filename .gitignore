@@ -42,6 +42,9 @@ gfs_cache.npz
 !/salidas/experimentos_v26chk_mps/
 /salidas/experimentos_v26chk_mps/*
 !/salidas/experimentos_v26chk_mps/*.json
+!/salidas/experimentos_v26h_mps/
+/salidas/experimentos_v26h_mps/*
+!/salidas/experimentos_v26h_mps/*.json
 !/salidas/experimentos_v26_mps/
 /salidas/experimentos_v26_mps/*
 !/salidas/experimentos_v26_mps/*.json
