@@ -4,7 +4,7 @@ Cordillera es el modelo y visor del equipo Machine Unlearning para la Hackathon 
 
 ## Estado competitivo
 
-V11 registró **0,49273** público, **+0,00037** frente a v10. La referencia de primer puesto informada es **0,53031**. Igualarla requiere reducir el error normalizado medio del tramo público aproximadamente **7,41 %**. La tabla pública usa aproximadamente el 30 % de la prueba y el resultado final usa el 70 % restante. Registra los nuevos resultados en [CONTINUIDAD.md](../CONTINUIDAD.md).
+El equipo reporta en Kaggle **0,49718 para v12**, **0,49978 para v13** y **0,50378 para v14**. V14 mejora **0,00400** frente a v13 y también lidera la validación temporal local (*skill* **0,400959** frente a **0,397018** en el corte del 16 de junio). El visor sigue usando v11 hasta integrar y validar el checkpoint elegido. La referencia pública informada es **0,53031**. Registra resultados y hashes en [CONTINUIDAD.md](../CONTINUIDAD.md).
 
 ## Datos y separación temporal
 
@@ -44,6 +44,8 @@ flowchart LR
 
 V9 aprende dos espacios vectoriales de GFS con objetivos WRF. Uno agrupa humedad y temperatura. El otro agrupa viento. El checkpoint guarda los vectores, las bases espaciales y los coeficientes. La memoria vectorial usa similitud exacta en el proceso local. Los ensayos de árbol binario de mezcla por régimen quedaron registrados en el reporte. La rama horaria de v10 reutiliza las mismas distancias espaciales y añade afinidad más selectiva por hora y una regla de confianza según el historial.
 
+V12 añade la rama espacial U3; V13 combina U2, U3 y U4; V14 suma el recuperador neural de análogos M1 y la red geográfica U5. V15 prueba una corrección por canal sobre esas cinco ramas, ajustada solo con residuos causales de ventanas anteriores. El árbol binario selecciona experto por régimen y la lista enlazada conserva los registros cronológicos. El entrenamiento es supervisado con errores frente a WRF, no aprendizaje por refuerzo convencional. V15 solo exporta un CSV si mejora al menos uno de los 12 registros comparados y no retrocede en ninguno.
+
 El visor interpreta preguntas en `app/consultas.py`. El intérprete decide variable, periodo, operación y umbral. `app/servidor.py` calcula los resultados con el pronóstico del checkpoint que se indique al arrancar. El servidor conserva en caché el ciclo de pronóstico. Los pesos de Kaggle se ejecutan en NumPy. MLX acelera partes de la inferencia en Mac Apple Silicon. Un iPad usa el visor desde Safari por la red local. [Reporte de arquitectura y métricas](../REPORTE_PRODUCTO.md)
 
 ## Aprendizaje y selección de expertos
@@ -54,7 +56,7 @@ El selector experimental de `train/probar_moe.py` aplica una división binaria p
 
 El ciclo de mejora supervisada compara pronósticos con WRF oficial, estudia sus errores, ajusta la corrección y repite con otras fechas. DeepSeek-R1 usa recompensas verificables en un contexto de aprendizaje por refuerzo. En Cordillera la señal directa es el error por variable. Un LLM opcional del visor puede convertir preguntas libres a una consulta estructurada, validada antes de calcular sobre el mapa. El CSV y el mapa provienen del mismo modelo meteorológico. [DeepSeek-R1](https://arxiv.org/abs/2501.12948)
 
-V11 toma el aporte que más se sostuvo en el ensayo, el selector del viento norte-sur, y añade una corrección de temperatura por celda. Conserva el cálculo de humedad y del componente este-oeste. La regla de viento puede escoger entre v8, v9 y el experto horario con un aporte máximo del 10 %. La temperatura incorpora el 12,5 % del error medio local aprendido con WRF anterior al corte. [Validación y artefactos](../CONTINUIDAD.md#candidato-v11)
+V11 sigue siendo la referencia desplegada en el visor. V12, V13, V14 y V15 se entrenan por separado y escriben en `salidas/`; no cambian los pesos de producto. [Resultados, hashes y validación](../CONTINUIDAD.md)
 
 ## Reproducción y entrega
 
@@ -63,7 +65,6 @@ Desde la raíz del repo, usa el entorno de Python 3.13 y ejecuta estos comandos 
 ```bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests
-python -m unittest discover -s tests
 python -m train.afinar_viento --solo-validar
 python -m train.probar_humedad
 python -m train.medir --mlx --pesos models/cordillera_v11.npz
@@ -71,6 +72,10 @@ python -m app.servidor --pesos models/cordillera_v11.npz --motor mlx --puerto 80
 ```
 
 El [notebook v11](../train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv` y el checkpoint versionado en `models/cordillera_v11.npz`. La skill local del proyecto está en [`.agents/skills/cordillera/SKILL.md`](../.agents/skills/cordillera/SKILL.md). Ejecuta `python -m train.afinar_viento --solo-validar` para reconstruir el control antes del envío final. El detalle de la ganancia y los límites pendientes está en [CONTINUIDAD.md](../CONTINUIDAD.md#candidato-v11).
+
+Para generar los candidatos más nuevos, ejecuta en orden `python -m train.entrenar_v12`, `python -m train.entrenar_v13` y `python -m train.entrenar_v14`. V14 lee el checkpoint v13 desde `salidas/candidato_v13/`; ninguno de estos comandos cambia el checkpoint del visor.
+
+Los entrenadores v12–v14 usan PyTorch y seleccionan CUDA/ROCm, MPS y CPU por disponibilidad, en ese orden. `CORDILLERA_TORCH_DEVICE=cpu|cuda|rocm|mps` permite fijar una ruta. MPS registra una advertencia porque algunas operaciones no son deterministas; compara métricas antes de promover pesos. La detección no ajusta el tamaño de lote a la memoria libre. MLX, Neural Engine y otras NPU requieren adaptadores separados y todavía no entrenan estos candidatos.
 
 1. Revisa el esquema del CSV, sus 646 800 filas, IDs únicos en el orden oficial y valores finitos. Guarda los SHA-256.
 2. El líder registra el puntaje real y selecciona los dos envíos finales según las bases. Revisa los permisos antes de publicar el repo o enviar el formulario.

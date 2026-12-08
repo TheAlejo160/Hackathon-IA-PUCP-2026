@@ -11,6 +11,7 @@ from train.afinar_horas import ajustar_horas
 from train.anclar import preparar_validacion
 from train.aprender_afinidad import ajustar_especialista
 from train.calibrar_residuos import CORTES, cargar
+from train.estructuras_aprendizaje import ArbolBinarioExpertos, HojaExperto, HistorialEnlazado, NodoDecision
 from train.mejorar import metricas
 
 VENTANAS = ("2024040100", "2024041600", "2024050100", "2024051600", "2024060100", "2024061600")
@@ -52,7 +53,7 @@ def ajustar_hoja(delta, error, limite, lam):
 
 def ajustar_arbol(f, d, e, limite, lam):
     raiz = ajustar_hoja(d, e, limite, lam)
-    mejor = (raiz[2], (-1, 0., raiz[:2], raiz[:2]))
+    mejor = (raiz[2], ArbolBinarioExpertos(HojaExperto(*raiz[:2])))
     for col, niveles in enumerate(np.quantile(f, [.3, .5, .7], axis=0).T):
         for q in niveles:
             izq = f[:, col] <= q
@@ -63,7 +64,14 @@ def ajustar_arbol(f, d, e, limite, lam):
             b = ajustar_hoja(d[~izq], e[~izq], limite, lam)
             mejora = medida * a[2] + (1 - medida) * b[2]
             if mejora > mejor[0]:
-                mejor = mejora, (col, float(q), a[:2], b[:2])
+                mejor = mejora, ArbolBinarioExpertos(
+                    NodoDecision(
+                        col,
+                        float(q),
+                        HojaExperto(*a[:2]),
+                        HojaExperto(*b[:2]),
+                    )
+                )
     return mejor[1]
 
 
@@ -123,7 +131,8 @@ def ejecutar(datos, destino):
     cortes = []
     resultados = []
     diagnosticos = []
-    residuales, historia = [], []
+    residuales = []
+    historia = HistorialEnlazado()
     rng = np.random.default_rng(431)
     rng_residuales = np.random.default_rng(98)
     for corte in VENTANAS:
@@ -150,11 +159,11 @@ def ejecutar(datos, destino):
                 arboles = []
                 for k, escala in enumerate((10., 1., 2., 2.)):
                     fa, da, ea = datos_ajuste
-                    c, q, (a, w), (b, z) = ajustar_arbol(fa, da[:, k] / escala, ea[:, k] / escala, limite, lam)
-                    cambio = w * dif[..., k, a] if c == -1 else np.where(
-                        f[..., c] <= q, w * dif[..., k, a], z * dif[..., k, b])
-                    p[..., k] += cambio
-                    arboles.append((VARIABLES[c] if c >= 0 else "sin división", q, a, w, b, z))
+                    arbol = ajustar_arbol(fa, da[:, k] / escala, ea[:, k] / escala, limite, lam)
+                    p[..., k] += arbol.aplicar(f, dif[..., k, :])
+                    c, q, a, w, b, z = arbol.serializar()
+                    arboles.append((VARIABLES[int(c)] if c >= 0 else "sin división",
+                                    float(q), int(a), float(w), int(b), float(z)))
                 p[..., 0] = p[..., 0].clip(0, 100)
                 for nombre, m, ref, rmse_base in referencias:
                     score, rmse = metricas(p[m], objetivos[m], clima[m])
@@ -166,7 +175,7 @@ def ejecutar(datos, destino):
             clima_fase = clima[fase]
             referencias_fase = [(nombre, sel, metricas(base_fase[sel], wrf_fase[sel], clima_fase[sel])[0])
                                 for nombre, sel in tramos_residuales]
-            for grado, lam, peso, p in variantes_residuales(historia, rasgos, base_fase):
+            for grado, lam, peso, p in variantes_residuales(historia.snapshot(), rasgos, base_fase):
                 for nombre, sel, ref in referencias_fase:
                     score, rmse = metricas(p[sel], wrf_fase[sel], clima_fase[sel])
                     residuales.append(dict(corte=corte, tramo=nombre, grado=grado, penalizacion=lam,

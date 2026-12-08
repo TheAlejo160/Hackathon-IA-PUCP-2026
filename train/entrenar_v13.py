@@ -1,7 +1,7 @@
 """Entrena y exporta Cordillera v13 (v11 + U2 + U3 + U4_ch_extremos) en salidas/candidato_v13/.
 
 Conserva intactos v11, v12 y todos los archivos en models/. Usa exclusivamente
-los cuatro archivos oficiales en data/ y acelera el entrenamiento en CUDA.
+los cuatro archivos oficiales en data/ y entrena con el backend PyTorch disponible.
 """
 import os
 
@@ -24,7 +24,7 @@ from app.calibracion import describir_relieve
 from app.modelo import ROOT, horas_utc, ventanas
 from app.modelo_hibrido import ModeloHibrido
 from train.calibrar_residuos import cargar, fecha
-from train.cnn_regional import dispositivo_entrenamiento
+from train.cnn_regional import dispositivo_entrenamiento, preparar_entrenamiento, sincronizar_dispositivo
 from train.entrenar import VARIABLES, exportar_csv
 from train.experimento_v13 import (
     UNetCordillera,
@@ -345,9 +345,7 @@ def exportar_estado_modelo(prefijo, modelo, meta):
 # --- Entrenamientos oficiales sobre las 2 935 horas de train.npz ---
 
 def entrenar_u2_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    torch.manual_seed(SEMILLA_U2)
-    torch.cuda.manual_seed_all(SEMILLA_U2)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, SEMILLA_U2)
     rng = np.random.default_rng(SEMILLA_U2)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
@@ -417,13 +415,12 @@ def entrenar_u2_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo
         if ep % 12 == 0 or ep == epocas:
             print(f"  U2 época {ep:02d}/{epocas} | pérdida {acc / nl:.5f} | {perf_counter() - t0:.1f}s", flush=True)
     meta = dict(peso=PESO_U2, clima=clima, esc_error=esc_error, media=media, desv=desv)
+    sincronizar_dispositivo(dispositivo)
     return modelo.eval(), exportar_estado_modelo("v13_u2", modelo, meta), round(perf_counter() - t0, 2)
 
 
 def entrenar_u3_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    torch.manual_seed(SEMILLA_U3)
-    torch.cuda.manual_seed_all(SEMILLA_U3)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, SEMILLA_U3)
     rng = np.random.default_rng(SEMILLA_U3)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
@@ -505,13 +502,12 @@ def entrenar_u3_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo
             print(f"  U3 época {ep:02d}/{epocas} | pérdida {acc / nl:.5f} | {perf_counter() - t0:.1f}s", flush=True)
     meta = dict(base_ch=24, peso=PESO_U3, clima_gfs=clima_gfs, clima_des=clima_des,
                 esc_error=esc_error, media=media, desv=desv, gm=gm, gs=gs)
+    sincronizar_dispositivo(dispositivo)
     return modelo.eval(), exportar_estado_modelo("v13_u3", modelo, meta), round(perf_counter() - t0, 2)
 
 
 def entrenar_u4_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    torch.manual_seed(SEMILLA_U4)
-    torch.cuda.manual_seed_all(SEMILLA_U4)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, SEMILLA_U4)
     rng = np.random.default_rng(SEMILLA_U4)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
@@ -615,6 +611,7 @@ def entrenar_u4_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo
             print(f"  U4 época {ep:02d}/{epocas} | pérdida {acc / nl:.5f} | {perf_counter() - t0:.1f}s", flush=True)
     meta = dict(base_ch=32, peso=PESO_U4, clima_gfs=clima_gfs, clima_des=clima_des,
                 esc_error=esc_error, media=media, desv=desv, gm=gm, gs=gs)
+    sincronizar_dispositivo(dispositivo)
     return modelo_ema.eval(), exportar_estado_modelo("v13_u4", modelo_ema, meta), round(perf_counter() - t0, 2)
 
 
@@ -741,7 +738,7 @@ def ejecutar(datos, base_v11, destino):
         "u3": round(float(np.max(np.abs(p3_np - th["u3"]))), 7),
         "u4": round(float(np.max(np.abs(p4_np - th["u4"]))), 7),
     }
-    print(f"Paridad NumPy vs PyTorch (792 mapas): {paridad}", flush=True)
+    print(f"Paridad NumPy vs PyTorch {dispositivo} (792 mapas): {paridad}", flush=True)
     for k, d_max in paridad.items():
         assert d_max < 0.6, f"Diferencia excesiva en {k}: {d_max}"
 

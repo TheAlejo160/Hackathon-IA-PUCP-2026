@@ -2,7 +2,7 @@
 
 Reutiliza en modo solo lectura las ramas v11 + U2 + U3 + U4 ya entrenadas sobre las
 2 935 horas oficiales en salidas/candidato_v13/cordillera_v13.npz, entrena M1_analog_neural
-y U5_geo_multiescala + EMA en CUDA sobre las 2 935 horas oficiales, exporta el checkpoint
+y U5_geo_multiescala + EMA con el backend PyTorch disponible, exporta el checkpoint
 en float16 compacto e infiere test.npz en NumPy puro verificando paridad y CSV.
 
 Conserva intactos v11, v12, v13 y models/.
@@ -27,7 +27,7 @@ from app.modelo import ROOT, horas_utc, ventanas
 from app.modelo_hibrido import ModeloHibrido
 from train.aprender_afinidad import base_espacial
 from train.calibrar_residuos import cargar, fecha
-from train.cnn_regional import dispositivo_entrenamiento
+from train.cnn_regional import dispositivo_entrenamiento, preparar_entrenamiento, sincronizar_dispositivo
 from train.entrenar import VARIABLES, exportar_csv
 from train.entrenar_v13 import (
     _avg_pool2d_np,
@@ -271,9 +271,7 @@ def _exportar_compacto(prefijo, modelo, meta, *, excluir_regimen=True):
 # --- Entrenamientos oficiales sobre las 2 935 horas ---
 
 def entrenar_m1_oficial(grilla, x_all, h_all, y_all, t_all, dispositivo):
-    torch.manual_seed(SEMILLA_M1)
-    torch.cuda.manual_seed_all(SEMILLA_M1)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, SEMILLA_M1)
     rng = np.random.default_rng(SEMILLA_M1)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
@@ -371,13 +369,12 @@ def entrenar_m1_oficial(grilla, x_all, h_all, y_all, t_all, dispositivo):
     est = _exportar_compacto("v14_m1", modelo_ema, meta, excluir_regimen=False)
     aux = dict(clima_gfs=clima_gfs, clima_des=clima_des, emb_k=emb_k_all, h_k=h_all[ent].astype(np.float32),
                dias_k=dias, mem_coef=coefs_np, bases=bases_np, esc_error=esc_error, gm=gm, gs=gs)
+    sincronizar_dispositivo(dispositivo)
     return modelo_ema, est, aux, round(perf_counter() - t0, 2)
 
 
 def entrenar_u5_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    torch.manual_seed(SEMILLA_U5)
-    torch.cuda.manual_seed_all(SEMILLA_U5)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, SEMILLA_U5)
     rng = np.random.default_rng(SEMILLA_U5)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
@@ -481,6 +478,7 @@ def entrenar_u5_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo
     meta = dict(base_ch=32, peso=PESO_V14_U5, esc_error=esc_error, media=media, desv=desv, gm=gm, gs=gs)
     est = _exportar_compacto("v14_u5", modelo_ema.eval(), meta, excluir_regimen=True)
     aux = dict(clima_gfs=clima_gfs, clima_des=clima_des, esc_error=esc_error, media=media, desv=desv, gm=gm, gs=gs)
+    sincronizar_dispositivo(dispositivo)
     return modelo_ema.eval(), est, aux, round(perf_counter() - t0, 2)
 
 
@@ -606,7 +604,7 @@ def ejecutar(datos, base_v11, base_v13, destino):
         "u5_mae": {v: round(float(np.mean(np.abs(p5_np[..., i] - p5_th[..., i]))), 6) for i, v in enumerate(VARIABLES)},
         "u5_max": {v: round(float(np.max(np.abs(p5_np[..., i] - p5_th[..., i]))), 6) for i, v in enumerate(VARIABLES)},
     }
-    print(f"Paridad NumPy (float16) vs PyTorch CUDA (float32) en 792 mapas: {paridad}", flush=True)
+    print(f"Paridad NumPy (float16) vs PyTorch {dispositivo} (float32) en 792 mapas: {paridad}", flush=True)
     assert paridad["m1_mae"]["RH"] < 0.05 and paridad["u5_mae"]["RH"] < 0.05, f"Paridad RH fuera de rango: {paridad}"
 
     pred_v13 = (

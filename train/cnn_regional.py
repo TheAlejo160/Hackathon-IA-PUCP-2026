@@ -1,5 +1,6 @@
 """Entrenamiento reproducible de la rama espacial de Cordillera v3."""
 import os
+import warnings
 from time import perf_counter
 
 import numpy as np
@@ -11,6 +12,8 @@ from train.entrenar import SEMILLA
 
 ANCHURA = 48
 EPOCA_FINAL = 42
+_MPS_AVISO_DETERMINISMO = False
+_DISPOSITIVOS_REPORTADOS = set()
 
 
 class RedEspacial(nn.Module):
@@ -54,22 +57,96 @@ def exportar(red):
 
 
 def dispositivo_entrenamiento():
-    nombre = os.environ.get("CORDILLERA_TORCH_DEVICE", "cpu")
-    if nombre == "cuda":
-        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    nombre = os.environ.get("CORDILLERA_TORCH_DEVICE", "auto").lower()
+    if nombre == "auto":
+        if torch.cuda.is_available():
+            nombre = "cuda"
+        elif torch.backends.mps.is_available():
+            nombre = "mps"
+        else:
+            nombre = "cpu"
+
+    if nombre in ("cuda", "rocm"):
         if not torch.cuda.is_available():
-            raise RuntimeError("CUDA no está disponible para PyTorch.")
-    elif nombre != "cpu":
-        raise ValueError("CORDILLERA_TORCH_DEVICE debe ser cpu o cuda.")
-    return torch.device(nombre)
+            raise RuntimeError(f"{nombre.upper()} no está disponible para PyTorch.")
+        if nombre == "rocm" and torch.version.hip is None:
+            raise RuntimeError("ROCm no está disponible en esta compilación de PyTorch.")
+        if torch.version.hip is None:
+            os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        dispositivo = torch.device("cuda")
+    elif nombre == "mps":
+        if not torch.backends.mps.is_available():
+            raise RuntimeError("MPS no está disponible para PyTorch.")
+        dispositivo = torch.device("mps")
+    elif nombre == "cpu":
+        dispositivo = torch.device("cpu")
+    else:
+        raise ValueError("CORDILLERA_TORCH_DEVICE debe ser auto, cpu, cuda, rocm o mps.")
+
+    if str(dispositivo) not in _DISPOSITIVOS_REPORTADOS:
+        print(f"PyTorch: {descripcion_dispositivo(dispositivo)}", flush=True)
+        _DISPOSITIVOS_REPORTADOS.add(str(dispositivo))
+    return dispositivo
+
+
+def descripcion_dispositivo(dispositivo):
+    dispositivo = torch.device(dispositivo)
+    if dispositivo.type == "cuda":
+        backend = "ROCm" if torch.version.hip is not None else "CUDA"
+        libre, total = torch.cuda.mem_get_info(dispositivo)
+        nombre = torch.cuda.get_device_name(dispositivo)
+        return f"{backend} · {nombre} · VRAM libre {libre / 2**30:.1f}/{total / 2**30:.1f} GiB"
+    if dispositivo.type == "mps":
+        asignada = torch.mps.current_allocated_memory()
+        presupuesto = torch.mps.recommended_max_memory()
+        return (
+            f"Apple MPS · memoria unificada asignada {asignada / 2**30:.1f} GiB · "
+            f"presupuesto recomendado {presupuesto / 2**30:.1f} GiB"
+        )
+    try:
+        pagina = os.sysconf("SC_PAGE_SIZE")
+        total = os.sysconf("SC_PHYS_PAGES") * pagina
+        libre = os.sysconf("SC_AVPHYS_PAGES") * pagina if "SC_AVPHYS_PAGES" in os.sysconf_names else None
+    except (AttributeError, OSError, ValueError):
+        return "CPU · memoria RAM gestionada por el sistema"
+    if libre is None:
+        return f"CPU · RAM total {total / 2**30:.1f} GiB"
+    return f"CPU · RAM disponible {libre / 2**30:.1f}/{total / 2**30:.1f} GiB"
+
+
+def preparar_entrenamiento(dispositivo, semilla):
+    global _MPS_AVISO_DETERMINISMO
+    dispositivo = torch.device(dispositivo)
+    torch.manual_seed(semilla)
+    if dispositivo.type == "cuda":
+        torch.cuda.manual_seed_all(semilla)
+    if dispositivo.type == "mps":
+        torch.use_deterministic_algorithms(True, warn_only=True)
+        if not _MPS_AVISO_DETERMINISMO:
+            warnings.warn(
+                "MPS usa operaciones sin implementación determinista; se permiten con advertencia. "
+                "Compara métricas y repeticiones antes de promover pesos.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            _MPS_AVISO_DETERMINISMO = True
+    else:
+        torch.use_deterministic_algorithms(True)
+
+
+def sincronizar_dispositivo(dispositivo):
+    dispositivo = torch.device(dispositivo)
+    if dispositivo.type == "cuda":
+        torch.cuda.synchronize(dispositivo)
+    elif dispositivo.type == "mps":
+        torch.mps.synchronize()
 
 
 def ajustar_cnn(g, x, gfs, h, y, train, dias, clima_base):
     dispositivo = dispositivo_entrenamiento()
     semilla = SEMILLA + 48
     torch.set_num_threads(4)
-    torch.manual_seed(semilla)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, semilla)
     rng = np.random.default_rng(semilla)
     recientes = dias >= -46
     foco = train[recientes]

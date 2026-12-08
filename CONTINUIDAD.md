@@ -2,9 +2,9 @@
 
 Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al cerrar cada tanda de experimentos.
 
-## Estado confirmado
+## Estado de Kaggle registrado por el equipo
 
-| Archivo enviado | Puntaje público |
+| Archivo enviado | Puntaje público registrado |
 | --- | ---: |
 | `submission.csv` | 0,37420 |
 | `submission_v2.csv` | 0,42730 |
@@ -16,9 +16,11 @@ Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al ce
 | `submission_v9.csv` | 0,49199 |
 | `submission_v10.csv` | 0,49236 |
 | `submission_v11.csv` | 0,49273 |
+| `submission_v12.csv` | 0,49718 |
 | `submission_v13.csv` | 0,49978 |
+| `submission_v14.csv` | 0,50378 |
 
-El equipo confirmó **0,49978** para v13, **+0,00705** frente a v11 (`0,49273`). El referente público informado es **0,53031**, a **0,03053** de v13, equivalente a reducir aproximadamente **6,1 %** el error normalizado restante. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo reporta estos puntajes públicos; falta conservar capturas o registros de Kaggle en el repositorio: v12 **0,49718**, v13 **0,49978** y v14 **0,50378**. La mejora fue **+0,00260** de v12 a v13 y **+0,00400** de v13 a v14; v14 queda **+0,01105** sobre v11. El referente público informado es **0,53031**, a **0,02653** de v14. El resultado privado queda pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
 
 ## Candidatos y pruebas
 
@@ -149,11 +151,11 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - Candidato final entrenado sobre las **2 935 horas oficiales** en CUDA con [train/entrenar_v12.py](train/entrenar_v12.py) (`242,0 s`), guardado en `salidas/candidato_v12/` sin alterar `models/`:
   - `cordillera_v12.npz` (`100 767 211` bytes): SHA-256 `2332da9c7a379a6398b0c51e4b349f1cfec76b7e1ba27af03574900ba071992a`
   - `submission_v12.csv` (`29 615 084` bytes): SHA-256 `9c165eb4e33fcf6e0c2ed96a9d5ef8048ade807e310ce0081165c5377429e2b3`
-  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[2,021 ; 100,000]`. Paridad NumPy puro vs PyTorch CUDA en 792 mapas: diferencia máxima **0,0001564**. Pasaron las **13 pruebas** del repositorio. Puntaje en Kaggle pendiente de envío autorizado.
+  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[2,021 ; 100,000]`. Paridad NumPy puro vs PyTorch CUDA en 792 mapas: diferencia máxima **0,0001564**. Pasaron las **13 pruebas** del repositorio. El equipo reporta **0,49718** en Kaggle.
 - Comandos reproducibles (PowerShell en Windows con GTX 1660 Ti):
   - Validación 12 tramos: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.experimento_v12 --familias u3 --incluir-adicional`
   - Entrenamiento y exportación v12: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.entrenar_v12`
-- Próxima comprobación al retomar: confirmar en Kaggle `submission_v12.csv` (con autorización del líder); explorar ensamble `U2 + U3` y ajuste asimétrico para `RH >= 90 %`; si se promueve `v12` al producto, integrar las claves `v12_u3_*` en `app/modelo_hibrido.py` (NumPy + MLX), añadir `train/candidato_v12.ipynb` y actualizar `models/` y `.gitignore`.
+- Siguiente paso: conservar la evidencia del puntaje reportado de Kaggle y usar los errores de humedad saturada para comparar futuros ensambles `U2 + U3`; si se promueve `v12` al producto, integrar las claves `v12_u3_*` en `app/modelo_hibrido.py` (NumPy + MLX), añadir `train/candidato_v12.ipynb` y actualizar `models/` y `.gitignore`.
 
 ## Experimento y candidato v13 en CUDA · 7 de diciembre de 2026
 
@@ -167,7 +169,7 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - Entrenamiento final sobre las **2 935 horas oficiales** en CUDA (GTX 1660 Ti, `975,1 s` totales: `U2 286,7 s`, `U3 238,9 s`, `U4 + EMA 449,5 s`) con [train/entrenar_v13.py](train/entrenar_v13.py), conservando intactos `models/cordillera_v11.npz` y `salidas/candidato_v12/`. Los tensores 2D+ y deltas de climatología de `U2/U3/U4` se exportan en `float16` reutilizando `ancla_clima_gfs` de `v11`:
   - `cordillera_v13.npz` (`101 136 305` bytes / `96,45 MiB`, bajo el límite de 100 MiB de GitHub): SHA-256 `1d2d5b1ec5f227a60d27add48c82cabc385f6ab261b3b3a071ec334ab3397083`
   - `submission_v13.csv` (`29 616 117` bytes): SHA-256 `3018fc2f0f5473c21931c67af7394e857e18c3f5d13bd79e1eff7b517bbeebbe`
-  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,869 ; 100,000]`. Paridad `float16` vs `float32` en 792 mapas (MAE final `v13`): `RH 0,0054 pp`, `T 0,00048 K`, `U 0,00085 m/s`, `V 0,00079 m/s` (paridad NumPy `float32` vs PyTorch CUDA previa: `<= 0,0001564`). Pasaron las **13 pruebas** del repositorio. **Kaggle público confirmado: 0,49978 (+0,00705 frente a v11).**
+  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,869 ; 100,000]`. Paridad `float16` vs `float32` en 792 mapas (MAE final `v13`): `RH 0,0054 pp`, `T 0,00048 K`, `U 0,00085 m/s`, `V 0,00079 m/s` (paridad NumPy `float32` vs PyTorch CUDA previa: `<= 0,0001564`). Pasaron las **13 pruebas** del repositorio. El equipo reporta **0,49978** en Kaggle (**+0,00705** frente a v11).
 - Comandos reproducibles (PowerShell en Windows con GTX 1660 Ti):
   - Validación 12 tramos: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.experimento_v13 --modo ensamble --incluir-adicional`
   - Entrenamiento y exportación `float16` v13: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.entrenar_v13`
@@ -184,8 +186,34 @@ En `salidas/experimentos_v11/`, `confianza_regularizada.py` reajusta la mezcla p
 - Entrenamiento final sobre las **2 935 horas oficiales** en CUDA (GTX 1660 Ti, `705,2 s`: `M1 164,7 s`, `U5 + EMA 540,4 s`) con [train/entrenar_v14.py](train/entrenar_v14.py), reutilizando en solo lectura `U2, U3, U4` desde `salidas/candidato_v13/cordillera_v13.npz` y dejando intactos `models/cordillera_v11.npz`, `salidas/candidato_v12/` y `salidas/candidato_v13/`:
   - `cordillera_v14.npz` (`110 062 515` bytes / `104,96 MiB`, tensores 2D+ en `float16`): SHA-256 `da6a5a9e0250fc61bf73e123ed625d637f998778322490692ad98c041cbbde31`
   - `submission_v14.csv` (`29 616 924` bytes): SHA-256 `5e605b0f399fb5ed16cb4ee075860cbec9af7ab821463763a16d6e6946e30ff5`
-  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,815 ; 100,000]`. Paridad NumPy `float16` vs PyTorch CUDA `float32` en 792 mapas: `M1` MAE `RH 0,0021 pp`, `T 0,00014 K`, `U 0,00026`, `V 0,00021`; `U5` MAE `RH 0,0028 pp`, `T 0,00029 K`, `U 0,00054`, `V 0,00049`. Pasaron las **13 pruebas** del repositorio. Puntaje en Kaggle pendiente de envío autorizado.
+  - Verificación de CSV: **646 800 filas**, encabezado `id,RH,T,U,V`, IDs exactos en orden oficial, 0 NaNs, 0 infinitos, `RH` en `[1,815 ; 100,000]`. Paridad NumPy `float16` vs PyTorch CUDA `float32` en 792 mapas: `M1` MAE `RH 0,0021 pp`, `T 0,00014 K`, `U 0,00026`, `V 0,00021`; `U5` MAE `RH 0,0028 pp`, `T 0,00029 K`, `U 0,00054`, `V 0,00049`. Pasaron las **13 pruebas** del repositorio. El equipo reporta **0,50378** en Kaggle.
 - Comandos reproducibles (PowerShell en Windows con GTX 1660 Ti):
   - Validación 12 tramos: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.experimento_v14 --modo ensamble --incluir-adicional`
   - Entrenamiento y exportación v14: `$env:CORDILLERA_TORCH_DEVICE="cuda"; .venv\Scripts\python.exe -m train.entrenar_v14`
-- Próxima comprobación al retomar: confirmar en Kaggle `submission_v14.csv` (con autorización del líder); si el equipo selecciona `v14`, preparar enlace de checkpoint o archivo delta `v14_*` (~11 MiB sobre `v11`) para cumplir el límite de GitHub sin LFS, e integrar en `app/modelo_hibrido.py` y el notebook final.
+- Siguiente paso de entrenamiento: tomar v14 como referencia y atacar el sesgo de RH saturada (**−8,19 pp** con RH WRF ≥ 90 %) y el viento intenso (RMSE **3,59 m/s U**, **3,05 m/s V**) con correcciones causales evaluadas en ventanas excluidas. Guardar la evidencia del **0,50378** reportado; antes de cambiar el visor, integrar y probar el checkpoint elegido en `app/modelo_hibrido.py` y el notebook final. El checkpoint v14 supera el límite de 100 MiB de GitHub y necesita un enlace accesible o almacenamiento LFS aprobado.
+
+## Reproducción local · 7 de diciembre de 2026
+
+- Se integraron los scripts V13–V14 de `origin/candidato-v14` y V12 de `origin/candidateo-v12`. El remoto no incluye checkpoints V12–V14; los generadores escriben en `salidas/`, que permanece fuera de Git.
+- El historial causal de los experimentos usa `HistorialEnlazado`; el selector binario de `train/probar_moe.py` conserva la serialización anterior para no cambiar la inferencia. Las correcciones siguen aprendiendo de errores WRF supervisados, no de RL convencional.
+- V12 terminó en esta Mac con CPU: 2 935 horas, 32 épocas, 897,56 s de entrenamiento y 7,33 s de inferencia NumPy para 792 mapas. `cordillera_v12.npz` (100 767 409 bytes) tiene SHA-256 `15900e7e1f0b8443a69edbd0269e8d6c84a7569d4d60eb2d399f41a42cadcf28`; `submission_v12.csv` (28 967 101 bytes) tiene SHA-256 `76f6ba1543209a04c2cce4b07b2f72327f1a50d60aa652daa8c86c79ae14a7af`. Pasó la verificación de 646 800 filas, encabezado, IDs exactos, finitud y RH `[0,100]`; la diferencia máxima NumPy/PyTorch fue `0,0002327`. Los artefactos quedan en `salidas/candidato_v12/`, fuera de Git.
+- Esta Mac tiene Python 3.13, PyTorch 2.15 y MPS. El selector de los entrenadores v12–v14 ahora prioriza CUDA/ROCm, luego MPS y CPU; `CORDILLERA_TORCH_DEVICE` permite forzar una ruta. Al iniciar informa memoria VRAM/unificada/RAM según la exponga el backend. MPS usa `warn_only` por `index_put_with_accumulate_mps`; las repeticiones pueden variar.
+- V12 conserva el artefacto ya entrenado en CPU. El reentrenamiento final V13 en MPS terminó en `salidas/candidato_v13_mps/`: 2 935 h, `621,94 s` (`U2 232,38 s`, `U3 153,83 s`, `U4 235,73 s`). El checkpoint SHA-256 es `151404ff604f3a6967e74019bc295c9f2234123ec26c26407b19fb9fa89b813c`; el CSV SHA-256 es `6e115c003b5ee539a64c3088b6ffebc92d0cd933aa85123f5289b13493cdeda1`. El CSV pasó 646 800 filas, IDs exactos y finitud. La diferencia máxima NumPy/PyTorch MPS fue `0,0861` en U2, `0,4442` en U3 y `0,3668` en U4; es mayor que la corrida CUDA guardada, así que este candidato queda experimental hasta revisar esa paridad y su calidad temporal.
+- U2, U3, U4, U5 y M1 pasaron una prueba sintética de forward, pérdida y backward en MPS; se observó la advertencia conocida de operación no determinista. Esto comprueba compatibilidad básica, no valida calidad. V11 sigue intacto como modelo activo del visor. Para reproducir resultados históricos, fija CPU y usa una caché aislada por dispositivo.
+
+## V14 MPS y experimento V15 · 7 de diciembre de 2026
+
+- V14 terminó el ajuste final en MPS con los pesos V13 MPS: 2 935 horas, M1 en 173,27 s y U5 en 337,31 s. El checkpoint tiene 110 063 651 bytes (104,96 MiB), SHA-256 `0a2176c8e7b83717b63d835720ee871304851388f4bbe1d257bac0a7a01cdcfe`. El CSV local tiene SHA-256 `3a9be847828d00b4cf665a3d944ecae2c86904a4c4566cd3611b4ca428520d88`; pasó 646 800 filas, IDs exactos, finitud y rango RH válido. La inferencia NumPy para 792 mapas tardó 24,84 s. Las MAE máximas de paridad NumPy/PyTorch MPS fueron 0,001694/0,023342 pp RH en M1 y 0,003153/0,057594 pp en U5.
+- Esta ejecución MPS es experimental y no debe confundirse con el V14 al que el equipo atribuye **0,50378** en Kaggle. V13 MPS había mostrado diferencias máximas elevadas en U2–U4, por lo que este V14 MPS necesita su propio backtest causal antes de promocionarse. El checkpoint supera el límite de 100 MiB de GitHub y queda fuera de Git; V11 sigue en el visor.
+- Se añadieron `train/experimento_v15.py` y `train/entrenar_v15.py`. V15 ajusta árboles por canal con residuos de V14 y exporta el CSV solo si mejora al menos uno de los 12 registros comparados sin retroceder en los demás. Verifica además que el checkpoint V14 y la inferencia coincidan con el CSV usado.
+- Terminó la generación de cachés causales V12 MPS en `salidas/experimentos_v12_mps/cache/`: cinco predicciones U3 para las ventanas evaluadas y el corte adicional. La variante `U3_unet24_anclado|w0.15|todos` ganó 12/12, con delta medio `+0,0042389` y mínimo `+0,0015899`. Es resultado de validación local, no un puntaje Kaggle ni un candidato final nuevo.
+- Después deben generarse las cachés V13 y V14 en rutas MPS aisladas, ejecutar el backtest V15 y exportar el CSV únicamente si pasa el criterio. Aún no hay resultado V15 ni `submission_v15.csv`.
+- La suite completa pasó con 26 pruebas; también pasaron `compileall`, la carga de ayuda de ambos comandos V15 y `git diff --check`.
+- Comandos siguientes: `CORDILLERA_TORCH_DEVICE=mps .venv/bin/python -m train.experimento_v13 --cache-v12 salidas/experimentos_v12_mps/cache --destino salidas/experimentos_v13_mps --modo ensamble --incluir-adicional`; después `CORDILLERA_TORCH_DEVICE=mps .venv/bin/python -m train.experimento_v14 --cache-v12 salidas/experimentos_v12_mps/cache --cache-v13 salidas/experimentos_v13_mps/cache --destino salidas/experimentos_v14_mps --modo ensamble --incluir-adicional`; luego ` .venv/bin/python -m train.experimento_v15` y, si aprueba, ` .venv/bin/python -m train.entrenar_v15`.
+
+### Reanudación con Codex · 7 de diciembre de 2026
+
+- Se actualizó `origin` y se comprobó la integración local de V13 (`e6138d0`) y V14 (`082e522`) en `main`. Los dos scripts de V12 se cotejaron con `origin/candidateo-v12` (`34a568f`). Las diferencias locales corresponden al soporte MPS y al historial causal.
+- Se cotejaron los SHA-256 de los artefactos V14 MPS con los del traspaso. El proceso original V12 MPS terminó. Se verificaron el informe, los 12 registros por perfil y las cinco cachés U3. U3 al 15 % mejoró 12 de 12 registros frente a V11, con delta medio +0,004239 y mínimo +0,001590. V13 MPS inició reutilizando esas cachés. V14, V15 y la exportación condicional quedan encadenados en ese orden.
+- La puerta de exportación V15 comprueba ahora el informe causal y el hash de V14. La paridad del CSV usa el mismo redondeo que el exportador original. La regla se mantiene en 12 registros, al menos uno positivo y ninguno negativo. Pasaron 27 pruebas, `compileall` y `git diff --check`.
+- V13 MPS completó los 12 tramos. El ensamble previsto `U2+U3+U4_ch_extremos` mejoró 12 de 12 frente a V12, con delta medio +0,002455 y mínimo +0,000138. El informe está en `salidas/experimentos_v13_mps/resultados_v13_ensamble_12.json`. V14 MPS inició la evaluación causal de M1 y U5 con esas cachés.

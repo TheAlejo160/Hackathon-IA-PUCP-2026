@@ -29,7 +29,8 @@ from app.modelo_hibrido import atributos_expertos, corregir_viento_v
 from train.afinar_viento import CORTE_ADICIONAL, calibrar as calibrar_v11, resumir as resumir_v11
 from train.aprender_afinidad import base_espacial
 from train.calibrar_residuos import CORTES, cargar, fecha
-from train.cnn_regional import dispositivo_entrenamiento
+from train.cnn_regional import dispositivo_entrenamiento, preparar_entrenamiento
+from train.estructuras_aprendizaje import HistorialEnlazado
 from train.experimento_v13 import (
     BloqueSE,
     construir_entradas_downscaler,
@@ -130,9 +131,7 @@ def entrenar_m1_analogos(grilla, x_all, h_all, y_all, t_all, corte, idx_val,
     """Entrena M1_analog_neural estrictamente sobre t < corte con máscara |dt| >= 48 h."""
     if dispositivo is None:
         dispositivo = dispositivo_entrenamiento()
-    torch.manual_seed(semilla)
-    torch.cuda.manual_seed_all(semilla)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, semilla)
     rng = np.random.default_rng(semilla)
 
     ent = np.flatnonzero(t_all < corte)
@@ -388,9 +387,7 @@ def entrenar_u5_geo(grilla, terreno, x_all, h_all, y_all, t_all, corte, idx_val,
     """Entrena U5_geo_multiescala estrictamente sobre t < corte."""
     if dispositivo is None:
         dispositivo = dispositivo_entrenamiento()
-    torch.manual_seed(semilla)
-    torch.cuda.manual_seed_all(semilla)
-    torch.use_deterministic_algorithms(True)
+    preparar_entrenamiento(dispositivo, semilla)
     rng = np.random.default_rng(semilla)
 
     ent = np.flatnonzero(t_all < corte)
@@ -551,7 +548,7 @@ def cargar_bloques_hasta_v13(datos, cache_v12, cache_v13, incluir_adicional):
     cortes = VENTANAS + (CORTE_ADICIONAL,) if incluir_adicional else VENTANAS
 
     rng = np.random.default_rng(431)
-    historia_v11 = []
+    historia_v11 = HistorialEnlazado()
     parcial_v11 = None
     bloques = []
 
@@ -564,7 +561,10 @@ def cargar_bloques_hasta_v13(datos, cache_v12, cache_v13, incluir_adicional):
         objetivos = y[idx]
 
         if len(historia_v11) >= 2:
-            estado_v11 = calibrar_v11([*historia_v11[:-1], parcial_v11] if especial else historia_v11)
+            datos_historia = historia_v11.snapshot()
+            if especial:
+                datos_historia = (*datos_historia[:-1], parcial_v11)
+            estado_v11 = calibrar_v11(datos_historia)
             v11 = v10.copy()
             v11[..., 1] += estado_v11["v11_sesgo_t"]
             v11[..., 3] += corregir_viento_v(v10[..., 3], expertos[..., 3, :], f_exp, estado_v11["v11_regla_v"])

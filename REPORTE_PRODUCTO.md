@@ -18,7 +18,7 @@ El entrenamiento usa PyTorch en CPU para ajustar los pesos a partir de GFS y WRF
 | Skill score local frente a la climatología | 0,2890 |
 | RMSE por canal | RH 10,2872 % · T 1,0756 K · U 1,8540 m/s · V 1,7311 m/s |
 | Score público del MLP | 0,37420 |
-| Mejor puntaje público confirmado por la captura del equipo | 0,45394 |
+| Mejor puntaje público confirmado hasta v4 (dato histórico) | 0,45394 |
 | Score privado de Kaggle | Se conoce al cierre |
 
 El perfil espacial elevó el *skill score* local de 0,1955 a 0,2890. La sesión de la CNN oficial registró 0,3377 en ese corte. Cordillera es el candidato compacto y portátil, con latencia y equivalencia de motores comprobables mediante `python -m train.medir --mlx`.
@@ -286,3 +286,13 @@ El ensayo reproducible ajusta un selector binario por variable a partir de predi
 ## Candidato v11
 
 Aplica una corrección de sesgo térmico por celda de peso 0,125 y un selector de viento norte-sur de aporte máximo 0,10. Para cada corte, ambas correcciones se entrenaron sobre pronósticos de bloques anteriores y su WRF oficial. V11 mejoró el *skill* del corte principal en las horas de Kaggle de **0,393929 a 0,394254**. T bajó de **0,84163 a 0,83959 K** y V de **1,52059 a 1,52004 m/s**. El corte adicional del 23 de junio ganó en promedio de variables, con una subida de RMSE de V de **1,36549 a 1,36585 m/s** al evaluar todas las horas. [Reproducción y resultados](CONTINUIDAD.md#candidato-v11)
+
+## Candidatos v12–v14
+
+El equipo reporta en Kaggle **0,49718 con v12**, **0,49978 con v13** y **0,50378 con v14**. V14 mejora **0,00400** sobre V13 y superó a ese candidato en los 12 tramos causales; en el corte principal obtuvo *skill* **0,400959**, frente a **0,397018**. Ese mismo corte deja trabajo pendiente: sesgo de **−8,19 pp** cuando RH WRF es al menos 90 %, y RMSE de **3,59 m/s en U** y **3,05 m/s en V** con viento WRF de al menos 8 m/s. La próxima tanda debe usar V14 como referencia, entrenar cualquier corrección solo con predicciones causales y exigir mejora en ventanas excluidas. El visor conserva V11 hasta integrar y validar otro checkpoint. El selector de correcciones usa un árbol binario de un nivel; los registros históricos se recorren en orden causal mediante una lista enlazada. El ajuste es supervisado con WRF, no aprendizaje por refuerzo convencional. [Resultados, hashes y reproducción](CONTINUIDAD.md)
+
+La reproducción final V14 en MPS, basada en el checkpoint V13 MPS, tardó **510,58 s** y verificó el CSV completo. La paridad entre NumPy y PyTorch fue cercana para M1 y U5; aun así, esta corrida no es la que obtuvo el puntaje Kaggle reportado y requiere backtest temporal propio porque V13 MPS tuvo diferencias elevadas en U2–U4. V11 permanece activo en el visor.
+
+La validación causal MPS de la rama U3 de V12 terminó en cinco ventanas, incluido el corte adicional. La mezcla por canal `U3_unet24_anclado|w0.15|todos` ganó **12/12** comparaciones; el delta medio fue **+0,0042389** y el mínimo **+0,0015899** frente a V11. Es una medición local de desarrollo, no un puntaje Kaggle ni un CSV de envío nuevo.
+
+V15 ya tiene un flujo de validación causal que selecciona árboles por canal sobre residuos de predicciones V14 anteriores. El CSV solo se genera si una mejora aparece entre los 12 registros comparados y ninguno retrocede, incluido el corte adicional del 23 de junio. V12 y V13 MPS completaron las cachés causales. El ensamble previsto de V13 mejoró los **12 tramos** frente a V12, con delta medio de **+0,002455**. V14 MPS completó las cinco ventanas de M1 y está completando las de U5. El resultado de V15 queda pendiente. [Estado y comandos](CONTINUIDAD.md#v14-mps-y-experimento-v15--7-de-diciembre-de-2026)

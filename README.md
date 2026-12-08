@@ -78,7 +78,7 @@ El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor 
 2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
 3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
 
-El mejor puntaje público confirmado por el equipo es **0,49273 con v11**. La referencia de primer puesto informada es **0,53031**, a **0,03758** de distancia. El ranking privado se conoce al cierre. [Evolución de los envíos](CONTINUIDAD.md)
+El equipo reporta **0,49718 con v12**, **0,49978 con v13** y **0,50378 con v14** en Kaggle; V14 mejora **0,00400** sobre V13. Conservamos V11 en el visor hasta integrar y validar otro checkpoint. La referencia de primer puesto informada es **0,53031**. [Resultados y artefactos](CONTINUIDAD.md)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -232,10 +232,40 @@ python -m app.servidor --pesos models/cordillera_v11.npz --puerto 8014
 
 El [notebook v11](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/submission_v11.csv`. El visor carga ese mismo checkpoint con NumPy o, en Apple Silicon, con `--motor mlx`.
 
+### Candidatos v12, v13 y v14
+
+V12, V13 y V14 se reproducen con los cuatro archivos oficiales de `data/`. Sus experimentos guardan cachés y resultados en `salidas/`, sin sustituir el checkpoint v11 que usa el visor. El equipo reporta puntajes Kaggle de **0,49718 (v12)**, **0,49978 (v13)** y **0,50378 (v14)**. V14 también superó a V13 en los 12 tramos causales medidos.
+
+En el backtest MPS, U3 al 15 % de V12 ganó **12/12** tramos frente a V11, con delta medio de **+0,004239**. El ensamble previsto de V13 ganó **12/12** frente a V12, con delta medio de **+0,002455**. Son resultados de validación temporal local. [Continuidad de V15](CONTINUIDAD.md#reanudación-con-codex--7-de-diciembre-de-2026)
+
+```bash
+python -m train.entrenar_v12
+python -m train.entrenar_v13
+python -m train.entrenar_v14
+```
+
+V14 requiere `salidas/candidato_v13/cordillera_v13.npz`. PyTorch detecta el dispositivo disponible: CUDA/ROCm, después Apple MPS y, como último recurso, CPU. Puedes fijarlo con `CORDILLERA_TORCH_DEVICE=cpu`, `cuda`, `rocm` o `mps`. Al iniciar muestra el dispositivo y la memoria que el backend expone. En MPS algunas operaciones no son deterministas; se permiten con advertencia, así que valida las métricas y no esperes reproducibilidad bit a bit. La selección todavía no ajusta el tamaño de lote según la memoria. El selector de expertos es un árbol binario de un nivel entrenado solo con ventanas anteriores. La lista enlazada mantiene esos registros en orden causal. El ajuste aprende correcciones supervisadas con WRF, no es aprendizaje por refuerzo convencional.
+
+### Corrección causal v15
+
+V15 ajusta árboles por canal con residuos de las predicciones fuera de muestra de V14. Genera cachés separadas por backend; el backtest compara 12 registros, incluidos dos del corte adicional del 23 de junio, y exige al menos una mejora sin retrocesos. Si no cumple, no escribe el estado V15 ni el CSV.
+
+```bash
+CORDILLERA_TORCH_DEVICE=mps python -m train.experimento_v12 --destino salidas/experimentos_v12_mps --familias u3 --incluir-adicional
+CORDILLERA_TORCH_DEVICE=mps python -m train.experimento_v13 --cache-v12 salidas/experimentos_v12_mps/cache --destino salidas/experimentos_v13_mps --modo ensamble --incluir-adicional
+CORDILLERA_TORCH_DEVICE=mps python -m train.experimento_v14 --cache-v12 salidas/experimentos_v12_mps/cache --cache-v13 salidas/experimentos_v13_mps/cache --destino salidas/experimentos_v14_mps --modo ensamble --incluir-adicional
+CORDILLERA_TORCH_DEVICE=mps python -m train.entrenar_v13 --destino salidas/candidato_v13_mps
+CORDILLERA_TORCH_DEVICE=mps python -m train.entrenar_v14 --base-v13 salidas/candidato_v13_mps/cordillera_v13.npz --destino salidas/candidato_v14_mps
+python -m train.experimento_v15
+python -m train.entrenar_v15
+```
+
+El último comando produce `salidas/candidato_v15_mps/submission_v15.csv` solo después de aprobar la validación y comprobar que el checkpoint V14 coincide con el usado en el backtest. El corte del 23 de junio usa únicamente registros anteriores a esa fecha.
+
 ### Dispositivos y pruebas de rendimiento
 
 El M4 Pro ejecuta en la GPU de MLX los rasgos espaciales del GFS, la CNN y el corrector neuronal. El lookup exacto de expertos sigue en NumPy. El selector del viento usa una máscara de altitud calculada al cargar los pesos. El visor de Windows conserva NumPy y el iPad usa Safari como cliente. El acceso al Neural Engine se evaluaría como otra implementación con Core ML. [Apple Core ML](https://developer.apple.com/documentation/coreml/mlcomputeunits)
 
-En una máquina NVIDIA con PyTorch CUDA, la CNN puede entrenarse con `CORDILLERA_TORCH_DEVICE=cuda`. Usa una carpeta de caché distinta y verifica métricas, hashes y paridad con el checkpoint producido. CPU es la ruta reproducible de los candidatos publicados. La documentación de MLX también ofrece un backend CUDA para Linux. El hardware probado para este repo fue el M4 Pro. [PyTorch CUDA](https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_available.html) · [Instalación MLX](https://ml-explore.github.io/mlx/build/html/install.html)
+Para reproducir exactamente una corrida histórica, fija `CORDILLERA_TORCH_DEVICE=cpu` y usa una carpeta de caché nueva si cambias de dispositivo. CUDA/ROCm, MPS y CPU entrenan con PyTorch; MLX sigue siendo una ruta aparte de inferencia, y el Neural Engine/otras NPU aún no tienen adaptador de entrenamiento. La selección automática comprueba disponibilidad, no estima si cada modelo cabe en la memoria libre. El hardware de entrenamiento probado aquí es el M4 Pro; CUDA/ROCm deben validarse en la máquina que los ejecute. [PyTorch CUDA](https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_available.html) · [Instalación MLX](https://ml-explore.github.io/mlx/build/html/install.html)
 
 La [skill Cordillera](.agents/skills/cordillera/SKILL.md) y el [registro de continuidad](CONTINUIDAD.md) indican cómo reproducir y evaluar la siguiente variante.

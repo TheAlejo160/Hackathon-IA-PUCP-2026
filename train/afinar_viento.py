@@ -9,6 +9,7 @@ import numpy as np
 from app.modelo import ROOT, ventanas
 from app.modelo_hibrido import ModeloHibrido, atributos_expertos, corregir_viento_v
 from train.calibrar_residuos import CORTES, cargar
+from train.estructuras_aprendizaje import HistorialEnlazado
 from train.entrenar import exportar_csv
 from train.mejorar import metricas
 from train.probar_moe import VENTANAS, ajustar_arbol, obtener_mapas
@@ -19,12 +20,12 @@ CORTE_ADICIONAL = "2024062300"
 
 def calibrar(historia):
     atributos, diferencias, errores, _, _ = zip(*historia)
-    c, q, (a, w), (b, z) = ajustar_arbol(np.concatenate(atributos), np.concatenate(diferencias) / 2,
-                                         np.concatenate(errores) / 2, .1, .015)
+    arbol = ajustar_arbol(np.concatenate(atributos), np.concatenate(diferencias) / 2,
+                          np.concatenate(errores) / 2, .1, .015)
     sumas = np.sum([bloque[3] for bloque in historia], axis=0, dtype=np.float64)
     cantidad = sum(bloque[4] for bloque in historia)
     sesgo_t = (.125 * sumas / cantidad).astype(np.float32)
-    return dict(v11_regla_v=np.array([c, q, a, w, b, z]), v11_sesgo_t=sesgo_t)
+    return dict(v11_regla_v=arbol.serializar(), v11_sesgo_t=sesgo_t)
 
 
 def resumir(atributos, diferencia_v, error, puntos):
@@ -49,7 +50,8 @@ def medir(base, expertos, f, y, clima, h, control, estado):
 def validar(datos, cache, extra):
     g, _, _, t, _, x, h, y = cargar(datos)
     cache.mkdir(parents=True, exist_ok=True)
-    historia, resultados = [], []
+    historia = HistorialEnlazado()
+    resultados = []
     rng = np.random.default_rng(431)
     cortes = VENTANAS + (CORTE_ADICIONAL,) if extra else VENTANAS
     parcial = None
@@ -64,7 +66,10 @@ def validar(datos, cache, extra):
             ent = t < corte
             clima = np.stack([y[ent & (h == hora)].mean(0) for hora in range(24)])[h[idx]]
             control = (t[idx] >= f"{corte[:6]}2300") & (not especial)
-            estado = calibrar([*historia[:-1], parcial] if especial else historia)
+            datos_historia = historia.snapshot()
+            if especial:
+                datos_historia = (*datos_historia[:-1], parcial)
+            estado = calibrar(datos_historia)
             for fila in medir(base, expertos, f, objetivos, clima, h[idx], control, estado):
                 resultados.append(dict(corte=corte, adicional=especial, **fila))
                 print(f"{corte} | {fila['tramo']} | delta {fila['delta']:+.8f}", flush=True)
@@ -78,7 +83,7 @@ def validar(datos, cache, extra):
             # El selector del corte adicional solo ve el tramo ocurrido antes del 23.
             anterior = t[idx] < CORTE_ADICIONAL
             parcial = resumir(f[anterior], dv[anterior], e[anterior], puntos)
-    return resultados, calibrar(historia)
+    return resultados, calibrar(historia.snapshot())
 
 
 def ejecutar(datos, cache, destino, base, extra, solo_validar):
