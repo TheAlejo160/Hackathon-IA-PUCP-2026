@@ -49,19 +49,29 @@ El clasificador actual de consultas es NLP local ligero, no un LLM ni un Transfo
 
 ```mermaid
 flowchart LR
-    D["Datos oficiales de Kaggle<br/>GFS y objetivos WRF"] --> T["Entrenamiento y validación temporal"]
-    T --> P["Pesos del modelo elegido"]
-    P --> K["CSV de Kaggle<br/>646 800 filas en el orden oficial"]
-    O["Open-Meteo<br/>GFS global de hasta 48 h"] --> W["Ventanas t−2, t−1 y t"]
-    W --> I["Inferencia meteorológica<br/>NumPy o MLX"]
-    P --> I
-    I --> C["Caché de mapas de 3 km<br/>Temperatura, humedad, U y V"]
+    D["Datos oficiales de entrenamiento<br/>GFS + WRF"] --> T["Entrenar y validar"]
+    T --> P["Congelar pesos del candidato"]
+    X["test.npz<br/>GFS oficial sin etiquetas"] --> WK["Construir ventanas"]
+    P --> IK["Inferencia de test"]
+    WK --> IK
+    IK --> PK["Mapas horarios RH, T, U, V"]
+    PK --> M["Mapear IDs y redondear"]
+    SID["sample_submission.csv<br/>orden oficial de IDs"] --> M
+    M --> VC["Validar filas, IDs y valores<br/>registrar hashes"]
+    VC --> K["CSV de Kaggle"]
+    O["Open-Meteo<br/>GFS global de hasta 48 h"] --> WP["Ventanas t−2, t−1 y t"]
+    P -. "integrar y validar" .-> A["Checkpoint activo del visor<br/>hoy V11"]
+    A --> IP["Inferencia meteorológica<br/>NumPy o MLX"]
+    WP --> IP
+    IP --> C["Caché de mapas de 3 km<br/>Temperatura, humedad, U y V"]
     Q["Pregunta en español o selección en el mapa"] --> R["Clasificador y decisión<br/>consultar, comparar o priorizar"]
-    R --> S["Cálculo por celda y hora de Lima"]
-    C --> S
-    A["Elevación del archivo oficial static.npz"] --> S
-    S --> V["Mapa, serie horaria y primeras celdas bajo 0 °C"]
+    R --> CALC["Cálculo por celda y hora de Lima"]
+    C --> CALC
+    DEM["Elevación oficial de static.npz"] --> CALC
+    CALC --> VIEW["Mapa, serie horaria y primeras celdas bajo 0 °C"]
 ```
+
+El CSV se genera al final de la ruta de Kaggle: se congelan los pesos, se infiere sobre `test.npz`, se mapean las predicciones a los IDs de `sample_submission.csv` y se validan filas, valores y hashes. Los pesos no son el CSV; son la configuración que la inferencia necesita para producirlo. La rama del producto usa su checkpoint activo, que sigue en V11 hasta que otro candidato se integre y valide.
 
 El clasificador local y las reglas de consulta producen una decisión de un catálogo cerrado, siguiendo el enfoque de decisiones tipadas de Laya. Los cálculos consultan los mapas numéricos y la elevación oficial. El ajuste meteorológico y la interpretación de preguntas tienen pesos y entrenamientos independientes. En la entrega, el visor debe cargar el candidato elegido para Kaggle; hoy sigue con V11 y V17 aún no está integrado. [Proyecto Laya](https://github.com/NandhaKishorM/laya)
 
