@@ -24,6 +24,8 @@ V23 combinó U4 geográfica con U5 ancha. Pasó el criterio completo en **9/12**
 
 Duplicar en U5 el peso de RH seca mejoró por signo en seis tramos. Ninguno superó el margen y los seis intervalos incluyeron cero. [Métricas del piloto](progreso_u4_geografica.json).
 
+La U5 con pesos temporales uniformes redujo el RMSE de humedad general, seca y saturada en los seis tramos, con T/U/V idénticas a V18. Pasaron dos tramos por margen. V18 sigue siendo el candidato que conserva la referencia de entrega. [Métricas completas](progreso_u4_geografica.json).
+
 ```bash
 python -m train.diagnosticar_v18
 ```
