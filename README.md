@@ -269,3 +269,14 @@ El M4 Pro ejecuta en la GPU de MLX los rasgos espaciales del GFS, la CNN y el co
 Para reproducir exactamente una corrida histórica, fija `CORDILLERA_TORCH_DEVICE=cpu` y usa una carpeta de caché nueva si cambias de dispositivo. CUDA/ROCm, MPS y CPU entrenan con PyTorch; MLX sigue siendo una ruta aparte de inferencia, y el Neural Engine/otras NPU aún no tienen adaptador de entrenamiento. La selección automática comprueba disponibilidad, no estima si cada modelo cabe en la memoria libre. El hardware de entrenamiento probado aquí es el M4 Pro; CUDA/ROCm deben validarse en la máquina que los ejecute. [PyTorch CUDA](https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_available.html) · [Instalación MLX](https://ml-explore.github.io/mlx/build/html/install.html)
 
 La [skill Cordillera](.agents/skills/cordillera/SKILL.md) y el [registro de continuidad](CONTINUIDAD.md) indican cómo reproducir y evaluar la siguiente variante.
+
+### Cordillera V16
+
+V16 corrige el viento este-oeste por celda usando errores causales de V14 MPS. Ganó **10 de 12** tramos y empató dos. El delta local promedio fue **+0,000125**. [Validación y reproducibilidad](CONTINUIDAD.md#candidato-v16-mps)
+
+```bash
+python -m train.experimento_v16
+python -m train.experimento_v16 --exportar
+```
+
+El [notebook V16](train/candidato_v16.ipynb) usa los cuatro archivos oficiales, las cachés causales de V12–V14 y el checkpoint V14 MPS. El CSV de 646 800 filas se guarda en `salidas/candidato_v16_mps/`. El puntaje de Kaggle queda pendiente.

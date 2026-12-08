@@ -35,6 +35,7 @@ Consulta la [guía del equipo](docs/GUIA_EQUIPO.md) para el análisis de las bas
 | [train/entrenar_v13.py](train/entrenar_v13.py) y [train/experimento_v13.py](train/experimento_v13.py) | Reproducen v13, con U2, U3 y U4; el checkpoint final v12 no es requisito para entrenar v13. |
 | [train/entrenar_v14.py](train/entrenar_v14.py) y [train/experimento_v14.py](train/experimento_v14.py) | Reproducen v14, que parte del checkpoint v13 y añade M1 y U5; genera artefactos en `salidas/candidato_v14/`. |
 | [train/experimento_v15.py](train/experimento_v15.py) y [train/entrenar_v15.py](train/entrenar_v15.py) | Evalúan una corrección causal por canal sobre v14. Solo exportan V15 si mejora al menos uno de los 12 tramos comparados y no retrocede en ninguno; dos registros corresponden al corte adicional. |
+| [train/experimento_v16.py](train/experimento_v16.py) y [train/candidato_v16.ipynb](train/candidato_v16.ipynb) | Reutilizan las cachés MPS de V12–V14 para ajustar U por celda y verificar los 12 tramos antes de exportar. |
 | [train/probar_humedad.py](train/probar_humedad.py) | Compara calibradores y recuperación vectorial de residuos de RH con pronósticos causales. |
 | [train/probar_moe.py](train/probar_moe.py) | Reentrena expertos por cortes, compara selectores binarios y calibradores de residuos. Guarda RMSE, reglas y errores en extremos por ventana. |
 | [train/candidato_v4.ipynb](train/candidato_v4.ipynb) y [train/sectorizar.py](train/sectorizar.py) | Reproducen los expertos meteorológicos por sector y el CSV v4. El backtest de mayo corre con `--mayo`. |

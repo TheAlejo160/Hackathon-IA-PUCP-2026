@@ -311,3 +311,7 @@ El backtest causal comparó el ensamble V14 MPS con su corrección por canal. El
 | `2024062300` | 0,422988 | 0,422957 | −0,000031 |
 
 En el corte principal, el RMSE de RH subió de **8,34028 a 8,36583 pp**. En el corte adicional, el RMSE de RH saturada bajó de **9,11325 a 9,02223 pp**, mientras el skill conjunto bajó **0,0000315**. V15 no cumplió el criterio de exportación. [Resultado y reproducción](CONTINUIDAD.md#resultado-del-backtest-v15-mps--7-de-diciembre-de-2026)
+
+### Candidato V16 MPS
+
+La calibración de U con estadísticos por celda y penalización de PyTorch corrigió más tramos que el selector V15. En las 12 comparaciones, ganó 10 y empató dos. Las otras tres variables conservan los valores del CSV V14 MPS. En el corte principal de junio, el RMSE de U bajó **0,00081 m/s** y el skill global subió **0,00009105**. La ganancia más alta de skill fue **+0,00028788** en el horario CSV del 1 de junio. El CSV conserva la validación de formato y el orden de IDs. [Resultados y hashes](CONTINUIDAD.md#candidato-v16-mps)

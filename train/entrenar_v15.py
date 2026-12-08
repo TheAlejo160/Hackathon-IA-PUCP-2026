@@ -51,36 +51,8 @@ def verificar_paridad_csv_v14(datos, ruta_csv, prediccion, tiempos, forma):
         raise ValueError("La inferencia NumPy del checkpoint V14 no coincide con su CSV verificado.")
 
 
-def ejecutar(datos, base_v11, base_v14, estado_v15, destino):
-    if not estado_v15.is_file():
-        raise FileNotFoundError(f"V15 no aprobó el backtest o falta su estado: {estado_v15}")
-    ruta_resultados = estado_v15.with_name("resultados_v15.json")
-    resultados = json.loads(ruta_resultados.read_text(encoding="utf-8"))
-    if resultados["resumen"]["aceptado"] is not True or not aprobado(resultados["detalle"]):
-        raise ValueError("El informe V15 no acredita los 12 tramos requeridos para exportar.")
-    if not base_v14.is_file():
-        raise FileNotFoundError(f"No existe el checkpoint V14: {base_v14}")
-    csv_v14 = base_v14.parent / "submission_v14.csv"
-    if not csv_v14.is_file():
-        raise FileNotFoundError(f"Falta el CSV verificado del checkpoint V14: {csv_v14}")
-    destino.mkdir(parents=True, exist_ok=True)
-    ruta_csv = destino / "submission_v15.csv"
-    ruta_modelo = destino / "correccion_v15.npz"
-    ruta_verificacion = destino / "verificacion_v15.json"
-    if any(ruta.exists() for ruta in (ruta_csv, ruta_modelo, ruta_verificacion)):
-        raise FileExistsError(f"El destino ya contiene artefactos V15: {destino}")
-
-    hash_base = sha256(base_v14)
-    with np.load(estado_v15, allow_pickle=False) as f:
-        hash_esperado = str(f["base_v14_sha256"].item())
-        reglas = f["arboles"]
-        version_rasgos = int(f["caracteristicas_version"])
-    if hash_base != hash_esperado or hash_base != resultados["base_v14_sha256"]:
-        raise ValueError("El checkpoint V14 no coincide con el usado para validar la corrección.")
-    if version_rasgos != 1 or reglas.shape != (4, 6):
-        raise ValueError("El estado V15 tiene una versión o forma de características desconocida.")
-    arboles = [ArbolBinarioExpertos.deserializar(regla) for regla in reglas]
-
+def inferir_v14(datos, base_v11, base_v14):
+    """Reconstruye el ensamble V14 y sus diferencias por experto."""
     with np.load(datos / "static.npz", allow_pickle=False) as f:
         grilla = Grilla(f)
     with np.load(datos / "train.npz", allow_pickle=False) as f:
@@ -112,8 +84,42 @@ def ejecutar(datos, base_v11, base_v14, estado_v15, destino):
         + PESO_V14_M1 * (m1 - base)
     )
     pred_v14[..., 0] = np.clip(pred_v14[..., 0], 0.0, 100.0)
-    verificar_paridad_csv_v14(datos, csv_v14, pred_v14, tiempos, grilla.forma)
     deltas = np.stack((u2, u3, u4, u5, m1), axis=-1) - pred_v14[..., None]
+    return grilla, x, h, tiempos, pred_v14, deltas
+
+
+def ejecutar(datos, base_v11, base_v14, estado_v15, destino):
+    if not estado_v15.is_file():
+        raise FileNotFoundError(f"V15 no aprobó el backtest o falta su estado: {estado_v15}")
+    ruta_resultados = estado_v15.with_name("resultados_v15.json")
+    resultados = json.loads(ruta_resultados.read_text(encoding="utf-8"))
+    if resultados["resumen"]["aceptado"] is not True or not aprobado(resultados["detalle"]):
+        raise ValueError("El informe V15 no acredita los 12 tramos requeridos para exportar.")
+    if not base_v14.is_file():
+        raise FileNotFoundError(f"No existe el checkpoint V14: {base_v14}")
+    csv_v14 = base_v14.parent / "submission_v14.csv"
+    if not csv_v14.is_file():
+        raise FileNotFoundError(f"Falta el CSV verificado del checkpoint V14: {csv_v14}")
+    destino.mkdir(parents=True, exist_ok=True)
+    ruta_csv = destino / "submission_v15.csv"
+    ruta_modelo = destino / "correccion_v15.npz"
+    ruta_verificacion = destino / "verificacion_v15.json"
+    if any(ruta.exists() for ruta in (ruta_csv, ruta_modelo, ruta_verificacion)):
+        raise FileExistsError(f"El destino ya contiene artefactos V15: {destino}")
+
+    hash_base = sha256(base_v14)
+    with np.load(estado_v15, allow_pickle=False) as f:
+        hash_esperado = str(f["base_v14_sha256"].item())
+        reglas = f["arboles"]
+        version_rasgos = int(f["caracteristicas_version"])
+    if hash_base != hash_esperado or hash_base != resultados["base_v14_sha256"]:
+        raise ValueError("El checkpoint V14 no coincide con el usado para validar la corrección.")
+    if version_rasgos != 1 or reglas.shape != (4, 6):
+        raise ValueError("El estado V15 tiene una versión o forma de características desconocida.")
+    arboles = [ArbolBinarioExpertos.deserializar(regla) for regla in reglas]
+
+    grilla, x, h, tiempos, pred_v14, deltas = inferir_v14(datos, base_v11, base_v14)
+    verificar_paridad_csv_v14(datos, csv_v14, pred_v14, tiempos, grilla.forma)
     rasgos = caracteristicas_v15(grilla, x, h, pred_v14)
     pred_v15 = aplicar_expertos(pred_v14, rasgos, deltas, arboles)
 

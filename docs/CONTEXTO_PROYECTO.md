@@ -56,6 +56,8 @@ El selector experimental de `train/probar_moe.py` aplica una división binaria p
 
 El ciclo de mejora supervisada compara pronósticos con WRF oficial, estudia sus errores, ajusta la corrección y repite con otras fechas. DeepSeek-R1 usa recompensas verificables en un contexto de aprendizaje por refuerzo. En Cordillera la señal directa es el error por variable. Un LLM opcional del visor puede convertir preguntas libres a una consulta estructurada, validada antes de calcular sobre el mapa. El CSV y el mapa provienen del mismo modelo meteorológico. [DeepSeek-R1](https://arxiv.org/abs/2501.12948)
 
+V16 ajusta el error de U por celda con PyTorch usando los pronósticos causales de V14. Reutiliza el historial enlazado y las cinco ramas expertas de V14. El aporte se reduce cuando la componente U estimada es débil. [Backtest y exportación V16](../CONTINUIDAD.md#candidato-v16-mps)
+
 V11 sigue siendo la referencia desplegada en el visor. V12, V13, V14 y V15 se entrenan por separado y escriben en `salidas/`; no cambian los pesos de producto. [Resultados, hashes y validación](../CONTINUIDAD.md)
 
 ## Reproducción y entrega
