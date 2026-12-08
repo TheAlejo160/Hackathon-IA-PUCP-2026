@@ -18,7 +18,7 @@ La comparación local aplica la corrección V17 a ambos controles y usa la U5 co
 
 El piloto U4 geográfica mejoró los cinco tramos frente a V18. Dos quedaron por debajo de +0,0005, por lo que se rechazó. [Métricas por tramo y canal](progreso_u4_geografica.json) · [Comando, criterio y continuidad](../CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento).
 
-Quitar el término escalar en U5 ganó tres tramos por signo y ninguno por margen. La pérdida vectorial redujo el RMSE de rapidez en viento fuerte en los cinco tramos, pero ninguno superó el margen de *skill*. [Métricas y resultados](progreso_u4_geografica.json).
+Quitar el término escalar en U5 ganó tres tramos por signo y ninguno por margen. La pérdida vectorial redujo el RMSE de rapidez en viento fuerte en los cinco tramos, pero ninguno superó el margen de *skill*. Aplicar esa variante solo con GFS ≥6 m/s tuvo un efecto menor a 0,00000029 y se descartó. [Métricas y resultados](progreso_u4_geografica.json).
 
 ```bash
 python -m train.diagnosticar_v18
