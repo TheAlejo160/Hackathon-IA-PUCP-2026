@@ -319,12 +319,9 @@ if __name__ == "__main__":
                 parser.error("V17 usa NumPy y --pesos-v14 para seleccionar el checkpoint V14.")
             from app.modelo_v17 import CORRECCION_V17, PESOS_V14, ModeloV17
 
+            # Inferencia NumPy pura: no requiere PyTorch ni pandas (ver app/modelo_v17.py).
             try:
                 modelo = ModeloV17(args.pesos_v14 or PESOS_V14, args.correccion_v17 or CORRECCION_V17)
-            except ModuleNotFoundError as error:
-                if error.name not in ("torch", "pandas"):
-                    raise
-                parser.error("V17 requiere PyTorch y pandas para importar el código compartido del exportador.")
             except (OSError, ValueError, KeyError) as error:
                 parser.error(str(error))
         elif args.pesos_v14 is not None or args.correccion_v17 is not None:

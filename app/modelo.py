@@ -94,6 +94,18 @@ def predecir_lote(grilla, estado, x, horas, pasar):
 class Modelo:
     def __init__(self, ruta=PESOS, motor="numpy"):
         self.ruta = Path(ruta)
+        if self.ruta.suffix.lower() == ".json":
+            # Manifiesto V14/V17: varios checkpoints verificados por SHA-256, solo NumPy.
+            from app.modelo_v17 import ModeloV17
+
+            with np.load(ROOT / "data" / "static.npz", allow_pickle=False) as archivo:
+                self.grilla = Grilla(archivo)
+            if motor != "numpy":
+                print(f"V14/V17 se ejecuta con NumPy; se ignora --motor {motor}.", flush=True)
+            self.estado = {}
+            self.alternativo = ModeloV17.desde_manifiesto(self.ruta, self.grilla)
+            self.id_modelo = self.alternativo.id_modelo  # misma caché que --modelo v17
+            return
         with np.load(self.ruta, allow_pickle=False) as archivo:
             self.estado = dict(archivo)
         with np.load(ROOT / "data" / "static.npz", allow_pickle=False) as archivo:

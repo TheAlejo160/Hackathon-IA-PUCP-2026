@@ -1,0 +1,9 @@
+{
+  "version": "v17",
+  "descripcion": "V14 MPS + corrección V17 (Ridge H0 + RFF sobre V10). Envío Kaggle 0,50664 informado. Rutas relativas a models/.",
+  "v14": {"ruta": "../salidas/candidato_v14_mps/cordillera_v14.npz", "sha256": "0a2176c8e7b83717b63d835720ee871304851388f4bbe1d257bac0a7a01cdcfe"},
+  "v11": {"ruta": "cordillera_v11.npz", "sha256": "d79d95cd2ed9a35989d9aa085112bc6fef74b5acc910f4111282b95db88a75dc"},
+  "v10": {"ruta": "cordillera_v10.npz", "sha256": "1b1b11608040961fa45b44039d7fb1f0aaa4abf79c8bb401f659ae31a882949c"},
+  "correccion": {"ruta": "../salidas/candidato_v17_mps/correccion_v17.npz", "sha256": "2f06de88a132446c149f473d91b3516fa90c6c63041edfdf71c7111296717aa6"},
+  "submission_v17_sha256": "1129e2e994d448de12dca7fd0bf8d6fbe167a3bb0ddff98fa5e9bde7f73b8cba"
+}
