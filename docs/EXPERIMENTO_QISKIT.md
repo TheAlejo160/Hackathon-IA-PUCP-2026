@@ -38,6 +38,40 @@ Otra opción es un *quantum kernel*: el circuito calcula similitudes entre muest
 
 Una medición cuántica es probabilística en hardware real. El ruido y el número de *shots* pueden cambiar la salida entre ejecuciones. La transpilación adapta el circuito a las instrucciones y conectividad del backend; por eso hay que registrar el circuito original y el compilado, profundidad, puertas de dos qubits, backend, shots y semilla cuando exista.
 
+### Flujo propuesto de entrenamiento e inferencia
+
+El diagrama muestra el experimento aislado: Qiskit aprende una corrección sobre predicciones V14 causales; los controles clásicos usan los mismos rasgos y cortes. El holdout participa solo en la decisión, no en el ajuste. Si el candidato no supera los gates, el sistema conserva V14.
+
+```mermaid
+flowchart TD
+    A["train.npz oficial<br/>GFS + WRF"]
+    B["Generar V14 causal out-of-fold<br/>cada bloque excluye su WRF"]
+    C["Preparar rasgos compactos<br/>GFS, V14, relieve y hora"]
+    D["Objetivo de entrenamiento<br/>WRF - V14"]
+    E["Qiskit Machine Learning<br/>QNN pequeña + TorchConnector"]
+    F["Ajuste supervisado de parámetros<br/>rasgos + objetivo WRF - V14"]
+    G["Inferencia local<br/>estima corrección residual"]
+    P["Candidato<br/>V14 + corrección"]
+    H["Controles clásicos<br/>V14, Ridge, RFF y MLP"]
+    I["Backtest temporal pareado<br/>desarrollo + holdout reservado"]
+    J{"¿Supera epsilon,<br/>guardrails y pruebas?"}
+    K["Rechazar rama cuántica<br/>mantener V14"]
+    L["Registrar hashes, parámetros,<br/>métricas, coste y dispositivo"]
+    M["Reentrenar candidato aprobado<br/>con datos autorizados"]
+    N["Exportar CSV e integrar producto<br/>con inferencia y pesos coherentes"]
+
+    A --> B --> C
+    C --> E --> F
+    D --> F
+    F --> G --> P --> I
+    C --> H --> I
+    I --> J
+    J -- "No" --> K
+    J -- "Sí" --> L --> M --> N
+```
+
+En la primera ejecución, Qiskit debe usar un simulador local. El hardware remoto no forma parte de este flujo de entrenamiento por defecto ni debe ser un requisito de inferencia del producto.
+
 ## Diseño recomendado para Cordillera
 
 ### 1. Preparar muestras causales
