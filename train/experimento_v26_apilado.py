@@ -60,7 +60,7 @@ def piezas_desarrollo(datos):
             r = ramas | {"u4": u4, "u5": u5}
             return corregir(mezcla(v11, r), u5, c["cero"], c["h0"], c["rff"])
 
-        piezas[clave[:10]] = dict(bloque=c["bloque"], prediccion=prediccion, u4=ramas["u4"], u5=ramas["u5"],
+        piezas[clave[:10]] = dict(clave=clave, bloque=c["bloque"], prediccion=prediccion, u4=ramas["u4"], u5=ramas["u5"],
                                   u4geo=nuevas["u4geo"], u5ancha=nuevas["u5ancha"], p18=c["p18"])
     return piezas, t
 
@@ -84,7 +84,7 @@ def piezas_abril(datos, t_ref):
         def prediccion(u4, u5, base=base, neutras=neutras):
             return mezcla(base, neutras | {"u4": u4, "u5": u5})
 
-        piezas[corte] = dict(bloque=bloque, prediccion=prediccion, u4=ramas["u4"], u5=ramas["u5"],
+        piezas[corte] = dict(clave=corte + "i", bloque=bloque, prediccion=prediccion, u4=ramas["u4"], u5=ramas["u5"],
                              u4geo=ramas["u4geo"], u5ancha=ramas["u5ancha"], p18=prediccion(ramas["u4"], ramas["u5"]))
     return piezas, t
 

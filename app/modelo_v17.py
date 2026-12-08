@@ -962,7 +962,7 @@ class ModeloV17:
 
     def __init__(self, pesos_v14=PESOS_V14, correccion_v17=CORRECCION_V17, *,
                  pesos_v11=PESOS_V11, pesos_v10=PESOS_V10, grilla=None, hashes=None, ruta=None,
-                 estados_v18=None, destino_v23=None, destino_v25=None):
+                 estados_v18=None, destino_v23=None, destino_v25=None, alfas=None):
         rutas_v18 = tuple(Path(r).resolve() for r in estados_v18) if estados_v18 is not None else ()
         if destino_v23 is not None and destino_v25 is not None:
             raise ValueError("Elige un destino V23 o V25.")
@@ -970,9 +970,13 @@ class ModeloV17:
         posiciones_v18 = ESTADOS_V18
         if destino_reemplazos is not None:
             variante = "v25" if destino_v25 is not None else "v23"
+            if alfas is not None:
+                # V26: interpola por canal entre las ramas U4/U5 de V18 y U4geo/U5ancha.
+                variante = "v26"
             if rutas_v18 or correccion_v17 is None:
                 raise ValueError(f"{variante.upper()} requiere sus propios estados U4/U5 y la corrección V17.")
-            posiciones_v18 = ESTADOS_V18[:4] + (ESTADOS_V18[6:] if variante == "v25" else ())
+            posiciones_v18 = {"v23": ESTADOS_V18[:4], "v25": ESTADOS_V18[:4] + ESTADOS_V18[6:],
+                              "v26": ESTADOS_V18}[variante]
             rutas_v18 = tuple(r.resolve() for r in posiciones_v18)
         if rutas_v18 and correccion_v17 is None:
             raise ValueError("V18 requiere la corrección V17.")
@@ -997,6 +1001,12 @@ class ModeloV17:
             self.hashes.update(hashes_v23)
             huellas.extend(bytes.fromhex(digest) for digest in hashes_v23.values())
             self.version = variante
+        self.alfas = None
+        if alfas is not None:
+            if destino_reemplazos is None:
+                raise ValueError("V26 requiere los estados U4geo/U5ancha exportados.")
+            self.alfas = {k: np.asarray(alfas[k], dtype=np.float32).reshape(4) for k in ("a4", "a5")}
+            huellas.append(json.dumps({k: v.tolist() for k, v in self.alfas.items()}, sort_keys=True).encode())
         self.id_modelo = hashlib.sha256(self.version.encode() + b"".join(huellas)).hexdigest()
 
         if grilla is None:
@@ -1040,6 +1050,13 @@ class ModeloV17:
         manifiesto = _verificar_exportacion(destino, "v25", ESTADOS_V18[:4] + ESTADOS_V18[6:])
         return cls(destino_v25=destino, ruta=manifiesto)
 
+    @classmethod
+    def desde_v26(cls, alfas, destino=DESTINO_V25):
+        """V26: estados finales de V18 y los U4geo/U5ancha verificados de la exportación V25."""
+        destino = Path(destino).resolve()
+        manifiesto = _verificar_exportacion(destino, "v25", ESTADOS_V18[:4] + ESTADOS_V18[6:])
+        return cls(destino_v23=destino, alfas=alfas, ruta=manifiesto)
+
     def _predecir_rama(self, rama, predictor, x, h, *, usar_reemplazos=True):
         reemplazos = self.estados_v23.get(rama) if usar_reemplazos else None
         original = self.estado_v14 | reemplazos[0] if reemplazos else self.estado_v14
@@ -1061,7 +1078,12 @@ class ModeloV17:
         predecir_u5 = predecir_u5_ancha_numpy if self.estados_v23 else predecir_u5_numpy
         u4 = self._predecir_rama("u4", predecir_u4, x, h)
         u5 = self._predecir_rama("u5", predecir_u5, x, h)
-        if self.version == "v25":
+        if self.version == "v26":
+            u4_v18 = self._predecir_rama("u4", predecir_u4_numpy, x, h, usar_reemplazos=False)
+            u5_v18 = self._predecir_rama("u5", predecir_u5_numpy, x, h, usar_reemplazos=False)
+            u4 = u4_v18 + self.alfas["a4"] * (u4 - u4_v18)
+            u5 = u5_v18 + self.alfas["a5"] * (u5 - u5_v18)
+        elif self.version == "v25":
             u5_v18 = self._predecir_rama("u5", predecir_u5_numpy, x, h, usar_reemplazos=False)
             u5_v18[..., :2] = u5[..., :2]
             u5 = u5_v18
