@@ -1,4 +1,4 @@
-"""Piloto causal de U5 con más peso para RH seca, aplicado solo a la humedad de V18."""
+"""Pilotos causales de U5 aplicados solo a la humedad de V18."""
 import argparse
 import fcntl
 import json
@@ -15,10 +15,12 @@ from train import experimento_v23 as v23
 from train.continuar_u4_geografica import publicar
 from train.diagnosticar_humedad_v18 import EXPERIMENTOS, mezcla, reconstruir
 from train.diagnosticar_v18 import corregir
+from train.entrenar_u5_vectorial import entrenar_u5_vectorial
 
 CORTES = ("2024051600", "2024061600")
 PESO_RH_SECA = 0.70
 DESTINO = v18.SALIDAS / "experimentos_u5_rh_seca_mps"
+DESTINO_TERMO = v18.SALIDAS / "experimentos_u5_termodinamica_mps"
 
 
 def verificar_controles(datos):
@@ -44,9 +46,11 @@ def verificar_controles(datos):
     return huellas
 
 
-def evaluar(datos, destino):
+def evaluar(datos, destino, termodinamica=False):
     inicio = perf_counter()
     huellas = verificar_controles(datos)
+    if termodinamica:
+        huellas |= v18._huellas((Path(__file__).with_name("entrenar_u5_vectorial.py"),))
     cortes, tiempos, x, h, (g, terreno, y) = reconstruir(datos)
     informe_v23 = v23.DESTINO / "desarrollo_v23.json"
     referencia = {(f["corte"], f["tramo"]): f["v18"]["skill"]
@@ -54,7 +58,12 @@ def evaluar(datos, destino):
     cache = destino / "cache"
     cache.mkdir(parents=True, exist_ok=True)
     dispositivo = v18._mps()
-    entrenador = partial(v18.ENTRENADORES["u5"], peso_seco=PESO_RH_SECA)
+    if termodinamica:
+        entrenador = partial(entrenar_u5_vectorial, solo_termodinamica=True)
+        nombre, parametros = "u5_termodinamica", {"objetivo": "RH y T", "peso_rh_seca": 0.35}
+    else:
+        entrenador = partial(v18.ENTRENADORES["u5"], peso_seco=PESO_RH_SECA)
+        nombre, parametros = "u5_rh_seca", {"peso_rh_seca": PESO_RH_SECA}
     entrenamientos, filas = {}, []
     for corte in CORTES:
         contexto = cortes[corte]
@@ -62,8 +71,8 @@ def evaluar(datos, destino):
         entrada = g, terreno, x, h, y[:n_ent], tiempos
         mapas = []
         for semilla in v18.semillas_rama("u5", corte)[1:]:
-            ruta = cache / f"{corte}-u5-rh-seca-{semilla}.npz"
-            firma = json.dumps([huellas, str(torch.__version__), corte, semilla, PESO_RH_SECA], sort_keys=True)
+            ruta = cache / f"{corte}-{nombre}-{semilla}.npz"
+            firma = json.dumps([huellas, str(torch.__version__), corte, semilla, parametros], sort_keys=True)
             pred, costo = v18._cache_causal(ruta, entrenador, entrada, bloque["idx"], corte, semilla, dispositivo, firma)
             if costo["n_ent"] != n_ent:
                 raise ValueError(f"Horas de ajuste inesperadas: {ruta}")
@@ -81,8 +90,8 @@ def evaluar(datos, destino):
         for fila in v23.comparar(bloque, contexto["p18"], pred, tiempos):
             if not np.isclose(fila["v18"]["skill"], referencia[corte, fila["tramo"]], rtol=0, atol=1e-10):
                 raise ValueError("El piloto no reproduce el score de control V18.")
-            fila["u5_rh_seca"] = fila.pop("v23")
-            print(f"{corte} · {fila['tramo']} · Δ RH seca−V18 {fila['delta_skill']:+.8f}", flush=True)
+            fila[nombre] = fila.pop("v23")
+            print(f"{corte} · {fila['tramo']} · Δ {nombre}−V18 {fila['delta_skill']:+.8f}", flush=True)
             filas.append(fila)
 
     esperados = {(c, t) for c in CORTES for t in v18.TRAMOS}
@@ -95,7 +104,7 @@ def evaluar(datos, destino):
         "entrenamientos": entrenamientos,
         "resumen": {
             "piloto": pasa and all(map(v23.pasa, filas)), "tramos_medidos": len(filas),
-            "peso_rh_seca": PESO_RH_SECA, "epsilon": v18.DELTA_MINIMO,
+            **parametros, "epsilon": v18.DELTA_MINIMO,
             "regresion_relativa_maxima": v18.REGRESION_MAXIMA, "holdout_independiente_medido": False,
             "git": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=v18.ROOT, text=True).strip(),
             "segundos": round(perf_counter() - inicio, 2),
@@ -107,15 +116,19 @@ def evaluar(datos, destino):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
-    parser.add_argument("--destino", type=Path, default=DESTINO)
+    parser.add_argument("--destino", type=Path)
+    parser.add_argument("--termodinamica", action="store_true")
     parser.add_argument("--publicar-main", action="store_true")
     args = parser.parse_args()
-    args.destino.mkdir(parents=True, exist_ok=True)
+    destino = args.destino or (DESTINO_TERMO if args.termodinamica else DESTINO)
+    destino.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
-    with (args.destino / ".ejecucion.lock").open("a") as lock:
+    with (destino / ".ejecucion.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        informe = args.destino / "resultados_u5_rh_seca.json"
-        reporte = v18._leer_json(informe) if informe.exists() else evaluar(args.datos.resolve(), args.destino)
+        nombre = "u5_termodinamica" if args.termodinamica else "u5_rh_seca"
+        informe = destino / f"resultados_{nombre}.json"
+        reporte = v18._leer_json(informe) if informe.exists() else evaluar(args.datos.resolve(), destino, args.termodinamica)
         v18._guardar_json(informe, reporte)
         if args.publicar_main:
-            publicar(reporte, "piloto U5 con más peso para RH seca")
+            etiqueta = "piloto U5 supervisado solo con RH y T" if args.termodinamica else "piloto U5 con más peso para RH seca"
+            publicar(reporte, etiqueta)

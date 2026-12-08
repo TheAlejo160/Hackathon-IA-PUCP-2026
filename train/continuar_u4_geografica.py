@@ -31,7 +31,7 @@ def publicar(reporte, etapa):
     for fila in reporte["detalle"]:
         publicable = {k: fila[k] for k in ("corte", "tramo", "horas", "delta_skill")}
         candidatos = ("v17", "v18", "u4_geografica", "u5_sin_rapidez", "u5_vectorial", "u5_vectorial_gfs",
-                      "u5_rh_seca")
+                      "u5_rh_seca", "u5_termodinamica")
         for candidato in candidatos:
             if candidato in fila:
                 publicable[candidato] = {m: fila[candidato][m] for m in METRICAS}
@@ -48,7 +48,8 @@ def publicar(reporte, etapa):
     }
     if "resumen" in reporte:
         claves = ("piloto", "tramos_medidos", "epsilon", "regresion_relativa_maxima",
-                  "holdout_independiente_medido", "git", "segundos", "factor_geo", "umbral_gfs_ms", "peso_rh_seca")
+                  "holdout_independiente_medido", "git", "segundos", "factor_geo", "umbral_gfs_ms", "peso_rh_seca",
+                  "objetivo")
         historial[etapa]["resumen"] = {k: reporte["resumen"][k] for k in claves if k in reporte["resumen"]}
     _guardar_json(publico, historial)
     git("add", "--", str(INDICE))

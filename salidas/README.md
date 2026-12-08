@@ -22,6 +22,8 @@ Quitar el término escalar en U5 ganó tres tramos por signo y ninguno por marge
 
 V23 combinó U4 geográfica con U5 ancha. Pasó el criterio completo en **9/12** tramos de desarrollo. En la comparación de abril con V10 causal en ambos lados, el intervalo de *skill* para el horario CSV incluyó cero. El diagnóstico por rama vincula la regresión en viento fuerte del 23 de junio con U5 ancha. Aplicar U5 ancha solo a RH eliminó esa regresión, pero pasó **10/12** y también se descartó. [Decisión de V23](experimentos_v23_mps/resultados_v23.json) · [Atribución por rama](experimentos_v23_mps/atribucion_v23.json).
 
+Duplicar en U5 el peso de RH seca mejoró por signo en seis tramos. Ninguno superó el margen y los seis intervalos incluyeron cero. [Métricas del piloto](progreso_u4_geografica.json).
+
 ```bash
 python -m train.diagnosticar_v18
 ```

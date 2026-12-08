@@ -32,8 +32,9 @@ def perdida_vectorial(pred, wrf, viento_fuerte, peso_temporal, escala):
 def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, idx_val,
                     *, base_ch=32, base_sin=48, peso_sat=0.55, peso_seco=0.35, peso_viento=0.45,
                     peso_rapidez=0.15, peso_bce=0.05, ema_decay=0.992,
-                    epocas=40, lr=1.3e-3, wd=2.5e-2, lote=32, semilla=1901, dispositivo=None):
-    """Conserva el entrenamiento U5 y cambia solo la pérdida auxiliar de viento."""
+                    epocas=40, lr=1.3e-3, wd=2.5e-2, lote=32, semilla=1901, dispositivo=None,
+                    solo_termodinamica=False):
+    """Conserva U5 y cambia la pérdida para viento vectorial o RH/T exclusivamente."""
     if dispositivo is None:
         dispositivo = dispositivo_entrenamiento()
     preparar_entrenamiento(dispositivo, semilla)
@@ -138,11 +139,15 @@ def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, id
             ext_rh = 1.0 + peso_seco * rb[:, 0:1] + peso_sat * rb[:, 1:2]
             ext_uv = 1.0 + peso_viento * rb[:, 2:3]
             w_ext = torch.cat((ext_rh, torch.ones_like(ext_rh), ext_uv, ext_uv), dim=1)
-            loss_reg = (err2 * w_ext * wb).mean()
+            errores = err2 * w_ext * wb
+            clasificacion = F.binary_cross_entropy_with_logits(logits, rb, reduction="none") * wb
 
-            loss_rap = perdida_vectorial(pred_fis, yb, rb[:, 2:3], wb, esc_rap) * w_rap_norm
-            loss_bce = (F.binary_cross_entropy_with_logits(logits, rb, reduction="none") * wb).mean()
-            loss = loss_reg + peso_rapidez * loss_rap + peso_bce * loss_bce
+            if solo_termodinamica:
+                # Conserva el peso efectivo por canal del objetivo original.
+                loss = 0.5 * errores[:, :2].mean() + (2.0 / 3.0) * peso_bce * clasificacion[:, :2].mean()
+            else:
+                loss_rap = perdida_vectorial(pred_fis, yb, rb[:, 2:3], wb, esc_rap) * w_rap_norm
+                loss = errores.mean() + peso_rapidez * loss_rap + peso_bce * clasificacion.mean()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(modelo.parameters(), 2.0)
             opt.step()
