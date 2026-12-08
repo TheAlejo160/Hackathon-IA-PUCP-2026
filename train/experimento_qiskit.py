@@ -85,7 +85,8 @@ class EstimadorVectorial(StatevectorEstimator):
         base = np.arange(1 << QUIBITS)
         posiciones = {p: i for i, p in enumerate(circuito.parameters)}
         operaciones = []
-        for puerta, bits, _ in circuito.data:
+        for instruccion in circuito.data:
+            puerta, bits = instruccion.operation, instruccion.qubits
             q = circuito.find_bit(bits[0]).index
             if puerta.name == "ry":
                 i0 = base[(base & (1 << q)) == 0]
