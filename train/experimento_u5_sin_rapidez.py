@@ -72,7 +72,10 @@ def preparar(datos, destino, vectorial=False):
             v18._guardar_json(destino / "avance.json", entrenamientos)
     manifiesto = registro | {"entrenamientos": entrenamientos, "hipotesis": nombre_variante}
     v18._guardar_json(destino / "resultados_v18.json", manifiesto)
+    return comparar(datos, destino, nombre_variante, inicio)
 
+
+def comparar(datos, destino, nombre_variante, inicio):
     referencia = diagnosticar(datos, BASE, destino / "control.json")
     variante = diagnosticar(datos, destino, destino / "variante.json")
     coincidencias = {(f["corte"], f["tramo"]): f for f in referencia["detalle"]}

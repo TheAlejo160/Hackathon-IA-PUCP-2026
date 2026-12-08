@@ -60,6 +60,8 @@ El ejecutor espera a que el control V18 libere su bloqueo, conserva las semillas
 - **Siguiente piloto U5.** Quitar solo la pérdida escalar auxiliar de rapidez (peso **0,15 → 0**) en las dos semillas extra U5 de cada corte de junio. Conservar semilla U5 original, MSE por canal, pesos por extremos, preprocesamiento, ramas U2–U4/M1 y correctores V17. El término escalar usa la rapidez en todos los regímenes y puede entrar en tensión con el ajuste de U/V. Esta ablación mide ese efecto antes de plantear una pérdida vectorial. La variante necesita superar **+0,0005** y el límite de **0,5 %** por canal y extremo en los cinco tramos. Son ventanas de desarrollo; este piloto no exporta un CSV.
 - **U5 sin penalización escalar, rechazada.** Se verificaron los hashes de las cuatro semillas. En **17 min 45 s** ganó tres tramos por signo y ninguno por margen. Los deltas frente a V18 fueron **+0,00027491**, **+0,00025673**, **−0,00019610**, **+0,00027413** y **−0,00020791**. [Métricas completas](salidas/progreso_u4_geografica.json).
 - **Piloto U5 vectorial.** Mantiene el peso auxiliar **0,15** y reemplaza el término de rapidez escalar por **1,5 × error paralelo² + 0,25 × error perpendicular²** al vector WRF. El término solo actúa con rapidez WRF de **8 m/s o más**, durante el entrenamiento. Se reentrenan las mismas cuatro semillas extra de junio. Se conservan el MSE, el resto del ensamble y el criterio del piloto anterior. El entrenador experimental comparte la arquitectura de U5 y mantiene intacto el código fijado por los hashes de V18.
+- **U5 vectorial rechazada tras 17 min 48 s.** Redujo el RMSE de rapidez en viento fuerte en los cinco tramos, entre **0,00831 y 0,01646 m/s**. El *skill* empeoró en los dos tramos del 1 de junio y ninguno alcanzó el margen de **+0,0005**. Gemini Hydrogen comprobó las ecuaciones, la máscara usada solo en el entrenamiento y el control pareado.
+- **Prueba de aplicación por régimen.** Usar la salida U5 vectorial solo para U/V donde la rapidez interpolada del GFS de la hora actual sea de al menos **6 m/s**. Conservar RH/T, el resto de celdas, la semilla U5 original y las demás ramas. La regla se eligió tras ver el piloto vectorial y se mide en los mismos cinco tramos de desarrollo. El criterio de aceptación se conserva. Reutiliza los mapas y no reentrena.
 
 ```bash
 python -m train.validar_u4_siguiente mezcla --publicar-main
@@ -68,6 +70,7 @@ CORDILLERA_TORCH_DEVICE=mps python -u -m train.validar_u4_siguiente mayo --corte
 CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_v18_adicional --publicar-main
 CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_u5_sin_rapidez --publicar-main
 CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_u5_sin_rapidez --vectorial --publicar-main
+python -m train.experimento_u5_vectorial_gfs --publicar-main
 ```
 
 El puntaje de V17 y el puesto son datos informados por el equipo, aún sin recibo adjunto. La métrica oficial es un *skill score* normalizado contra la climatología; no es RMSE y no se traduce directamente desde las ventanas locales. El público y el privado evalúan particiones distintas. No uses el 12/12 local como pronóstico del leaderboard.
