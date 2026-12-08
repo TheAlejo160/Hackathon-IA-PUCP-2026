@@ -29,11 +29,17 @@ def perdida_vectorial(pred, wrf, viento_fuerte, peso_temporal, escala):
     return (penalizacion * viento_fuerte * peso_temporal).mean()
 
 
+def presion_vapor(rh, t_k):
+    """Presión de vapor (hPa) por Magnus con las constantes de U5 (17,67; 243,5 °C)."""
+    t_c = (t_k - 273.15).clamp(-35.0, 45.0)
+    return 6.112 * torch.exp(17.67 * t_c / (t_c + 243.5)) * rh.clamp(0.0, 100.0) / 100.0
+
+
 def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, idx_val,
                     *, base_ch=32, base_sin=48, peso_sat=0.55, peso_seco=0.35, peso_viento=0.45,
                     peso_rapidez=0.15, peso_bce=0.05, ema_decay=0.992,
                     epocas=40, lr=1.3e-3, wd=2.5e-2, lote=32, semilla=1901, dispositivo=None,
-                    solo_termodinamica=False):
+                    solo_termodinamica=False, peso_vapor=0.0):
     """Conserva U5 y cambia la pérdida para viento vectorial o RH/T exclusivamente."""
     if dispositivo is None:
         dispositivo = dispositivo_entrenamiento()
@@ -64,6 +70,11 @@ def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, id
     ref_clima = np.sqrt(np.mean((y_all[ent] - clima_base[h_all[ent]]) ** 2, axis=(0, 1), dtype=np.float64)).clip(1e-3).astype(np.float32)
     peso_ch = ((esc_error / ref_clima) ** 2).astype(np.float32)
     peso_ch /= peso_ch.mean()
+    if peso_vapor:
+        # Escala del término auxiliar: RMS de la anomalía horaria de e WRF, solo con horas previas al corte.
+        e_ent = presion_vapor(torch.from_numpy(y_all[ent, :, 0]), torch.from_numpy(y_all[ent, :, 1])).numpy()
+        clima_e = np.stack([e_ent[h_all[ent] == k].mean(0) for k in range(24)])
+        esc_vapor = float(np.sqrt(np.mean((e_ent - clima_e[h_all[ent]]) ** 2, dtype=np.float64)))
 
     base_anclada_ent = (clima_des[h_all[ent]] + anom_gfs_ent).astype(np.float32)
     base_anclada_val = (clima_des[h_all[idx_val]] + anom_gfs_val).astype(np.float32)
@@ -145,6 +156,15 @@ def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, id
             if solo_termodinamica:
                 # Conserva el peso efectivo por canal del objetivo original.
                 loss = 0.5 * errores[:, :2].mean() + (2.0 / 3.0) * peso_bce * clasificacion[:, :2].mean()
+            elif peso_vapor:
+                # Pérdida U5 de V14 sin cambios (rapidez escalar) más el término de presión de vapor.
+                rap_p = torch.sqrt(pred_fis[:, 2:3].square() + pred_fis[:, 3:4].square() + 1e-4)
+                rap_y = torch.sqrt(yb[:, 2:3].square() + yb[:, 3:4].square() + 1e-4)
+                loss_rap = (((rap_p - rap_y) / esc_rap).square() * ext_uv * wb).mean() * w_rap_norm
+                loss = errores.mean() + peso_rapidez * loss_rap + peso_bce * clasificacion.mean()
+                error_e = (presion_vapor(pred_fis[:, 0:1], pred_fis[:, 1:2])
+                           - presion_vapor(yb[:, 0:1], yb[:, 1:2])) / esc_vapor
+                loss = loss + peso_vapor * (error_e.square() * w_ch_t[:, 0:1] * ext_rh * wb).mean()
             else:
                 loss_rap = perdida_vectorial(pred_fis, yb, rb[:, 2:3], wb, esc_rap) * w_rap_norm
                 loss = errores.mean() + peso_rapidez * loss_rap + peso_bce * clasificacion.mean()

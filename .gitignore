@@ -33,6 +33,9 @@ gfs_cache.npz
 !/salidas/experimentos_v23_mps/
 /salidas/experimentos_v23_mps/*
 !/salidas/experimentos_v23_mps/*_v23.json
+!/salidas/experimentos_v24_vapor_mps/
+/salidas/experimentos_v24_vapor_mps/*
+!/salidas/experimentos_v24_vapor_mps/2024*.json
 **/*/salidas/
 
 # Materiales de participación y transcripción local
