@@ -16,9 +16,11 @@ data/*
 *.csv
 hackathon-ia-pucp-2026.zip
 
-# Caché del GFS y salidas del producto
+# Caché del GFS y artefactos generados. El índice de progreso sí se versiona.
 gfs_cache.npz
-salidas/
+/salidas/*
+!/salidas/README.md
+**/*/salidas/
 
 # Materiales de participación y transcripción local
 /docs/materiales-oficiales/

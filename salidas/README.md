@@ -1,0 +1,23 @@
+# Salidas y progreso de Cordillera
+
+Actualización del 8 de diciembre de 2026, Lima. [Historial desde V1](../CONTINUIDAD.md) · [Pesos publicados hasta V18](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026/releases/tag/artefactos-2026-12-08).
+
+| Medición | V17 | V18 |
+| --- | ---: | ---: |
+| Kaggle público, informado por el equipo | 0,50664 | 0,50886 |
+| Corte causal del 16 de junio, horario del CSV | 0,40500141 | 0,40646102 |
+| Corte causal del 16 de junio, tramo de control | 0,42655527 | 0,42675683 |
+| Corte causal del 16 de junio, todas las horas | 0,40047321 | 0,40206197 |
+
+La comparación local aplica la corrección V17 a ambos controles y usa la U5 correspondiente a cada ensamble. Los datos de ajuste son anteriores al corte. La mejora del tramo de control (**+0,00020156**) queda bajo el margen **+0,0005**. Estas ventanas se usaron durante el desarrollo.
+
+- **CSV de V18 en local** · `salidas/candidato_v18_mps/submission_v18.csv`, 646 800 filas y SHA-256 `df1a5d78978caa16280fa95bcefe8be99d1169af4e0bb160fd16e95723b1fc8b`.
+- **Pesos de V18** · Descarga `cordillera-v18-pesos.tar.gz` y `verificacion_v18.json` desde el release público. El manifiesto identifica los pesos base y la corrección V17 por sus hashes.
+- **CSV y cachés para el equipo** · El [borrador de referencias internas](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026/releases/tag/untagged-ad294c94bd4ed3f038c5) contiene 17 CSV locales verificados y ocho cachés causales de V18. Está disponible para colaboradores con permiso de escritura. Los cuatro datos originales se obtienen desde Kaggle. [Carpeta de datos](../data/README.md).
+- **Ciclo siguiente después de V18** · Está en ejecución la ampliación del control causal al corte del 1 de junio. El primer paso usa MPS y reutiliza las ocho predicciones del 16 de junio. La validación de una variante requiere los doce tramos históricos y un periodo independiente para promoverla.
+
+```bash
+python -m train.diagnosticar_v18
+```
+
+El diagnóstico reproduce V17, reconstruye V18 desde las ocho semillas del corte y registra *skill*, RMSE, sesgo y extremos. Consulta `salidas/experimentos_v19_base_v18_mps/diagnostico_v18.json` después de ejecutarlo.
