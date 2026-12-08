@@ -1,0 +1,505 @@
+{
+  "fase": "independiente (2024041600, base V10 causal, sin corrección V17)",
+  "n_ent": 1262,
+  "entrenamientos": {
+    "2024041600i-u4-1724": {
+      "params": 486911,
+      "tiempo_ent_s": 145.95,
+      "ms_24_cpu": 96.71,
+      "n_ent": 1262,
+      "sha256": "052c5b1d5f58569cae721c30582990e89a0ebd93b46df0696b25b683b3938118",
+      "reutilizado": false
+    },
+    "2024041600i-u4-11724": {
+      "params": 486911,
+      "tiempo_ent_s": 146.17,
+      "ms_24_cpu": 92.08,
+      "n_ent": 1262,
+      "sha256": "44a89d304188a9b57e649c9e1a6e09dc0dd808e41414cda87d8c7abae7afdb2d",
+      "reutilizado": false
+    },
+    "2024041600i-u4-21724": {
+      "params": 486911,
+      "tiempo_ent_s": 144.6,
+      "ms_24_cpu": 99.61,
+      "n_ent": 1262,
+      "sha256": "e2af3fcee56a4d4b9c212a9f0e6c60a0db6c188dcf80ac4b3d9d182458200cc9",
+      "reutilizado": false
+    },
+    "2024041600i-u4geo-1724": {
+      "params": 486911,
+      "tiempo_ent_s": 151.6,
+      "ms_24_cpu": 97.32,
+      "n_ent": 1262,
+      "sha256": "318dbb91c9ead8624c7082e68578cb862da81080220deecb12081f856c530a16",
+      "reutilizado": false
+    },
+    "2024041600i-u4geo-11724": {
+      "params": 486911,
+      "tiempo_ent_s": 168.05,
+      "ms_24_cpu": 99.31,
+      "n_ent": 1262,
+      "sha256": "d241f34435884ff3eba590dc6a2159820c0bcf2ca36f823d0798098bdb5a575b",
+      "reutilizado": false
+    },
+    "2024041600i-u4geo-21724": {
+      "params": 486911,
+      "tiempo_ent_s": 162.95,
+      "ms_24_cpu": 97.69,
+      "n_ent": 1262,
+      "sha256": "9634900eccce20091838fb0d1aa5b5c5606fa22e831be3ece5f1ee6582f81cb0",
+      "reutilizado": false
+    },
+    "2024041600i-u5-1930": {
+      "params": 645589,
+      "tiempo_ent_s": 260.29,
+      "ms_24_cpu": 122.19,
+      "n_ent": 1262,
+      "sha256": "26869decf49c3cfec1a7a556c9552aeda3a8c17c7217758d36031061fb82098f",
+      "reutilizado": false
+    },
+    "2024041600i-u5-11930": {
+      "params": 645589,
+      "tiempo_ent_s": 253.74,
+      "ms_24_cpu": 119.0,
+      "n_ent": 1262,
+      "sha256": "581ba094de1fb50b8f5f893226fb434cf6bb7d35b3d0146b425a45ec3eb8886f",
+      "reutilizado": false
+    },
+    "2024041600i-u5-21930": {
+      "params": 645589,
+      "tiempo_ent_s": 257.19,
+      "ms_24_cpu": 113.8,
+      "n_ent": 1262,
+      "sha256": "aeb8174ef96f5d384189b43e351ca67c9ad8e878f8d69e7ae8986109737d2349",
+      "reutilizado": false
+    },
+    "2024041600i-u5ancha-1930": {
+      "params": 1273965,
+      "tiempo_ent_s": 331.84,
+      "ms_24_cpu": 179.64,
+      "n_ent": 1262,
+      "sha256": "43253f67826e3909fad8c81f69bbf8d09b41b8682878bb67a540802f59882135",
+      "reutilizado": false
+    },
+    "2024041600i-u5ancha-11930": {
+      "params": 1273965,
+      "tiempo_ent_s": 329.98,
+      "ms_24_cpu": 178.34,
+      "n_ent": 1262,
+      "sha256": "466d51b92df5cd520887de2313ecc9c2b34273af96479eb7c56ff172795904c0",
+      "reutilizado": false
+    },
+    "2024041600i-u5ancha-21930": {
+      "params": 1273965,
+      "tiempo_ent_s": 360.47,
+      "ms_24_cpu": 175.75,
+      "n_ent": 1262,
+      "sha256": "8c84d6aecc27376cb3fe288bbabbae9de30b6d1c214cc4dd2621089d6561092a",
+      "reutilizado": false
+    }
+  },
+  "detalle": [
+    {
+      "corte": "2024041600",
+      "tramo": "horario CSV",
+      "horas": 87,
+      "rmse_climatologia": {
+        "RH": 9.173407169357787,
+        "T": 1.08917082416734,
+        "U": 1.7943157972878467,
+        "V": 1.371483264843709
+      },
+      "delta_skill": 0.0008403223664219528,
+      "delta_rmse": {
+        "RH": -0.037615897822074196,
+        "T": 0.0011652944349670458,
+        "U": -0.000695641105498801,
+        "V": 7.824039377091196e-05
+      },
+      "delta_rmse_relativo": {
+        "RH": -0.005334396471427281,
+        "T": 0.0015867700313675057,
+        "U": -0.0005080327836054602,
+        "V": 6.509454361209154e-05
+      },
+      "v18": {
+        "skill": 0.22938375527571275,
+        "skill_canal": {
+          "RH": 0.23130249624923116,
+          "T": 0.32574265894698773,
+          "U": 0.2368768693207105,
+          "V": 0.12361299658592118
+        },
+        "rmse": {
+          "RH": 7.051575191974738,
+          "T": 0.7343814238555886,
+          "U": 1.369283888653607,
+          "V": 1.2019501087089355
+        },
+        "sesgo": {
+          "RH": 1.3313332708413796,
+          "T": -0.037951445681316705,
+          "U": -0.0439889298068609,
+          "V": -0.08258324748158556
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 20,
+            "sesgo": 11.71365,
+            "rmse": 16.51353
+          },
+          "RH_saturada": {
+            "n": 50253,
+            "sesgo": -3.90913,
+            "rmse": 6.28806
+          },
+          "U_viento_intenso": {
+            "n": 4680,
+            "sesgo": 0.75561,
+            "rmse": 3.30621
+          },
+          "V_viento_intenso": {
+            "n": 4680,
+            "sesgo": 0.58584,
+            "rmse": 2.15859
+          },
+          "rapidez_viento_intenso": {
+            "n": 4680,
+            "sesgo": -2.38263,
+            "rmse": 3.19031
+          }
+        }
+      },
+      "v23": {
+        "skill": 0.2302240776421347,
+        "skill_canal": {
+          "RH": 0.23540303350083414,
+          "T": 0.32467276760477526,
+          "U": 0.23726456088902326,
+          "V": 0.1235559485739064
+        },
+        "rmse": {
+          "RH": 7.013959294152664,
+          "T": 0.7355467182905556,
+          "U": 1.3685882475481081,
+          "V": 1.2020283491027064
+        },
+        "sesgo": {
+          "RH": 1.3894856641260693,
+          "T": -0.03692147434135292,
+          "U": -0.04075929973696219,
+          "V": -0.08091735509491421
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 20,
+            "sesgo": 11.66504,
+            "rmse": 16.40975
+          },
+          "RH_saturada": {
+            "n": 50253,
+            "sesgo": -3.8037,
+            "rmse": 6.19613
+          },
+          "U_viento_intenso": {
+            "n": 4680,
+            "sesgo": 0.76534,
+            "rmse": 3.29672
+          },
+          "V_viento_intenso": {
+            "n": 4680,
+            "sesgo": 0.59285,
+            "rmse": 2.16742
+          },
+          "rapidez_viento_intenso": {
+            "n": 4680,
+            "sesgo": -2.3804,
+            "rmse": 3.19038
+          }
+        }
+      },
+      "extremos_rmse_relativo": {
+        "RH_seca": -0.006285,
+        "RH_saturada": -0.01462,
+        "rapidez_viento_intenso": 2.2e-05
+      },
+      "ic95_dias": [
+        0.00019125,
+        0.00147613
+      ]
+    },
+    {
+      "corte": "2024041600",
+      "tramo": "control",
+      "horas": 31,
+      "rmse_climatologia": {
+        "RH": 8.215518045503643,
+        "T": 1.0246204273982138,
+        "U": 1.7823121809762508,
+        "V": 1.3599226876100932
+      },
+      "delta_skill": -0.00022221195741656263,
+      "delta_rmse": {
+        "RH": -0.02796146468575511,
+        "T": 0.0030755711953487364,
+        "U": 0.0014751896919549257,
+        "V": 0.0006296301787216407
+      },
+      "delta_rmse_relativo": {
+        "RH": -0.004148826944222277,
+        "T": 0.004294803827173088,
+        "U": 0.0010981453052131185,
+        "V": 0.0005420897517743428
+      },
+      "v18": {
+        "skill": 0.21823723717162702,
+        "skill_canal": {
+          "RH": 0.17964912970105795,
+          "T": 0.3010929144296215,
+          "U": 0.24628998752563191,
+          "V": 0.14591691703019682
+        },
+        "rmse": {
+          "RH": 6.739607378585577,
+          "T": 0.7161144767287612,
+          "U": 1.3433465361568282,
+          "V": 1.1614869616346088
+        },
+        "sesgo": {
+          "RH": 0.753804692914409,
+          "T": 0.004426021613597556,
+          "U": -0.03709668297400309,
+          "V": -0.00548962155653138
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 11,
+            "sesgo": 7.34715,
+            "rmse": 12.78896
+          },
+          "RH_saturada": {
+            "n": 20884,
+            "sesgo": -3.80487,
+            "rmse": 6.33494
+          },
+          "U_viento_intenso": {
+            "n": 1572,
+            "sesgo": 0.93143,
+            "rmse": 3.49644
+          },
+          "V_viento_intenso": {
+            "n": 1572,
+            "sesgo": 0.67161,
+            "rmse": 1.92487
+          },
+          "rapidez_viento_intenso": {
+            "n": 1572,
+            "sesgo": -2.3813,
+            "rmse": 3.23508
+          }
+        }
+      },
+      "v23": {
+        "skill": 0.21801502521421046,
+        "skill_canal": {
+          "RH": 0.18305262349547047,
+          "T": 0.2980912456036755,
+          "U": 0.245462304413941,
+          "V": 0.14545392734375506
+        },
+        "rmse": {
+          "RH": 6.7116459138998215,
+          "T": 0.7191900479241099,
+          "U": 1.3448217258487831,
+          "V": 1.1621165918133305
+        },
+        "sesgo": {
+          "RH": 0.8231912450432542,
+          "T": 0.003084167520649893,
+          "U": -0.03463794348091917,
+          "V": -0.004540063963848619
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 11,
+            "sesgo": 7.6676,
+            "rmse": 13.08472
+          },
+          "RH_saturada": {
+            "n": 20884,
+            "sesgo": -3.71931,
+            "rmse": 6.26139
+          },
+          "U_viento_intenso": {
+            "n": 1572,
+            "sesgo": 0.93598,
+            "rmse": 3.49847
+          },
+          "V_viento_intenso": {
+            "n": 1572,
+            "sesgo": 0.67087,
+            "rmse": 1.92449
+          },
+          "rapidez_viento_intenso": {
+            "n": 1572,
+            "sesgo": -2.3766,
+            "rmse": 3.23548
+          }
+        }
+      },
+      "extremos_rmse_relativo": {
+        "RH_seca": 0.023126,
+        "RH_saturada": -0.01161,
+        "rapidez_viento_intenso": 0.000124
+      },
+      "ic95_dias": [
+        -0.00099989,
+        0.00045628
+      ]
+    },
+    {
+      "corte": "2024041600",
+      "tramo": "todas las horas",
+      "horas": 258,
+      "rmse_climatologia": {
+        "RH": 9.36456228457055,
+        "T": 1.1162160944277308,
+        "U": 1.8502552717453895,
+        "V": 1.4163639944955733
+      },
+      "delta_skill": 0.000838139229845436,
+      "delta_rmse": {
+        "RH": -0.031130351114776467,
+        "T": 0.000963175222449153,
+        "U": -0.0008319838294508219,
+        "V": -0.0006253519579155764
+      },
+      "delta_rmse_relativo": {
+        "RH": -0.004321853488684581,
+        "T": 0.0012735835617959702,
+        "U": -0.000580160010097496,
+        "V": -0.0004972109433794772
+      },
+      "v18": {
+        "skill": 0.22255974511339882,
+        "skill_canal": {
+          "RH": 0.23082263353746424,
+          "T": 0.3224683668471292,
+          "U": 0.22493978385343172,
+          "V": 0.11200819621556979
+        },
+        "rmse": {
+          "RH": 7.203009356120362,
+          "T": 0.7562717134091395,
+          "U": 1.434059250845309,
+          "V": 1.2577196182874448
+        },
+        "sesgo": {
+          "RH": 1.4049118009614636,
+          "T": -0.03062904009089555,
+          "U": -0.04608820909267877,
+          "V": -0.08638204641338143
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 89,
+            "sesgo": 10.11079,
+            "rmse": 13.90668
+          },
+          "RH_saturada": {
+            "n": 153244,
+            "sesgo": -3.94517,
+            "rmse": 6.306
+          },
+          "U_viento_intenso": {
+            "n": 14015,
+            "sesgo": 0.61041,
+            "rmse": 3.55091
+          },
+          "V_viento_intenso": {
+            "n": 14015,
+            "sesgo": 0.61706,
+            "rmse": 2.27277
+          },
+          "rapidez_viento_intenso": {
+            "n": 14015,
+            "sesgo": -2.59474,
+            "rmse": 3.46632
+          }
+        }
+      },
+      "v23": {
+        "skill": 0.22339788434324426,
+        "skill_canal": {
+          "RH": 0.23414690542212757,
+          "T": 0.321605473696549,
+          "U": 0.2253894427962575,
+          "V": 0.11244971545804272
+        },
+        "rmse": {
+          "RH": 7.171879005005586,
+          "T": 0.7572348886315886,
+          "U": 1.4332272670158581,
+          "V": 1.2570942663295293
+        },
+        "sesgo": {
+          "RH": 1.4698999608194803,
+          "T": -0.02927105812346741,
+          "U": -0.04272860822328888,
+          "V": -0.08437975892781457
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 89,
+            "sesgo": 10.33573,
+            "rmse": 13.89504
+          },
+          "RH_saturada": {
+            "n": 153244,
+            "sesgo": -3.8377,
+            "rmse": 6.2171
+          },
+          "U_viento_intenso": {
+            "n": 14015,
+            "sesgo": 0.62228,
+            "rmse": 3.53344
+          },
+          "V_viento_intenso": {
+            "n": 14015,
+            "sesgo": 0.62325,
+            "rmse": 2.27251
+          },
+          "rapidez_viento_intenso": {
+            "n": 14015,
+            "sesgo": -2.59012,
+            "rmse": 3.46066
+          }
+        }
+      },
+      "extremos_rmse_relativo": {
+        "RH_seca": -0.000837,
+        "RH_saturada": -0.014098,
+        "rapidez_viento_intenso": -0.001633
+      },
+      "ic95_dias": [
+        5.307e-05,
+        0.0015353
+      ]
+    }
+  ],
+  "protocolo": {
+    "declarado": "2026-12-08 16:10 Lima, antes de combinar los mapas y de entrenar el bloque del 1 de abril",
+    "cambio": {
+      "u4": "U4 geográfica (todas las salidas)",
+      "u5": "U5 ancha 48/64 solo en RH y T",
+      "resto": "pesos, semillas, M1, V11 y corrección V17 idénticos a V18"
+    },
+    "origen": "atribución V23 en desarrollo: U5 ancha mejora T el 16 may y su viento rompe el 23 jun",
+    "desarrollo": "12 tramos con Δskill > +0,0005 frente a V18; RMSE relativo por canal y en RH seca, RH saturada y rapidez ≥8 m/s ≤ +0,5 %",
+    "independiente": "1–16 abr 2024 (ajuste con horas < 1 abr; base V10 causal, sin V17), horario CSV y todas las horas: Δskill > 0, límite inferior del IC95 bootstrap por días > 0, regresión por canal ≤ +0,5 %. Se informan también extremos y el bloque 16 abr, ya visto por V23.",
+    "delta_minimo": 0.0005,
+    "regresion_maxima": 0.005
+  },
+  "segundos": 1.4
+}

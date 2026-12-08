@@ -1,0 +1,98 @@
+{
+  "2024040100i-u4-1701": {
+    "params": 486911,
+    "tiempo_ent_s": 64.42,
+    "ms_24_cpu": 111.86,
+    "n_ent": 903,
+    "sha256": "60fce33bd92b6a3d1dbed32cc22e9e32070f68de4523d7efd4e85f85bf2c57ab",
+    "reutilizado": false
+  },
+  "2024040100i-u4-11701": {
+    "params": 486911,
+    "tiempo_ent_s": 64.85,
+    "ms_24_cpu": 109.85,
+    "n_ent": 903,
+    "sha256": "bfaa1e0674f06c5cf71ba1671e6ce3ea8742f56953702ec0ccface1d1a972b30",
+    "reutilizado": false
+  },
+  "2024040100i-u4-21701": {
+    "params": 486911,
+    "tiempo_ent_s": 66.92,
+    "ms_24_cpu": 119.75,
+    "n_ent": 903,
+    "sha256": "2fd47d25bc82c0605677d4f946f81b4007815e2da42ccaea01e90129ffa9d242",
+    "reutilizado": false
+  },
+  "2024040100i-u4geo-1701": {
+    "params": 486911,
+    "tiempo_ent_s": 85.47,
+    "ms_24_cpu": 113.93,
+    "n_ent": 903,
+    "sha256": "f6cb34af60f0b2a3b4f7f6e188a090d7dba0781770140ccd0998134a3ff6e9bd",
+    "reutilizado": false
+  },
+  "2024040100i-u4geo-11701": {
+    "params": 486911,
+    "tiempo_ent_s": 77.2,
+    "ms_24_cpu": 109.92,
+    "n_ent": 903,
+    "sha256": "62dccb4dc1d5220d4a2d28a8d9f3aa47a149c3d1c40a6caa043ccb24650edce5",
+    "reutilizado": false
+  },
+  "2024040100i-u4geo-21701": {
+    "params": 486911,
+    "tiempo_ent_s": 78.71,
+    "ms_24_cpu": 110.25,
+    "n_ent": 903,
+    "sha256": "e293f921bbafa3bd7997dafb21fb1f3d61deb55b18259dbc292e0baf9e3681bb",
+    "reutilizado": false
+  },
+  "2024040100i-u5-1901": {
+    "params": 645589,
+    "tiempo_ent_s": 95.74,
+    "ms_24_cpu": 140.83,
+    "n_ent": 903,
+    "sha256": "4be16894624e040eab32c93c324c50d710354a8be6c89d498377282b387ae8bf",
+    "reutilizado": false
+  },
+  "2024040100i-u5-11901": {
+    "params": 645589,
+    "tiempo_ent_s": 95.39,
+    "ms_24_cpu": 141.63,
+    "n_ent": 903,
+    "sha256": "ea214b6127d72038fafdf46dc063100c43add8c01f0b23114e99b27170f0892c",
+    "reutilizado": false
+  },
+  "2024040100i-u5-21901": {
+    "params": 645589,
+    "tiempo_ent_s": 95.67,
+    "ms_24_cpu": 141.54,
+    "n_ent": 903,
+    "sha256": "c102927c92b4569c03289c199a959d0bdccb54a37388c54776679cde61287114",
+    "reutilizado": false
+  },
+  "2024040100i-u5ancha-1901": {
+    "params": 1273965,
+    "tiempo_ent_s": 150.5,
+    "ms_24_cpu": 236.23,
+    "n_ent": 903,
+    "sha256": "1e0c37094cb2e3c4900ca71605b46c841545a91cb69949399b95dca9f2b03b0a",
+    "reutilizado": false
+  },
+  "2024040100i-u5ancha-11901": {
+    "params": 1273965,
+    "tiempo_ent_s": 151.06,
+    "ms_24_cpu": 238.61,
+    "n_ent": 903,
+    "sha256": "3de66d10956b916bd7eb69dc66e2a452b021aab054453bc22885493f12641bfd",
+    "reutilizado": false
+  },
+  "2024040100i-u5ancha-21901": {
+    "params": 1273965,
+    "tiempo_ent_s": 150.53,
+    "ms_24_cpu": 235.34,
+    "n_ent": 903,
+    "sha256": "74be0154491145d08a3d5aada996a7229af1682dddc3b9b7b670aa84c8082818",
+    "reutilizado": false
+  }
+}

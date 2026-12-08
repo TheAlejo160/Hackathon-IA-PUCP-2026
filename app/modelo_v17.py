@@ -1,4 +1,4 @@
-"""Inferencia NumPy de V14, de la corrección V17 y de los ensambles V18 y V23.
+"""Inferencia NumPy de V14, de la corrección V17 y de los ensambles V18, V23 y V25.
 
 Lo usan el visor (``--modelo v17`` o ``--pesos models/cordillera_v17.json``), el notebook de
 envío y ``train/verificar_v17.py``. El manifiesto JSON fija rutas y SHA-256:
@@ -47,6 +47,7 @@ ESTADOS_V18 = tuple(
     for semilla in semillas
 )
 DESTINO_V23 = ROOT / "salidas" / "candidato_v23_mps"
+DESTINO_V25 = ROOT / "salidas" / "candidato_v25_mps"
 SEMILLAS_V23 = {"u4geo": (1701, 11701, 21701), "u5ancha": (1901, 11901, 21901)}
 
 
@@ -933,14 +934,27 @@ def _cargar_estados_v23(destino):
     return estados, hashes
 
 
+def _verificar_exportacion(destino, version, estados_v18):
+    manifiesto = destino / f"verificacion_{version}.json"
+    esperados = json.loads(manifiesto.read_text(encoding="utf-8"))["sha256"]
+    archivos = (ESTATICOS, PESOS_V10, PESOS_V11, PESOS_V14, CORRECCION_V17,
+                *estados_v18, *rutas_estados_v23(destino))
+    for ruta in archivos:
+        clave = str(ruta.relative_to(ROOT) if ruta.is_relative_to(ROOT) else ruta)
+        if sha256(ruta) != esperados.get(clave):
+            raise ValueError(f"SHA-256 del insumo {version.upper()} no coincide: {ruta}")
+    return manifiesto
+
+
 class ModeloV17:
-    """V14 (V11 + U2..U5 + M1) con corrección V17 y ensambles V18/V23 en NumPy.
+    """V14 (V11 + U2..U5 + M1) con corrección V17 y ensambles V18/V23/V25 en NumPy.
 
     - ``ModeloV17(pesos_v14, correccion_v17)``: rutas directas (``--modelo v17`` del visor).
       Con ``correccion_v17=None`` el modelo es V14 puro.
     - ``ModeloV17(estados_v18=ESTADOS_V18)``: V18 (``--modelo v18`` del visor).
       Las rutas siguen el orden U2, U3, U4, U5, con dos semillas por rama.
     - ``ModeloV17.desde_v23(destino)``: V23 con los estados del exportador verificados.
+    - ``ModeloV17.desde_v25(destino)``: V25 con U5 ancha en RH/T y U5 de V18 en U/V.
     - ``ModeloV17.desde_manifiesto(ruta)``: rutas y SHA-256 fijados en un JSON
       (``--pesos models/cordillera_v17.json``).
     ``predecir`` devuelve ``(horas, 70, 35, 4)``; ``predecir_detalle`` da la base y su corrección.
@@ -948,12 +962,18 @@ class ModeloV17:
 
     def __init__(self, pesos_v14=PESOS_V14, correccion_v17=CORRECCION_V17, *,
                  pesos_v11=PESOS_V11, pesos_v10=PESOS_V10, grilla=None, hashes=None, ruta=None,
-                 estados_v18=None, destino_v23=None):
+                 estados_v18=None, destino_v23=None, destino_v25=None):
         rutas_v18 = tuple(Path(r).resolve() for r in estados_v18) if estados_v18 is not None else ()
-        if destino_v23 is not None:
+        if destino_v23 is not None and destino_v25 is not None:
+            raise ValueError("Elige un destino V23 o V25.")
+        destino_reemplazos = destino_v25 if destino_v25 is not None else destino_v23
+        posiciones_v18 = ESTADOS_V18
+        if destino_reemplazos is not None:
+            variante = "v25" if destino_v25 is not None else "v23"
             if rutas_v18 or correccion_v17 is None:
-                raise ValueError("V23 requiere sus propios estados U4/U5 y la corrección V17.")
-            rutas_v18 = tuple(r.resolve() for r in ESTADOS_V18[:4])
+                raise ValueError(f"{variante.upper()} requiere sus propios estados U4/U5 y la corrección V17.")
+            posiciones_v18 = ESTADOS_V18[:4] + (ESTADOS_V18[6:] if variante == "v25" else ())
+            rutas_v18 = tuple(r.resolve() for r in posiciones_v18)
         if rutas_v18 and correccion_v17 is None:
             raise ValueError("V18 requiere la corrección V17.")
         self.archivos = {"v14": Path(pesos_v14), "v11": Path(pesos_v11)}
@@ -967,17 +987,16 @@ class ModeloV17:
         huellas = [bytes.fromhex(self.hashes[p]) for p in orden] + [bytes.fromhex(sha256(ESTATICOS))]
         self.estados_v18 = {}
         if rutas_v18:
-            posiciones = ESTADOS_V18 if destino_v23 is None else ESTADOS_V18[:4]
-            self.estados_v18, hashes_v18 = _cargar_estados_v18(rutas_v18, posiciones)
+            self.estados_v18, hashes_v18 = _cargar_estados_v18(rutas_v18, posiciones_v18)
             self.hashes.update(hashes_v18)
             huellas.extend(bytes.fromhex(digest) for digest in hashes_v18.values())
             self.version = "v18"
         self.estados_v23 = {}
-        if destino_v23 is not None:
-            self.estados_v23, hashes_v23 = _cargar_estados_v23(Path(destino_v23))
+        if destino_reemplazos is not None:
+            self.estados_v23, hashes_v23 = _cargar_estados_v23(Path(destino_reemplazos))
             self.hashes.update(hashes_v23)
             huellas.extend(bytes.fromhex(digest) for digest in hashes_v23.values())
-            self.version = "v23"
+            self.version = variante
         self.id_modelo = hashlib.sha256(self.version.encode() + b"".join(huellas)).hexdigest()
 
         if grilla is None:
@@ -1012,18 +1031,17 @@ class ModeloV17:
     @classmethod
     def desde_v23(cls, destino=DESTINO_V23):
         destino = Path(destino).resolve()
-        manifiesto = destino / "verificacion_v23.json"
-        esperados = json.loads(manifiesto.read_text(encoding="utf-8"))["sha256"]
-        archivos = (ESTATICOS, PESOS_V10, PESOS_V11, PESOS_V14, CORRECCION_V17,
-                    *ESTADOS_V18[:4], *rutas_estados_v23(destino))
-        for ruta in archivos:
-            clave = str(ruta.relative_to(ROOT) if ruta.is_relative_to(ROOT) else ruta)
-            if sha256(ruta) != esperados.get(clave):
-                raise ValueError(f"SHA-256 del insumo V23 no coincide: {ruta}")
+        manifiesto = _verificar_exportacion(destino, "v23", ESTADOS_V18[:4])
         return cls(destino_v23=destino, ruta=manifiesto)
 
-    def _predecir_rama(self, rama, predictor, x, h):
-        reemplazos = self.estados_v23.get(rama)
+    @classmethod
+    def desde_v25(cls, destino=DESTINO_V25):
+        destino = Path(destino).resolve()
+        manifiesto = _verificar_exportacion(destino, "v25", ESTADOS_V18[:4] + ESTADOS_V18[6:])
+        return cls(destino_v25=destino, ruta=manifiesto)
+
+    def _predecir_rama(self, rama, predictor, x, h, *, usar_reemplazos=True):
+        reemplazos = self.estados_v23.get(rama) if usar_reemplazos else None
         original = self.estado_v14 | reemplazos[0] if reemplazos else self.estado_v14
         adicionales = reemplazos[1:] if reemplazos else self.estados_v18.get(rama)
         mapa = predictor(self.grilla, original, x, h)
@@ -1043,6 +1061,10 @@ class ModeloV17:
         predecir_u5 = predecir_u5_ancha_numpy if self.estados_v23 else predecir_u5_numpy
         u4 = self._predecir_rama("u4", predecir_u4, x, h)
         u5 = self._predecir_rama("u5", predecir_u5, x, h)
+        if self.version == "v25":
+            u5_v18 = self._predecir_rama("u5", predecir_u5_numpy, x, h, usar_reemplazos=False)
+            u5_v18[..., :2] = u5[..., :2]
+            u5 = u5_v18
         m1 = predecir_m1_numpy(self.grilla, self.estado_v14, x, h)
         pred = (
             base

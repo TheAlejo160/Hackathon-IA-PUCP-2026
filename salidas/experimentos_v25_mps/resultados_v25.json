@@ -1,0 +1,24 @@
+{
+  "protocolo": {
+    "declarado": "2026-12-08 16:10 Lima, antes de combinar los mapas y de entrenar el bloque del 1 de abril",
+    "cambio": {
+      "u4": "U4 geográfica (todas las salidas)",
+      "u5": "U5 ancha 48/64 solo en RH y T",
+      "resto": "pesos, semillas, M1, V11 y corrección V17 idénticos a V18"
+    },
+    "origen": "atribución V23 en desarrollo: U5 ancha mejora T el 16 may y su viento rompe el 23 jun",
+    "desarrollo": "12 tramos con Δskill > +0,0005 frente a V18; RMSE relativo por canal y en RH seca, RH saturada y rapidez ≥8 m/s ≤ +0,5 %",
+    "independiente": "1–16 abr 2024 (ajuste con horas < 1 abr; base V10 causal, sin V17), horario CSV y todas las horas: Δskill > 0, límite inferior del IC95 bootstrap por días > 0, regresión por canal ≤ +0,5 %. Se informan también extremos y el bloque 16 abr, ya visto por V23.",
+    "delta_minimo": 0.0005,
+    "regresion_maxima": 0.005
+  },
+  "resumen": {
+    "tramos_desarrollo": 12,
+    "desarrollo_aprobados": 12,
+    "delta_medio_desarrollo": 0.0009178548383699433,
+    "delta_minimo_desarrollo": 0.0005611328946097949,
+    "independiente_aprobado": false,
+    "aprobado": false
+  },
+  "git": "60a0473e11476b54ca6c5cb72d32796030ed98c9"
+}

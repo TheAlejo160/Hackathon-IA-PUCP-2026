@@ -130,6 +130,7 @@ def main():
         datos = args.datos.resolve()
         informe = desarrollo(datos) if args.fase == "desarrollo" else independiente(datos, args.corte)
         informe |= {"protocolo": PROTOCOLO, "segundos": round(perf_counter() - inicio, 1)}
+        informe = json.loads(json.dumps(informe, default=lambda o: o.item()))  # escalares NumPy del tramo control
         v18._guardar_json(DESTINO / f"{nombre}.json", informe)
         ok = sum(v23.pasa(f, exigir_ic=args.fase == "independiente") for f in informe["detalle"])
         print(json.dumps({"tramos": len(informe["detalle"]), "aprobados": ok}), flush=True)

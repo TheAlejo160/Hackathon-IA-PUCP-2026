@@ -308,7 +308,7 @@ if __name__ == "__main__":
     parser.add_argument("--puerto", type=int, default=8000)
     parser.add_argument("--motor", choices=("numpy", "mlx"), default="numpy")
     parser.add_argument("--pesos", type=Path, default=PESOS)
-    parser.add_argument("--modelo", choices=("actual", "v17", "v18", "v23"), default="actual")
+    parser.add_argument("--modelo", choices=("actual", "v17", "v18", "v23", "v25"), default="actual")
     parser.add_argument("--pesos-v14", type=Path)
     parser.add_argument("--correccion-v17", type=Path)
     args = parser.parse_args()
@@ -324,6 +324,8 @@ if __name__ == "__main__":
             try:
                 if args.modelo == "v23":
                     modelo = ModeloV17.desde_v23()
+                elif args.modelo == "v25":
+                    modelo = ModeloV17.desde_v25()
                 else:
                     modelo = ModeloV17(
                         args.pesos_v14 or PESOS_V14, args.correccion_v17 or CORRECCION_V17,
