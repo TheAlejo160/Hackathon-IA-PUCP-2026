@@ -266,3 +266,16 @@ Este plan es una prioridad de trabajo, no un experimento ya ejecutado. Sigue las
 6. Tras pasar los gates, verificar CSV, hashes, paridad de inferencia y producto; actualizar el notebook canónico y solicitar autorización al líder para envío o promoción.
 
 Los gates, el formato de feedback, los criterios de empate/rechazo y el conjunto de pruebas están en la [skill Cordillera](.agents/skills/cordillera/SKILL.md) y en la [guía del flujo](docs/FLUJO_MODELO_Y_MEJORA.md). No hay aún un sistema automático que reentrene o promocione modelos; este procedimiento se registra y ejecuta de forma controlada.
+
+## Experimento Qiskit · corrida c105924a · 8 de diciembre de 2026
+
+- **Decisión:** se conserva el modelo clásico. La QNN no pasó el gate de desarrollo, el intervalo del holdout ni los guardrails. No se generó CSV ni se tocó el visor.
+- **Diseño pareado:** una sola corrida entrenó un MLP de PyTorch y la misma arquitectura con el bloque no lineal reemplazado por una `EstimatorQNN` de 6 qubits (`real_amplitudes`, simulador `StatevectorEstimator` local, sin backend remoto). Canal V, objetivo `WRF − V14` causal *out-of-fold*, seis rasgos (anomalías V14 de V y U, V de GFS interpolado, elevación, seno y coseno de la hora UTC), 4 000 muestras de entrenamiento por fold y semillas {0, 1, 2}. Folds definidos por tiempo: desarrollo 16 de mayo y 1 de junio; holdout 16 de junio, que ya había intervenido en la selección de V17, aunque no en la de este ensayo.
+- **Resultados (skill oficial en horario CSV, V14 / MLP / QNN, Δ QNN−MLP):**
+  - 16 de mayo: 0,37910140 / 0,37835435 / 0,37797948 · Δ −0,00037487.
+  - 1 de junio: 0,43565516 / 0,43531494 / 0,43415926 · Δ −0,00115568.
+  - 16 de junio (holdout): 0,40231173 / 0,40219427 / 0,40229290 · Δ +0,00009863 · IC 95 % pareado por días [−0,00010190; +0,00026467].
+  - Rango observado de Δ: [−0,00115568; +0,00009863]; media −0,00047731. Con `epsilon` = 0,0003, ningún fold de desarrollo supera la tolerancia y el límite inferior del IC no es positivo.
+- **Lectura:** las dos ramas quedan por debajo de V14 sin corregir en los tres folds. El residuo de V para estos rasgos no tiene una señal que un corrector pequeño explote, sea clásico o cuántico. El resultado coincide con V19–V21 y con la baja persistencia del residuo por celda que midió `train/bitacora.py`.
+- **Coste:** corrida completa de 127,8 s en CPU. Por fold, el MLP ajustó en ≈0,08 s e infirió en ≈0,025 s; la QNN tardó ≈36–38 s en ajustar y ≈3,4–3,8 s en inferir, unas 450 veces más lenta en el ajuste.
+- **Reproducción:** `uv pip install --python .venv/bin/python -r requirements-qiskit.txt` (qiskit 2.6.3, qiskit-machine-learning 0.9.1) y `.venv/bin/python -m train.experimento_qiskit`. Código en revisión `df352a8` más `train/experimento_qiskit.py` (SHA-256 `3b39be05e7247797fd770a7c3e85fb0722a0dd94d565be8e325f09a9546274a4`). Informe `salidas/experimento_qiskit/comparacion_pareada.json` (SHA-256 `1e9ba3e1a166f15ab610678e55358b67bc35a2871276646e2549c4f8694a47c9`), fuera de Git con las predicciones pareadas.
