@@ -37,7 +37,7 @@ def publicar(reporte, etapa):
             publicable["delta_geo_vs_v18"] = fila["delta_geo_vs_v18"]
         filas.append(publicable)
     historial[etapa] = {
-        "etapa": "desarrollo reutilizado",
+        "etapa": reporte.get("etapa", "desarrollo reutilizado"),
         "referencia_v18_sha256": reporte["referencia_v18_sha256"],
         "cortes": reporte["cortes"],
         "detalle": filas,
