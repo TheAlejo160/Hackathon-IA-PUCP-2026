@@ -22,8 +22,11 @@ Actualización: 8 de diciembre de 2026, Lima. Este archivo se puede editar al ce
 | `submission_v16.csv` | 0,50315 |
 | `submission_v17.csv` | 0,50664 |
 | `submission_v18.csv` | 0,50886 |
+| `submission_v25.csv` | 0,50961 |
+| `submission_v26.csv` | 0,51012 |
+| `submission_v26h.csv` | **0,51017** |
 
-El equipo reporta estos puntajes públicos. Falta adjuntar los comprobantes de Kaggle. V18 ganó **0,00222** frente a V17 y queda a **0,02511** del líder informado (**0,53397**). El resultado privado sigue pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo reporta estos puntajes públicos. Las capturas de la lista de envíos del 8 de diciembre están en [docs/evidencia](docs/evidencia/kaggle_envios_2026-12-08_a.png) ([segunda parte](docs/evidencia/kaggle_envios_2026-12-08_b.png)). El mejor puntaje es V26h (**0,51017**): **+0,00131** frente a V18 y a **0,02380** del líder informado (**0,53397**). V25, V26 y V26h no aprobaron el gate local. Se generaron por la regla de CSV siempre y el propietario los envió para comparar. El orden público V25 < V26 < V26h coincide con el orden de su validación causal local. Esa coincidencia no se usa para ajustar pesos ni para elegir hiperparámetros. El puntaje público cubre solo una parte del test; el privado sigue pendiente.
 
 ### V18 MPS · 8 de diciembre
 

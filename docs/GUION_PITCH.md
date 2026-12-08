@@ -13,9 +13,9 @@
 
 ## Datos para decir en la toma final
 
-- **Puntajes de Kaggle, reportados por el equipo.** V14 0,50378, V17 0,50664 y V18 0,50886. Di «reportado por el equipo» y muestra el comprobante si ya está adjunto. El *skill* local y el puntaje de Kaggle son mediciones distintas; no los compares entre sí.
+- **Puntajes de Kaggle, reportados por el equipo.** V14 0,50378, V17 0,50664, V18 0,50886, V25 0,50961, V26 0,51012 y V26h 0,51017 (capturas en `docs/evidencia/`). Di «reportado por el equipo» y muestra el comprobante si ya está adjunto. El *skill* local y el puntaje de Kaggle son mediciones distintas; no los compares entre sí.
 - **V25, V26 y V26h.** Existen sus CSV, pero no pasaron el gate de promoción. No los presentes como el modelo final.
-- **Placeholder.** Si el equipo envía V26 o V27 a Kaggle, añade aquí su puntaje real: «[puntaje reportado por el equipo]». Si no hay envío, borra esta línea.
+- **Si se envía V27,** añade aquí su puntaje real: «[puntaje reportado por el equipo]». Si no hay envío, borra esta línea.
 - Verifica con antelación la fecha de mañana y dos celdas visualmente contrastables usando el GFS actual del modelo elegido. Si ambas tienen temperaturas positivas, muestra ese comportamiento y compara el orden del riesgo.
 - Antes de grabar, deja el caché vigente, confirma que la UI y el CSV corresponden al mismo checkpoint y prepara el README. Después comprueba duración, audio, legibilidad y que la URL se abra sin iniciar sesión.
 - La presentación en vivo de finalistas es otro pitch. Las bases indican que la organización comparte su rúbrica aparte.
