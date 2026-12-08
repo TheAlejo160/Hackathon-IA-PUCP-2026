@@ -1,6 +1,6 @@
 # Continuidad de Cordillera
 
-Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al cerrar cada tanda de experimentos.
+Actualización: 8 de diciembre de 2026, Lima. Este archivo se puede editar al cerrar cada tanda de experimentos.
 
 ## Estado de Kaggle registrado por el equipo
 
@@ -21,8 +21,16 @@ Actualización: 7 de diciembre de 2026, Lima. Este archivo se puede editar al ce
 | `submission_v14.csv` | 0,50378 |
 | `submission_v16.csv` | 0,50315 |
 | `submission_v17.csv` | 0,50664 |
+| `submission_v18.csv` | 0,50886 |
 
-El equipo reporta estos puntajes públicos; falta conservar capturas o registros de Kaggle en el repositorio. V17 obtuvo **0,50664**, +**0,00286** frente a v14 y +**0,00349** frente a v16. El líder informado tiene **0,53397**, a **0,02733** de v17; el equipo figura **39 de 82**. El resultado privado sigue pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+El equipo reporta estos puntajes públicos. Falta adjuntar los comprobantes de Kaggle. V18 ganó **0,00222** frente a V17 y queda a **0,02511** del líder informado (**0,53397**). El resultado privado sigue pendiente. [Contexto para retomar el proyecto](docs/CONTEXTO_PROYECTO.md)
+
+### V18 MPS · 8 de diciembre
+
+- V18 entrenó dos semillas adicionales por rama U2, U3, U4 y U5 con las 2 935 horas oficiales. Promedió las salidas con la semilla original, conservó M1 y aplicó las correcciones V17. Los ocho entrenamientos tomaron aproximadamente **28:12** en MPS.
+- La prueba causal del 16 de junio comparó el ensamble con V14 MPS. Registró **+0,00149944** en las horas del CSV, **+0,00021186** en las de control y **+0,00160646** en todas las horas. El control quedó bajo el mínimo **+0,0005**. Se generó el candidato con la excepción que registra `train/exportar_v18_autorizado.py`. Falta medir las demás ventanas y un periodo independiente para la combinación completa.
+- El exportador reprodujo V14 y V17, y verificó en V18 las **646 800 filas**, el encabezado, el orden exacto de los IDs, la finitud y el rango de RH. CSV local: `salidas/candidato_v18_mps/submission_v18.csv`, SHA-256 `df1a5d78978caa16280fa95bcefe8be99d1169af4e0bb160fd16e95723b1fc8b`.
+- Los ocho pesos adicionales y el manifiesto de verificación están en el [release de artefactos](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026/releases/tag/artefactos-2026-12-08). El paquete `cordillera-v18-pesos.tar.gz` tiene SHA-256 `eab8dbddfb14cce52feb5a20d525c8dfd1acbb971ce88515ad82377e0e849b34`. Requiere los pesos V10, V11 y V14 MPS y la corrección V17, identificados por hash en el manifiesto.
 
 El puntaje de V17 y el puesto son datos informados por el equipo, aún sin recibo adjunto. La métrica oficial es un *skill score* normalizado contra la climatología; no es RMSE y no se traduce directamente desde las ventanas locales. El público y el privado evalúan particiones distintas. No uses el 12/12 local como pronóstico del leaderboard.
 

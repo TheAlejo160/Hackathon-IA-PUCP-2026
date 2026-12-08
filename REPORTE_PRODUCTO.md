@@ -4,6 +4,8 @@
 - **Equipo** · Machine Unlearning. Líder: Rodrigo Apcho (@TheAlejo160). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
 - **Video pitch** · pendiente.
 
+El equipo reporta **0,50886** en Kaggle con V18 MPS y **0,50664** con V17. V18 promedia tres semillas para cada rama U2, U3, U4 y U5, conserva M1 y aplica la corrección V17. Su evaluación local cubre un corte y quedó por debajo del umbral en el tramo de control. El visor puede reproducir V17 con `--modelo v17`. Para entregar el producto con V18 falta comprobar que el visor y el cuaderno producen sus mismas predicciones. [Resultados y artefactos de V18](CONTINUIDAD.md#v18-mps--8-de-diciembre)
+
 ## 1. ¿Qué modelo o arquitectura usaron?
 
 Un MLP residual predice cuatro anomalías sobre la climatología horaria del tramo de entrenamiento. Por cada celda WRF recibe 47 atributos construidos con la ventana GFS de tres horas, sus vecinos espaciales, el contexto del dominio, el relieve, las pendientes, la ubicación y la hora. La red usa dos capas ocultas de 96 unidades y pérdida MSE sobre las anomalías normalizadas.

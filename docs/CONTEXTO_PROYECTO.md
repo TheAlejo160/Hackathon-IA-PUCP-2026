@@ -4,7 +4,7 @@ Cordillera es el modelo y visor del equipo Machine Unlearning para la Hackathon 
 
 ## Estado competitivo
 
-El equipo reporta en Kaggle **0,49718 para v12**, **0,49978 para v13**, **0,50378 para v14**, **0,50315 para v16** y **0,50664 para v17 MPS**. V17 sube **0,00286** frente a v14; el primer puesto reportado es **0,53397**, a **0,02733**, y el equipo figura **39 de 82**. Falta conservar capturas o recibos de los puntajes. El visor sigue usando v11 hasta integrar y validar el checkpoint elegido. Registra resultados y hashes en [CONTINUIDAD.md](../CONTINUIDAD.md).
+El equipo reporta en Kaggle **0,49718 para V12**, **0,49978 para V13**, **0,50378 para V14**, **0,50315 para V16**, **0,50664 para V17 MPS** y **0,50886 para V18 MPS**. V18 gana **0,00222** frente a V17 y queda a **0,02511** del primer puesto informado (**0,53397**). Falta adjuntar los comprobantes de Kaggle. El visor tiene un modo V17 explícito. Si el equipo elige V18 para la entrega, falta comprobar la paridad del visor y del notebook con V18. Registra resultados y hashes en [CONTINUIDAD.md](../CONTINUIDAD.md).
 
 ## Datos y separación temporal
 
