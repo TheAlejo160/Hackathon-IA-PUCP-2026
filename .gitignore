@@ -24,6 +24,9 @@ gfs_cache.npz
 !/salidas/experimentos_v22_humedad/
 /salidas/experimentos_v22_humedad/*
 !/salidas/experimentos_v22_humedad/diagnostico_humedad_v18.json
+!/salidas/candidato_v18_mps/
+/salidas/candidato_v18_mps/*
+!/salidas/candidato_v18_mps/paridad_producto_v18.json
 **/*/salidas/
 
 # Materiales de participación y transcripción local

@@ -1,0 +1,24 @@
+{
+  "version": "v18",
+  "id_modelo": "46d3379fd536e025e462add9e96bcf39a6f36a82c50a165f5aff2ac3430ff906",
+  "horas_test": 792,
+  "filas": 646800,
+  "ids_exactos": true,
+  "diferencia_maxima": {
+    "RH": 0.0,
+    "T": 0.0,
+    "U": 0.0,
+    "V": 0.0
+  },
+  "valores_distintos": {
+    "RH": 0,
+    "T": 0,
+    "U": 0,
+    "V": 0
+  },
+  "tolerancia": 0.01,
+  "csv_referencia_sha256": "df1a5d78978caa16280fa95bcefe8be99d1169af4e0bb160fd16e95723b1fc8b",
+  "csv_generado_sha256": "df1a5d78978caa16280fa95bcefe8be99d1169af4e0bb160fd16e95723b1fc8b",
+  "tiempo_inferencia_s": 88.07,
+  "aprobado": true
+}

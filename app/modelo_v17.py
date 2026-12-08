@@ -1,4 +1,4 @@
-"""Inferencia NumPy de V14 (U2, U3, U4, U5, M1) y de la corrección V17, sin PyTorch.
+"""Inferencia NumPy de V14, de la corrección V17 y del ensamble V18, sin PyTorch.
 
 Lo usan el visor (``--modelo v17`` o ``--pesos models/cordillera_v17.json``), el notebook de
 envío y ``train/verificar_v17.py``. El manifiesto JSON fija rutas y SHA-256:
@@ -37,6 +37,15 @@ PESOS_V14 = ROOT / "salidas" / "candidato_v14_mps" / "cordillera_v14.npz"
 CORRECCION_V17 = ROOT / "salidas" / "candidato_v17_mps" / "correccion_v17.npz"
 PESOS_V11 = ROOT / "models" / "cordillera_v11.npz"
 PESOS_V10 = ROOT / "models" / "cordillera_v10.npz"
+VERIFICACION_V18 = ROOT / "salidas" / "candidato_v18_mps" / "verificacion_v18.json"
+ESTADOS_V18 = tuple(
+    VERIFICACION_V18.parent / "estados" / f"{rama}-{semilla}.npz"
+    for rama, semillas in (
+        ("u2", (11501, 21501)), ("u3", (11601, 21601)),
+        ("u4", (11701, 21701)), ("u5", (11901, 21901)),
+    )
+    for semilla in semillas
+)
 
 # Ensamble V14 (train/entrenar_v14.py).
 PESO_V14_U2 = np.array([0.03, 0.06, 0.06, 0.06], dtype=np.float32)
@@ -756,19 +765,47 @@ def cargar_correccion(ruta, sha_v14, sha_v10):
     return h0, rff
 
 
-class ModeloV17:
-    """V14 (V11 + U2..U5 + M1) con la corrección V17 opcional, todo en NumPy.
+def _cargar_estados_v18(rutas):
+    if len(rutas) != len(ESTADOS_V18) or len(set(rutas)) != len(rutas):
+        raise ValueError("V18 requiere dos estados distintos por rama U2, U3, U4 y U5.")
+    predeterminadas = {ruta.resolve(): ruta.relative_to(ROOT).as_posix() for ruta in ESTADOS_V18}
+    esperados = {}
+    if predeterminadas.keys() & set(rutas):
+        esperados = json.loads(VERIFICACION_V18.read_text(encoding="utf-8"))["sha256"]
+    estados, hashes = {}, {}
+    for ruta, posicion in zip(rutas, ESTADOS_V18):
+        rama = posicion.stem.split("-")[0]
+        digest = sha256(ruta)
+        if ruta in predeterminadas and digest != esperados.get(predeterminadas[ruta]):
+            raise ValueError(f"SHA-256 del estado V18 no coincide: {ruta}")
+        with np.load(ruta, allow_pickle=False) as archivo:
+            estado = {k: archivo[k] for k in archivo.files if k not in ("firma", "segundos")}
+        version = "v14" if rama == "u5" else "v13"
+        if f"{version}_{rama}_salida_weight" not in estado:
+            raise ValueError(f"Se esperaba un estado {rama.upper()} en {ruta}.")
+        estados.setdefault(rama, []).append(estado)
+        hashes[posicion.stem] = digest
+    return estados, hashes
 
-    Dos formas de cargarlo, con la misma inferencia:
+
+class ModeloV17:
+    """V14 (V11 + U2..U5 + M1) con corrección V17 y ensamble V18 opcionales, todo en NumPy.
+
     - ``ModeloV17(pesos_v14, correccion_v17)``: rutas directas (``--modelo v17`` del visor).
       Con ``correccion_v17=None`` el modelo es V14 puro.
+    - ``ModeloV17(estados_v18=ESTADOS_V18)``: V18 (``--modelo v18`` del visor).
+      Las rutas siguen el orden U2, U3, U4, U5, con dos semillas por rama.
     - ``ModeloV17.desde_manifiesto(ruta)``: rutas y SHA-256 fijados en un JSON
       (``--pesos models/cordillera_v17.json``).
-    ``predecir`` devuelve ``(horas, 70, 35, 4)``; ``predecir_detalle`` da V14 y V17 por píxel.
+    ``predecir`` devuelve ``(horas, 70, 35, 4)``; ``predecir_detalle`` da la base y su corrección.
     """
 
     def __init__(self, pesos_v14=PESOS_V14, correccion_v17=CORRECCION_V17, *,
-                 pesos_v11=PESOS_V11, pesos_v10=PESOS_V10, grilla=None, hashes=None, ruta=None):
+                 pesos_v11=PESOS_V11, pesos_v10=PESOS_V10, grilla=None, hashes=None, ruta=None,
+                 estados_v18=None):
+        rutas_v18 = tuple(Path(r).resolve() for r in estados_v18) if estados_v18 is not None else ()
+        if rutas_v18 and correccion_v17 is None:
+            raise ValueError("V18 requiere la corrección V17.")
         self.archivos = {"v14": Path(pesos_v14), "v11": Path(pesos_v11)}
         if correccion_v17 is not None:
             self.archivos.update(v10=Path(pesos_v10), correccion=Path(correccion_v17))
@@ -778,6 +815,12 @@ class ModeloV17:
         self.version = "v17" if correccion_v17 is not None else "v14"
         orden = (("v14", "v10", "v11", "correccion") if self.version == "v17" else ("v14", "v11"))
         huellas = [bytes.fromhex(self.hashes[p]) for p in orden] + [bytes.fromhex(sha256(ESTATICOS))]
+        self.estados_v18 = {}
+        if rutas_v18:
+            self.estados_v18, hashes_v18 = _cargar_estados_v18(rutas_v18)
+            self.hashes.update(hashes_v18)
+            huellas.extend(bytes.fromhex(digest) for digest in hashes_v18.values())
+            self.version = "v18"
         self.id_modelo = hashlib.sha256(self.version.encode() + b"".join(huellas)).hexdigest()
 
         if grilla is None:
@@ -790,7 +833,7 @@ class ModeloV17:
         with np.load(self.archivos["v11"], allow_pickle=False) as archivo:
             self.v11 = ModeloHibrido(grilla, dict(archivo), "numpy")
         self.correccion = None
-        if self.version == "v17":
+        if correccion_v17 is not None:
             self.correccion = cargar_correccion(
                 self.archivos["correccion"], self.hashes["v14"], self.hashes["v10"]
             )
@@ -809,14 +852,23 @@ class ModeloV17:
         return cls(archivos["v14"], archivos.get("correccion"), pesos_v11=archivos["v11"],
                    pesos_v10=archivos.get("v10", PESOS_V10), grilla=grilla, hashes=hashes, ruta=ruta)
 
+    def _predecir_rama(self, rama, predictor, x, h):
+        mapa = predictor(self.grilla, self.estado_v14, x, h)
+        adicionales = self.estados_v18.get(rama)
+        if adicionales:
+            for estado in adicionales:
+                mapa += predictor(self.grilla, self.estado_v14 | estado, x, h)
+            mapa /= 3
+        return mapa
+
     def predecir_v14(self, x, tiempos):
-        """Igual que train.entrenar_v15.inferir_v14; devuelve también U5 para la rama H0."""
+        """Aplica la mezcla de V14 a las ramas cargadas y devuelve U5 para H0."""
         h = horas_utc(tiempos)
         base = self.v11.predecir(x, tiempos)
-        u2 = predecir_u2_numpy(self.grilla, self.estado_v14, x, h)
-        u3 = predecir_u3_numpy(self.grilla, self.estado_v14, x, h)
-        u4 = predecir_u4_numpy(self.grilla, self.estado_v14, x, h)
-        u5 = predecir_u5_numpy(self.grilla, self.estado_v14, x, h)
+        u2 = self._predecir_rama("u2", predecir_u2_numpy, x, h)
+        u3 = self._predecir_rama("u3", predecir_u3_numpy, x, h)
+        u4 = self._predecir_rama("u4", predecir_u4_numpy, x, h)
+        u5 = self._predecir_rama("u5", predecir_u5_numpy, x, h)
         m1 = predecir_m1_numpy(self.grilla, self.estado_v14, x, h)
         pred = (
             base
@@ -873,12 +925,12 @@ class ModeloV17:
         return pred
 
     def predecir_detalle(self, x, tiempos):
-        """Devuelve {'v14': ..., 'v17': ...} con forma (horas, 2450, 4)."""
+        """Devuelve la base y el mapa corregido con forma (horas, 2450, 4)."""
         x = np.asarray(x, dtype=np.float32)
         base, u5 = self.predecir_v14(x, tiempos)
-        salida = {"v14": base}
+        salida = {"v18_base" if self.version == "v18" else "v14": base}
         if self.correccion is not None:
-            salida["v17"] = self.corregir(x, tiempos, base, u5)
+            salida[self.version] = self.corregir(x, tiempos, base, u5)
         return salida
 
     def predecir(self, x, tiempos):

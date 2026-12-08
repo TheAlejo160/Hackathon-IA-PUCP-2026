@@ -308,24 +308,26 @@ if __name__ == "__main__":
     parser.add_argument("--puerto", type=int, default=8000)
     parser.add_argument("--motor", choices=("numpy", "mlx"), default="numpy")
     parser.add_argument("--pesos", type=Path, default=PESOS)
-    parser.add_argument("--modelo", choices=("actual", "v17"), default="actual")
+    parser.add_argument("--modelo", choices=("actual", "v17", "v18"), default="actual")
     parser.add_argument("--pesos-v14", type=Path)
     parser.add_argument("--correccion-v17", type=Path)
     args = parser.parse_args()
     modelo = None
     try:
-        if args.modelo == "v17":
+        if args.modelo != "v17" and (args.pesos_v14 is not None or args.correccion_v17 is not None):
+            parser.error("--pesos-v14 y --correccion-v17 requieren --modelo v17.")
+        if args.modelo != "actual":
             if args.motor != "numpy" or args.pesos != PESOS:
-                parser.error("V17 usa NumPy y --pesos-v14 para seleccionar el checkpoint V14.")
-            from app.modelo_v17 import CORRECCION_V17, PESOS_V14, ModeloV17
+                parser.error(f"{args.modelo.upper()} requiere --motor numpy y sus checkpoints propios.")
+            from app.modelo_v17 import CORRECCION_V17, ESTADOS_V18, PESOS_V14, ModeloV17
 
-            # Inferencia NumPy pura: no requiere PyTorch ni pandas (ver app/modelo_v17.py).
             try:
-                modelo = ModeloV17(args.pesos_v14 or PESOS_V14, args.correccion_v17 or CORRECCION_V17)
+                modelo = ModeloV17(
+                    args.pesos_v14 or PESOS_V14, args.correccion_v17 or CORRECCION_V17,
+                    estados_v18=ESTADOS_V18 if args.modelo == "v18" else None,
+                )
             except (OSError, ValueError, KeyError) as error:
                 parser.error(str(error))
-        elif args.pesos_v14 is not None or args.correccion_v17 is not None:
-            parser.error("--pesos-v14 y --correccion-v17 requieren --modelo v17.")
         servir(args.host, args.puerto, args.motor, args.pesos.resolve(), modelo=modelo)
     except KeyboardInterrupt:
         pass
