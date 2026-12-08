@@ -1,4 +1,4 @@
-"""Inferencia NumPy de V14, de la corrección V17 y del ensamble V18, sin PyTorch.
+"""Inferencia NumPy de V14, de la corrección V17 y de los ensambles V18 y V23.
 
 Lo usan el visor (``--modelo v17`` o ``--pesos models/cordillera_v17.json``), el notebook de
 envío y ``train/verificar_v17.py``. El manifiesto JSON fija rutas y SHA-256:
@@ -14,8 +14,8 @@ envío y ``train/verificar_v17.py``. El manifiesto JSON fija rutas y SHA-256:
 Las rutas relativas se resuelven desde la carpeta del manifiesto. Sin ``correccion`` (y sin
 ``v10``) el modelo es V14 puro. Las funciones de red se copiaron literalmente de los
 entrenadores (train/entrenar_v13.py, train/entrenar_v14.py, train/experimento_v13.py,
-train/experimento_v14.py y train/experimento_v17.py) para no importar PyTorch;
-tests/test_modelo_v17.py comprueba que sigan idénticas. ``predecir`` repite el orden de
+train/experimento_v14.py y train/experimento_v17.py). V23 usa predictores propios para
+U4 geográfica y U5 ancha. ``predecir`` repite el orden de
 operaciones de ``train.experimento_v17.exportar`` para que el CSV salga idéntico.
 
 La hora de cada mapa es la de ``tiempos`` (UTC, 'YYYYMMDDHH'): la rama H0 de V17 actúa en
@@ -46,6 +46,13 @@ ESTADOS_V18 = tuple(
     )
     for semilla in semillas
 )
+DESTINO_V23 = ROOT / "salidas" / "candidato_v23_mps"
+SEMILLAS_V23 = {"u4geo": (1701, 11701, 21701), "u5ancha": (1901, 11901, 21901)}
+
+
+def rutas_estados_v23(destino):
+    return tuple(destino / "estados" / f"{rama}-{semilla}.npz"
+                 for rama, semillas in SEMILLAS_V23.items() for semilla in semillas)
 
 # Ensamble V14 (train/entrenar_v14.py).
 PESO_V14_U2 = np.array([0.03, 0.06, 0.06, 0.06], dtype=np.float32)
@@ -382,6 +389,54 @@ def predecir_u4_numpy(grilla, estado, x, horas, lote=24):
     return np.concatenate(salidas, axis=0)
 
 
+def predecir_u4_geografica_numpy(grilla, estado, x, horas, lote=24):
+    p = _cargar_rama_f32(estado, "v13_u4_")
+    clima_gfs = p["clima_gfs"] if "clima_gfs" in p else estado["ancla_clima_gfs"]
+    clima_des = (estado["ancla_clima"] + estado["v13_clima_des_delta"].astype(np.float32)
+                 if "v13_clima_des_delta" in estado else p["clima_des"])
+    base_ch = int(p["base_ch"])
+    g_b = 8 if base_ch % 8 == 0 else 6
+    terreno = describir_relieve(grilla)
+    alto, ancho = grilla.forma
+    micro_base = p["microclima"]
+    indices = estado["u4_geo_indices"]
+    pesos = estado["u4_geo_pesos"]
+    salidas = []
+    for inicio in range(0, len(horas), lote):
+        xb = x[inicio:inicio + lote]
+        hb = horas[inicio:inicio + lote]
+        gfs_t = interpolar_paso(grilla, xb[:, 2])
+        base_anclada = clima_des[hb] + (gfs_t - clima_gfs[hb])
+        xf = construir_entradas_downscaler(grilla, terreno, xb, hb, base_anclada)
+        xf_n = np.clip((xf - p["media"]) / p["desv"], -6.0, 6.0).astype(np.float32)
+        xg = rasgos_sinopticos_18(xb)
+        xg_n = np.clip((xg - p["gm"]) / p["gs"], -6.0, 6.0).astype(np.float32)
+
+        micro = np.broadcast_to(micro_base, (len(hb), micro_base.shape[1], alto, ancho))
+        f1 = _bloque_se_np(np.concatenate((xf_n, micro), axis=1), p, "e1", base_ch)
+        p1 = _avg_pool2d_np(f1)
+        f2 = _bloque_se_np(p1, p, "e2", base_ch * 2)
+        p2 = _avg_pool2d_np(f2)
+
+        s = _silu_np(_group_norm_np(_conv2d_np(xg_n, p["sinoptico_0_weight"], p["sinoptico_0_bias"], padding=1),
+                                    p["sinoptico_1_weight"], p["sinoptico_1_bias"], g_b))
+        s = _silu_np(_group_norm_np(_conv2d_np(s, p["sinoptico_3_weight"], p["sinoptico_3_bias"], padding=2, dilation=2),
+                                    p["sinoptico_4_weight"], p["sinoptico_4_bias"], g_b))
+        s = _silu_np(_group_norm_np(_conv2d_np(s, p["sinoptico_6_weight"], p["sinoptico_6_bias"], padding=1),
+                                    p["sinoptico_7_weight"], p["sinoptico_7_bias"], g_b))
+
+        sin = (s.reshape(*s.shape[:2], -1)[:, :, indices] * pesos).sum(axis=2)
+        b = _bloque_se_np(np.concatenate((p2, sin), axis=1), p, "cuello", base_ch * 3)
+        u2 = _bloque_se_np(np.concatenate((_bilinear_np(b, f2.shape[2], f2.shape[3]), f2), axis=1), p, "d2", base_ch * 2)
+        u1 = _bloque_se_np(np.concatenate((_bilinear_np(u2, f1.shape[2], f1.shape[3]), f1), axis=1), p, "d1", base_ch)
+        anom = _conv2d_np(u1, p["salida_weight"], p["salida_bias"])
+        anom = anom.transpose(0, 2, 3, 1).reshape(len(hb), alto * ancho, 4)
+        pred = base_anclada + anom * p["esc_error"]
+        pred[..., 0] = np.clip(pred[..., 0], 0.0, 100.0)
+        salidas.append(pred.astype(np.float32))
+    return np.concatenate(salidas, axis=0)
+
+
 # --- Ramas U5 y M1 (train/entrenar_v14.py) ---
 
 
@@ -471,6 +526,74 @@ def predecir_u5_numpy(grilla, estado, x, horas, lote=24):
         s = _silu_np(_group_norm_np(_conv2d_np(xg_n, p["sin_in_0_weight"], p["sin_in_0_bias"], padding=1),
                                     p["sin_in_1_weight"], p["sin_in_1_bias"], 8))
         s = _bloque_se_np(s, p, "sin_b1", 48)
+        sd = _silu_np(_group_norm_np(_conv2d_np(s, p["sin_dil_0_weight"], p["sin_dil_0_bias"], padding=2, dilation=2),
+                                     p["sin_dil_1_weight"], p["sin_dil_1_bias"], 8))
+        sd = _silu_np(_group_norm_np(_conv2d_np(sd, p["sin_dil_3_weight"], p["sin_dil_3_bias"], padding=1),
+                                     p["sin_dil_4_weight"], p["sin_dil_4_bias"], 8))
+        s = s + sd
+
+        # Contexto sinóptico global FiLM
+        s_mean = s.mean(axis=(2, 3))
+        s_std = s.std(axis=(2, 3))
+        s_max = s.max(axis=(2, 3))
+        cond = np.concatenate((s_mean, s_std, s_max, cb), axis=1)
+        cond = _silu_np(cond @ p["cond_mlp_0_weight"].T + p["cond_mlp_0_bias"])
+        cond = _silu_np(cond @ p["cond_mlp_2_weight"].T + p["cond_mlp_2_bias"])
+
+        # Proyección geográfica exacta 17x13 -> 70x35 (y escalas 35x17 y 17x8)
+        s_geo = _proyectar_geo_np(grilla, s)
+        g_70 = _silu_np(_group_norm_np(_conv2d_np(s_geo, p["sin_proj_0_weight"], p["sin_proj_0_bias"]),
+                                       p["sin_proj_1_weight"], p["sin_proj_1_bias"], 6))
+        g_35 = _avg_pool2d_np(g_70)
+        g_17 = _avg_pool2d_np(g_35)
+
+        micro = np.broadcast_to(micro_base, (len(hb), micro_base.shape[1], alto, ancho))
+        f1 = _bloque_se_film_np(np.concatenate((xf_n, micro, g_70), axis=1), cond, p, "e1", base_ch)
+        f2 = _bloque_se_film_np(np.concatenate((_avg_pool2d_np(f1), g_35), axis=1), cond, p, "e2", base_ch * 2)
+        b = _bloque_se_film_np(np.concatenate((_avg_pool2d_np(f2), g_17), axis=1), cond, p, "cuello", base_ch * 3)
+
+        u2 = _bloque_se_film_np(np.concatenate((_bilinear_np(b, f2.shape[2], f2.shape[3]), f2), axis=1), cond, p, "d2", base_ch * 2)
+        u1 = _bloque_se_film_np(np.concatenate((_bilinear_np(u2, f1.shape[2], f1.shape[3]), f1), axis=1), cond, p, "d1", base_ch)
+        raw6 = _conv2d_np(u1, p["salida_weight"], p["salida_bias"])
+
+        base_2d = base_a.reshape(len(hb), alto, ancho, 4).transpose(0, 3, 1, 2)
+        pred_2d = _reconstruir_fisico_u5_np(raw6, base_2d, p["esc_error"])
+        pred = pred_2d.transpose(0, 2, 3, 1).reshape(len(hb), alto * ancho, 4)
+        pred[..., 0] = np.clip(pred[..., 0], 0.0, 100.0)
+        salidas.append(pred.astype(np.float32))
+    return np.concatenate(salidas, axis=0)
+
+
+def predecir_u5_ancha_numpy(grilla, estado, x, horas, lote=24):
+    """Ejecuta U5_geo_multiescala en NumPy puro desde las claves v14_u5_* del .npz."""
+    p = _cargar_rama_f32(estado, "v14_u5_")
+    clima_gfs = estado["ancla_clima_gfs"]
+    clima_des = (estado["ancla_clima"] + estado["v13_clima_des_delta"].astype(np.float32)
+                 if "v13_clima_des_delta" in estado else p["clima_des"])
+    base_ch = p["e1_base_conv1_weight"].shape[0]
+    base_sin = p["sin_in_0_weight"].shape[0]
+    terreno = describir_relieve(grilla)
+    alto, ancho = grilla.forma
+    micro_base = p["microclima"]
+
+    salidas = []
+    for inicio in range(0, len(horas), lote):
+        xb = x[inicio:inicio + lote]
+        hb = horas[inicio:inicio + lote]
+        gfs_t = interpolar_paso(grilla, xb[:, 2])
+        anom_gfs = (gfs_t - clima_gfs[hb]).astype(np.float32)
+        base_a = (clima_des[hb] + anom_gfs).astype(np.float32)
+
+        xf = construir_entradas_u5(grilla, terreno, xb, hb, base_a, anom_gfs)
+        xf_n = np.clip((xf - p["media"]) / p["desv"], -6.0, 6.0).astype(np.float32)
+        xg = rasgos_sinopticos_26(xb)
+        xg_n = np.clip((xg - p["gm"]) / p["gs"], -6.0, 6.0).astype(np.float32)
+        cb = _ciclo_mat(hb)
+
+        # Codificador sinóptico 17x13
+        s = _silu_np(_group_norm_np(_conv2d_np(xg_n, p["sin_in_0_weight"], p["sin_in_0_bias"], padding=1),
+                                    p["sin_in_1_weight"], p["sin_in_1_bias"], 8))
+        s = _bloque_se_np(s, p, "sin_b1", base_sin)
         sd = _silu_np(_group_norm_np(_conv2d_np(s, p["sin_dil_0_weight"], p["sin_dil_0_bias"], padding=2, dilation=2),
                                      p["sin_dil_1_weight"], p["sin_dil_1_bias"], 8))
         sd = _silu_np(_group_norm_np(_conv2d_np(sd, p["sin_dil_3_weight"], p["sin_dil_3_bias"], padding=1),
@@ -765,15 +888,15 @@ def cargar_correccion(ruta, sha_v14, sha_v10):
     return h0, rff
 
 
-def _cargar_estados_v18(rutas):
-    if len(rutas) != len(ESTADOS_V18) or len(set(rutas)) != len(rutas):
-        raise ValueError("V18 requiere dos estados distintos por rama U2, U3, U4 y U5.")
+def _cargar_estados_v18(rutas, posiciones=ESTADOS_V18):
+    if len(rutas) != len(posiciones) or len(set(rutas)) != len(rutas):
+        raise ValueError("Se requieren dos estados V18 distintos por rama reutilizada.")
     predeterminadas = {ruta.resolve(): ruta.relative_to(ROOT).as_posix() for ruta in ESTADOS_V18}
     esperados = {}
     if predeterminadas.keys() & set(rutas):
         esperados = json.loads(VERIFICACION_V18.read_text(encoding="utf-8"))["sha256"]
     estados, hashes = {}, {}
-    for ruta, posicion in zip(rutas, ESTADOS_V18):
+    for ruta, posicion in zip(rutas, posiciones):
         rama = posicion.stem.split("-")[0]
         digest = sha256(ruta)
         if ruta in predeterminadas and digest != esperados.get(predeterminadas[ruta]):
@@ -788,13 +911,36 @@ def _cargar_estados_v18(rutas):
     return estados, hashes
 
 
+def _cargar_estados_v23(destino):
+    estados, hashes = {}, {}
+    for ruta in rutas_estados_v23(destino):
+        with np.load(ruta, allow_pickle=False) as archivo:
+            if ruta.stem.startswith("u4geo-"):
+                rama = "u4"
+                valido = bool(archivo.get("u4_geo", False)) and all(
+                    k in archivo for k in ("u4_geo_indices", "u4_geo_pesos", "v13_u4_salida_weight")
+                )
+            else:
+                rama = "u5"
+                valido = (archivo["v14_u5_e1_base_conv1_weight"].shape[0] == 48
+                          and archivo["v14_u5_sin_in_0_weight"].shape[0] == 64)
+            if not valido:
+                raise ValueError(f"Estado V23 incompatible: {ruta}")
+            estados.setdefault(rama, []).append({
+                k: archivo[k] for k in archivo.files if k not in ("firma", "segundos")
+            })
+        hashes[ruta.stem] = sha256(ruta)
+    return estados, hashes
+
+
 class ModeloV17:
-    """V14 (V11 + U2..U5 + M1) con corrección V17 y ensamble V18 opcionales, todo en NumPy.
+    """V14 (V11 + U2..U5 + M1) con corrección V17 y ensambles V18/V23 en NumPy.
 
     - ``ModeloV17(pesos_v14, correccion_v17)``: rutas directas (``--modelo v17`` del visor).
       Con ``correccion_v17=None`` el modelo es V14 puro.
     - ``ModeloV17(estados_v18=ESTADOS_V18)``: V18 (``--modelo v18`` del visor).
       Las rutas siguen el orden U2, U3, U4, U5, con dos semillas por rama.
+    - ``ModeloV17.desde_v23(destino)``: V23 con los estados del exportador verificados.
     - ``ModeloV17.desde_manifiesto(ruta)``: rutas y SHA-256 fijados en un JSON
       (``--pesos models/cordillera_v17.json``).
     ``predecir`` devuelve ``(horas, 70, 35, 4)``; ``predecir_detalle`` da la base y su corrección.
@@ -802,8 +948,12 @@ class ModeloV17:
 
     def __init__(self, pesos_v14=PESOS_V14, correccion_v17=CORRECCION_V17, *,
                  pesos_v11=PESOS_V11, pesos_v10=PESOS_V10, grilla=None, hashes=None, ruta=None,
-                 estados_v18=None):
+                 estados_v18=None, destino_v23=None):
         rutas_v18 = tuple(Path(r).resolve() for r in estados_v18) if estados_v18 is not None else ()
+        if destino_v23 is not None:
+            if rutas_v18 or correccion_v17 is None:
+                raise ValueError("V23 requiere sus propios estados U4/U5 y la corrección V17.")
+            rutas_v18 = tuple(r.resolve() for r in ESTADOS_V18[:4])
         if rutas_v18 and correccion_v17 is None:
             raise ValueError("V18 requiere la corrección V17.")
         self.archivos = {"v14": Path(pesos_v14), "v11": Path(pesos_v11)}
@@ -817,10 +967,17 @@ class ModeloV17:
         huellas = [bytes.fromhex(self.hashes[p]) for p in orden] + [bytes.fromhex(sha256(ESTATICOS))]
         self.estados_v18 = {}
         if rutas_v18:
-            self.estados_v18, hashes_v18 = _cargar_estados_v18(rutas_v18)
+            posiciones = ESTADOS_V18 if destino_v23 is None else ESTADOS_V18[:4]
+            self.estados_v18, hashes_v18 = _cargar_estados_v18(rutas_v18, posiciones)
             self.hashes.update(hashes_v18)
             huellas.extend(bytes.fromhex(digest) for digest in hashes_v18.values())
             self.version = "v18"
+        self.estados_v23 = {}
+        if destino_v23 is not None:
+            self.estados_v23, hashes_v23 = _cargar_estados_v23(Path(destino_v23))
+            self.hashes.update(hashes_v23)
+            huellas.extend(bytes.fromhex(digest) for digest in hashes_v23.values())
+            self.version = "v23"
         self.id_modelo = hashlib.sha256(self.version.encode() + b"".join(huellas)).hexdigest()
 
         if grilla is None:
@@ -852,9 +1009,24 @@ class ModeloV17:
         return cls(archivos["v14"], archivos.get("correccion"), pesos_v11=archivos["v11"],
                    pesos_v10=archivos.get("v10", PESOS_V10), grilla=grilla, hashes=hashes, ruta=ruta)
 
+    @classmethod
+    def desde_v23(cls, destino=DESTINO_V23):
+        destino = Path(destino).resolve()
+        manifiesto = destino / "verificacion_v23.json"
+        esperados = json.loads(manifiesto.read_text(encoding="utf-8"))["sha256"]
+        archivos = (ESTATICOS, PESOS_V10, PESOS_V11, PESOS_V14, CORRECCION_V17,
+                    *ESTADOS_V18[:4], *rutas_estados_v23(destino))
+        for ruta in archivos:
+            clave = str(ruta.relative_to(ROOT) if ruta.is_relative_to(ROOT) else ruta)
+            if sha256(ruta) != esperados.get(clave):
+                raise ValueError(f"SHA-256 del insumo V23 no coincide: {ruta}")
+        return cls(destino_v23=destino, ruta=manifiesto)
+
     def _predecir_rama(self, rama, predictor, x, h):
-        mapa = predictor(self.grilla, self.estado_v14, x, h)
-        adicionales = self.estados_v18.get(rama)
+        reemplazos = self.estados_v23.get(rama)
+        original = self.estado_v14 | reemplazos[0] if reemplazos else self.estado_v14
+        adicionales = reemplazos[1:] if reemplazos else self.estados_v18.get(rama)
+        mapa = predictor(self.grilla, original, x, h)
         if adicionales:
             for estado in adicionales:
                 mapa += predictor(self.grilla, self.estado_v14 | estado, x, h)
@@ -867,8 +1039,10 @@ class ModeloV17:
         base = self.v11.predecir(x, tiempos)
         u2 = self._predecir_rama("u2", predecir_u2_numpy, x, h)
         u3 = self._predecir_rama("u3", predecir_u3_numpy, x, h)
-        u4 = self._predecir_rama("u4", predecir_u4_numpy, x, h)
-        u5 = self._predecir_rama("u5", predecir_u5_numpy, x, h)
+        predecir_u4 = predecir_u4_geografica_numpy if self.estados_v23 else predecir_u4_numpy
+        predecir_u5 = predecir_u5_ancha_numpy if self.estados_v23 else predecir_u5_numpy
+        u4 = self._predecir_rama("u4", predecir_u4, x, h)
+        u5 = self._predecir_rama("u5", predecir_u5, x, h)
         m1 = predecir_m1_numpy(self.grilla, self.estado_v14, x, h)
         pred = (
             base

@@ -200,7 +200,7 @@ def main():
     parser.add_argument("--fase", choices=("desarrollo", "independiente", "decidir"), required=True)
     parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
     args = parser.parse_args()
-    DESTINO.mkdir(parents=True, exist_ok=True)
+    (DESTINO / "cache").mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
     if args.fase == "decidir":
         informe = decidir()
