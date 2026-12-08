@@ -32,7 +32,7 @@ Reconstruí V17 y V18 con predicciones causales y la misma climatología por tra
 
 Los pilotos anteriores no produjeron otro CSV. Los cambios y resultados, incluidos los rechazos, están en `main`. La verificación posterior en NumPy puro reprodujo **646 800 filas y el SHA-256 del CSV congelado**. El visor ya admite `--modelo v18`. El notebook canónico sigue reproduciendo V17. [Paridad completa](../salidas/candidato_v18_mps/paridad_producto_v18.json)
 
-El diagnóstico posterior de humedad y el piloto V22 de U5 ancha quedaron bajo el criterio de promoción. V23 combina U4 geográfica con U5 ancha y se está evaluando. Su prueba de abril comparte V10 en ambos lados y aísla las dos ramas, mientras que los doce tramos de desarrollo comparan contra V18 completo. Lee los resultados terminados y comprueba el alcance de cada prueba antes de lanzar otro ajuste o exportar. [Continuidad de V22 y V23](../CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
+El diagnóstico posterior de humedad y el piloto V22 de U5 ancha quedaron bajo el criterio de promoción. V23 combina U4 geográfica con U5 ancha. Ganó por signo los doce tramos de desarrollo y los tres de abril, pero no aprobó: 9/12 tramos pasaron el margen, el 23 de junio superó el límite de viento fuerte y el intervalo de abril en horario CSV incluyó cero. Su prueba de abril comparte V10 en ambos lados y aísla las dos ramas, mientras que los doce tramos de desarrollo comparan contra V18 completo. Lee los resultados terminados y comprueba el alcance de cada prueba antes de lanzar otro ajuste o exportar. [Continuidad de V22 y V23](../CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
 ## Qué probar a continuación
 

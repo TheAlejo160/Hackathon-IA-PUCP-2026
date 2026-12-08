@@ -1,0 +1,26 @@
+{
+  "protocolo": {
+    "declarado": "2026-12-08 10:30 Lima, antes de entrenar los cortes de mayo, el 23 de junio y abril",
+    "cambio": {
+      "u4": "remuestreo geográfico",
+      "u5": {
+        "base_ch": 48,
+        "base_sin": 64
+      },
+      "resto": "idéntico a V18"
+    },
+    "semillas": "las tres de V18 en cada corte y rama (original, +10 000, +20 000)",
+    "desarrollo": "12 tramos con Δskill > +0,0005 frente a V18; RMSE relativo por canal y en RH seca, RH saturada y rapidez ≥8 m/s ≤ +0,5 %",
+    "independiente": "16 abr–1 may 2024, horario CSV y todas las horas: Δskill > 0, límite inferior del intervalo bootstrap 95 % por días > 0 y regresión por canal ≤ +0,5 %",
+    "delta_minimo": 0.0005,
+    "regresion_maxima": 0.005
+  },
+  "resumen": {
+    "tramos_desarrollo": 12,
+    "desarrollo_aprobados": 9,
+    "delta_minimo_desarrollo": 0.0003222930910274924,
+    "independiente_aprobado": false,
+    "aprobado": false
+  },
+  "git": "ccf3249c35b40fe26b5a3de0e35ad136a3a8b59a"
+}
