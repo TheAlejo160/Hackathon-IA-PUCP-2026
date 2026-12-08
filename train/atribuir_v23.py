@@ -40,14 +40,16 @@ def ejecutar(datos):
     if len(referencia) != 12 or len(historial["detalle"]) != 12:
         raise ValueError("Se requieren los doce tramos completos de V23.")
     cortes, tiempos, _, _, _ = reconstruir(datos)
-    detalle = {k: [] for k in ("solo_u4_geografica", "solo_u5_ancha", "ambas")}
+    detalle = {k: [] for k in ("solo_u4_geografica", "solo_u5_ancha", "ambas", "u4_geografica_y_u5_rh")}
     for clave, corte in cortes.items():
         bloque = corte["bloque"]
         originales = corte["ramas"]
         u4 = rama_promedio(clave, "u4geo", "u4", corte, historial["entrenamientos"])
         u5 = rama_promedio(clave, "u5ancha", "u5", corte, historial["entrenamientos"])
+        u5_rh = originales["u5"].copy()
+        u5_rh[..., 0] = u5[..., 0]
         variantes = {"solo_u4_geografica": {"u4": u4}, "solo_u5_ancha": {"u5": u5},
-                     "ambas": {"u4": u4, "u5": u5}}
+                     "ambas": {"u4": u4, "u5": u5}, "u4_geografica_y_u5_rh": {"u4": u4, "u5": u5_rh}}
         for variante, cambios in variantes.items():
             ramas = originales | cambios
             pred = corregir(mezcla(bloque["v11"], ramas), ramas["u5"], corte["cero"], corte["h0"], corte["rff"])

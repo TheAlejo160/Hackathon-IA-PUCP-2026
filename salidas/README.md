@@ -20,7 +20,7 @@ El piloto U4 geográfica mejoró los cinco tramos frente a V18. Dos quedaron por
 
 Quitar el término escalar en U5 ganó tres tramos por signo y ninguno por margen. La pérdida vectorial redujo el RMSE de rapidez en viento fuerte en los cinco tramos, pero ninguno superó el margen de *skill*. Aplicar esa variante solo con GFS ≥6 m/s tuvo un efecto menor a 0,00000029 y se descartó. [Métricas y resultados](progreso_u4_geografica.json).
 
-V23 combinó U4 geográfica con U5 ancha. Pasó el criterio completo en **9/12** tramos de desarrollo. En la comparación de abril con V10 causal en ambos lados, el intervalo de *skill* para el horario CSV incluyó cero. El diagnóstico por rama vincula la regresión en viento fuerte del 23 de junio con U5 ancha. [Decisión de V23](experimentos_v23_mps/resultados_v23.json) · [Atribución por rama](experimentos_v23_mps/atribucion_v23.json).
+V23 combinó U4 geográfica con U5 ancha. Pasó el criterio completo en **9/12** tramos de desarrollo. En la comparación de abril con V10 causal en ambos lados, el intervalo de *skill* para el horario CSV incluyó cero. El diagnóstico por rama vincula la regresión en viento fuerte del 23 de junio con U5 ancha. Aplicar U5 ancha solo a RH eliminó esa regresión, pero pasó **10/12** y también se descartó. [Decisión de V23](experimentos_v23_mps/resultados_v23.json) · [Atribución por rama](experimentos_v23_mps/atribucion_v23.json).
 
 ```bash
 python -m train.diagnosticar_v18
