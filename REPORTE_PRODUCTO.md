@@ -295,4 +295,19 @@ La reproducción final V14 en MPS, basada en el checkpoint V13 MPS, tardó **510
 
 La validación causal MPS de la rama U3 de V12 terminó en cinco ventanas, incluido el corte adicional. La mezcla por canal `U3_unet24_anclado|w0.15|todos` ganó **12/12** comparaciones; el delta medio fue **+0,0042389** y el mínimo **+0,0015899** frente a V11. Es una medición local de desarrollo, no un puntaje Kaggle ni un CSV de envío nuevo.
 
-V15 ya tiene un flujo de validación causal que selecciona árboles por canal sobre residuos de predicciones V14 anteriores. El CSV solo se genera si una mejora aparece entre los 12 registros comparados y ninguno retrocede, incluido el corte adicional del 23 de junio. V12 y V13 MPS completaron las cachés causales. El ensamble previsto de V13 mejoró los **12 tramos** frente a V12, con delta medio de **+0,002455**. V14 MPS completó las cinco ventanas de M1 y está completando las de U5. El resultado de V15 queda pendiente. [Estado y comandos](CONTINUIDAD.md#v14-mps-y-experimento-v15--7-de-diciembre-de-2026)
+V15 ya tiene un flujo de validación causal que selecciona árboles por canal sobre residuos de predicciones V14 anteriores. El CSV solo se genera si una mejora aparece entre los 12 registros comparados y ninguno retrocede, incluido el corte adicional del 23 de junio. V12 y V13 MPS completaron las cachés causales. El ensamble previsto de V13 mejoró los **12 tramos** frente a V12, con delta medio de **+0,002455**. V14 MPS completó las cinco ventanas de M1 y U5. El ensamble fijo mejoró **12/12** tramos frente a V13 MPS, con delta medio de **+0,003274**. [Estado y comandos](CONTINUIDAD.md#v14-mps-y-experimento-v15--7-de-diciembre-de-2026)
+
+
+### Decisión sobre V15 MPS
+
+El backtest causal comparó el ensamble V14 MPS con su corrección por canal. El historial enlazado conserva los errores de cortes anteriores. El selector de cada canal aprende su división binaria con ese historial. V15 ganó un tramo, empató dos y perdió nueve. La media fue **−0,00035572** y el peor delta fue **−0,00100499** en el control de mayo.
+
+| Corte en horas del CSV | Skill V14 MPS | Skill V15 | Delta |
+| --- | ---: | ---: | ---: |
+| `2024050100` | 0,253898 | 0,253898 | +0,000000 |
+| `2024051600` | 0,379101 | 0,378469 | −0,000633 |
+| `2024060100` | 0,435655 | 0,435343 | −0,000313 |
+| `2024061600` | 0,402312 | 0,401755 | −0,000557 |
+| `2024062300` | 0,422988 | 0,422957 | −0,000031 |
+
+En el corte principal, el RMSE de RH subió de **8,34028 a 8,36583 pp**. En el corte adicional, el RMSE de RH saturada bajó de **9,11325 a 9,02223 pp**, mientras el skill conjunto bajó **0,0000315**. V15 no cumplió el criterio de exportación. [Resultado y reproducción](CONTINUIDAD.md#resultado-del-backtest-v15-mps--7-de-diciembre-de-2026)

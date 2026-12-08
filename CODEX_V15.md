@@ -1,5 +1,7 @@
 # Continuar V15 con Codex
 
+**Resultado del 7 de diciembre de 2026.** El backtest V15 MPS terminó y rechazó la corrección. V15 ganó 1 de 12 tramos frente a V14 MPS. Consulta las métricas y la ruta de reproducción en [CONTINUIDAD.md](CONTINUIDAD.md#resultado-del-backtest-v15-mps--7-de-diciembre-de-2026).
+
 ## Encargo
 
 Continúa el trabajo de Cordillera V15 en este mismo repositorio y termina el backtest causal. Si pasa la validación, genera `submission_v15.csv`. No repitas trabajo ya hecho ni cambies el criterio de evaluación para ahorrar tiempo.

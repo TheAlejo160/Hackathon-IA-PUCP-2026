@@ -248,7 +248,7 @@ V14 requiere `salidas/candidato_v13/cordillera_v13.npz`. PyTorch detecta el disp
 
 ### Corrección causal v15
 
-V15 ajusta árboles por canal con residuos de las predicciones fuera de muestra de V14. Genera cachés separadas por backend; el backtest compara 12 registros, incluidos dos del corte adicional del 23 de junio, y exige al menos una mejora sin retrocesos. Si no cumple, no escribe el estado V15 ni el CSV.
+V15 ajusta árboles por canal con residuos de predicciones causales de V14. El backtest MPS ganó **1 de 12** tramos, empató 2 y perdió 9. El resultado quedó rechazado y no se generó `submission_v15.csv`. V14 conserva la mejor referencia. [Resultados y reproducción](CONTINUIDAD.md#resultado-del-backtest-v15-mps--7-de-diciembre-de-2026)
 
 ```bash
 CORDILLERA_TORCH_DEVICE=mps python -m train.experimento_v12 --destino salidas/experimentos_v12_mps --familias u3 --incluir-adicional
