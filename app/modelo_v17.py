@@ -1002,6 +1002,9 @@ class ModeloV17:
             huellas.extend(bytes.fromhex(digest) for digest in hashes_v23.values())
             self.version = variante
         self.alfas = None
+        # Miembros sin estado NumPy (p. ej. U5 vectorial): (rama, alfa, mapas por hora, tiempos).
+        # Solo para exportar el CSV de comparación; el visor no los carga.
+        self.extras = []
         if alfas is not None:
             if destino_reemplazos is None:
                 raise ValueError("V26 requiere los estados U4geo/U5ancha exportados.")
@@ -1093,6 +1096,14 @@ class ModeloV17:
             a4, a5 = (self._alfa_horaria(self.alfas[k], h, u4.ndim) for k in ("a4", "a5"))
             u4 = u4_v18 + a4 * (u4 - u4_v18)
             u5 = u5_v18 + a5 * (u5 - u5_v18)
+            for rama, alfa, mapas, horas_mapas in self.extras:
+                fila = {str(t): i for i, t in enumerate(horas_mapas)}
+                extra = mapas[[fila[str(t)] for t in tiempos]].reshape(u5.shape)
+                a = self._alfa_horaria(np.asarray(alfa, np.float32), h, u5.ndim)
+                if rama == "u4":
+                    u4 = u4 + a * (extra - u4_v18)
+                else:
+                    u5 = u5 + a * (extra - u5_v18)
         elif self.version == "v25":
             u5_v18 = self._predecir_rama("u5", predecir_u5_numpy, x, h, usar_reemplazos=False)
             u5_v18[..., :2] = u5[..., :2]

@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
+import numpy as np
+
 from app.modelo_v17 import ModeloV17, DESTINO_V25
 from train import exportar_v23
 from train import experimento_v18_bagging as v18
@@ -40,12 +42,18 @@ def main():
         alfas = ALFAS_V25
     elif args.experimento:
         pesos = informe["resumen"]["pesos_finales"]
-        if set(pesos) != {"u4geo", "u5ancha"}:
-            raise ValueError(f"El modelo NumPy solo integra U4geo y U5ancha: {sorted(pesos)}")
+        if not {"u4geo", "u5ancha"} <= set(pesos) <= {"u4geo", "u5ancha", "u5vect", "u5vapor"}:
+            raise ValueError(f"Miembros no integrables: {sorted(pesos)}")
         alfas = {"a4": pesos["u4geo"], "a5": pesos["u5ancha"]}
+        extras = {m: a for m, a in pesos.items() if m not in ("u4geo", "u5ancha") and np.any(np.asarray(a))}
     else:
         alfas = informe["resumen"]["alfa_final"]
     modelo = ModeloV17.desde_v26(alfas)
+    if args.experimento:
+        from train.miembros_test import DESTINO as MIEMBROS_DESTINO, mapas_test
+        for m, a in extras.items():
+            modelo.extras.append(("u5", a, mapas_test(m), exportar_v23.cargar_test(datos)[1]))
+            alfas[m] = a
     x, tiempos = exportar_v23.cargar_test(datos)
     if args.alfas_v25:
         esperado = v18._leer_json(DESTINO_V25 / "verificacion_v25.json")["csv_sha256"]
