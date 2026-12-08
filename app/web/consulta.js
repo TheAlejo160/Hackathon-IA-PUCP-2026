@@ -1,7 +1,22 @@
 const id = nombre => document.getElementById(nombre);
 const formato = new Intl.DateTimeFormat("es-PE", {
-  timeZone: "America/Lima", dateStyle: "short", timeStyle: "short",
+  timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
+const soloHora = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const diaLima = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" });
+// Estado visible: nivel = cargando | ok | aviso | error. Un error se anuncia de inmediato y ofrece reintentar.
+function estado(texto, nivel = "ok", reintento = false) {
+  id("estado").textContent = texto;
+  id("estado").setAttribute("aria-live", nivel === "error" ? "assertive" : "polite");
+  id("barra-estado").dataset.nivel = nivel;
+  id("reintentar").hidden = !reintento;
+}
+const cuando = ms => {
+  const mismoDia = diaLima.format(ms) === diaLima.format(Date.now());
+  return mismoDia ? `a las ${soloHora.format(ms)}` : `el ${formato.format(ms).replace(", ", " a las ")}`;
+};
 const numero = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
 const fecha = hora => new Date(`${hora.slice(0, 4)}-${hora.slice(4, 6)}-${hora.slice(6, 8)}T${hora.slice(8)}:00:00Z`);
 const canvas = id("mapa");
@@ -46,7 +61,9 @@ function dibujar(datos) {
     ctx.fillRect(c * ancho, canvas.height - (r + 1) * alto, ancho, alto);
   }));
   id("variable").textContent = datos.titulo;
+  id("mapa-vacio").hidden = true;
   id("leyenda").hidden = false;
+  id("leyenda-titulo").textContent = `${datos.titulo} (${datos.unidad}): azul = valores bajos, rojo = valores altos`;
   id("leyenda").style.setProperty("--medio", `${max > min ? (medio - min) / (max - min) * 100 : 50}%`);
   id("leyenda-menor").textContent = `${numero.format(min)} ${datos.unidad}`;
   id("leyenda-mayor").textContent = `${numero.format(max)} ${datos.unidad}`;
@@ -60,16 +77,20 @@ function mostrar(datos) {
   const fin = formato.format(fecha(datos.tiempos.at(-1)));
   const cantidad = datos.tiempos.length;
   let diagnostico = "";
+  let nivel = "";
   if (datos.tema === "helada") {
-    diagnostico = datos.helada ? "La temperatura prevista baja de 0 °C." : "La temperatura prevista se mantiene en 0 °C o más.";
+    diagnostico = datos.helada ? "Atención: hay riesgo de helada. La temperatura prevista baja de 0 °C." : "Sin helada. La temperatura prevista se mantiene en 0 °C o más.";
+    nivel = datos.helada ? "atencion" : "normal";
   } else if (datos.umbral) {
     const { signo, valor, horas } = datos.umbral;
     const condicion = `${signo} ${numero.format(valor)} ${datos.unidad}`;
     diagnostico = horas.length
-      ? `Sí. Se cumple ${condicion} en ${horas.length} de ${cantidad} horas. Primera: ${formato.format(fecha(horas[0]))}.`
+      ? `Atención. Se cumple ${condicion} en ${horas.length} de ${cantidad} horas. Primera: ${formato.format(fecha(horas[0]))}.`
       : `Ninguna de las ${cantidad} horas cumple ${condicion}.`;
   }
+  if (!nivel && datos.umbral) nivel = datos.umbral.horas.length ? "atencion" : "normal";
   id("diagnostico").textContent = diagnostico;
+  id("diagnostico").dataset.nivel = nivel;
   id("detalle").textContent = [datos.hora && formato.format(fecha(datos.hora)), `Celda ${datos.celda.join(", ")}`, `${numero.format(datos.altitud)} m s. n. m.`].filter(Boolean).join(" · ");
   id("periodo").textContent = cantidad === 1 ? "1 hora disponible · Lima" : `${cantidad} horas disponibles · ${inicio} – ${fin} (Lima)`;
   const otros = [
@@ -150,7 +171,7 @@ async function escuchar(version) {
     }
   } catch (error) {
     if (error.name !== "AbortError" && espera === peticion) {
-      id("estado").textContent = "Conexión interrumpida. Se conserva el pronóstico mientras se reintenta.";
+      estado("Conexión interrumpida. Se conserva el pronóstico y se reintenta en 10 s.", "aviso", true);
       programar(10000);
     }
   }
@@ -183,9 +204,10 @@ async function consultar(automatica = false, seleccion = null) {
   }));
   if (!seleccion && !automatica && contextoActivo) q.set("contexto", contextoActivo);
   if (!automatica) {
-    id("estado").removeAttribute("data-aviso");
-    id("estado").textContent = "Consultando el pronóstico…";
+    estado("Consultando el pronóstico…", "cargando");
     id("formulario").setAttribute("aria-busy", "true");
+    id("consultar").disabled = true;
+    id("consultar").textContent = "Consultando…";
   }
   try {
     const respuesta = await fetch(`/api/pronostico?${q}`, { signal: actual.signal });
@@ -197,19 +219,23 @@ async function consultar(automatica = false, seleccion = null) {
     const clave = [q.toString(), datos.actualizado, datos.tiempos[0], datos.tiempos.at(-1)].join("|");
     if (clave !== claveResultado) mostrar(datos);
     claveResultado = clave;
-    const descarga = formato.format(datos.actualizado * 1000);
-    const estado = datos.origen === "actualizando" ? "Actualizando GFS. Se muestra el último pronóstico disponible."
-      : datos.origen === "caché sin actualizar" ? "GFS pendiente. Se muestra el último pronóstico disponible."
-      : "Actualización automática activa.";
-    id("estado").textContent = `${estado} Descarga: ${descarga} (Lima).`;
-    id("estado").toggleAttribute("data-aviso", datos.origen === "caché sin actualizar");
+    const desde = cuando(datos.actualizado * 1000);
+    if (datos.origen === "actualizando") {
+      estado(`Actualizando GFS. Mientras tanto se muestra el pronóstico ${desde} (Lima).`, "cargando");
+    } else if (datos.origen === "caché sin actualizar") {
+      estado(`No se pudo descargar GFS nuevo. Se muestra el pronóstico ${desde} (Lima) y se cambiará solo cuando haya datos nuevos.`, "aviso");
+    } else {
+      estado(`Pronóstico actualizado ${desde} (Lima). Se renueva solo.`, "ok");
+    }
     escuchar(datos.version);
   } catch (error) {
     if (controlador !== actual || error.name === "AbortError") return;
-    const mensaje = error instanceof TypeError ? "Sin conexión con el servidor." : error.message;
-    id("estado").textContent = mensaje + (claveResultado ? " Se conserva el resultado anterior." : "");
-    id("estado").setAttribute("data-aviso", "");
-    if (!error.status || error.status >= 500) {
+    const reintenta = !error.status || error.status >= 500;
+    const mensaje = error instanceof TypeError ? "Sin conexión con el servidor. Revisa la red."
+      : error.message || "El servidor no pudo responder.";
+    estado(mensaje + (claveResultado ? " Se conserva el resultado anterior." : "")
+      + (reintenta ? " Se reintentará en 2 minutos." : " Corrige los datos y consulta de nuevo."), "error", true);
+    if (reintenta) {
       ultima = q;
       programar(120000);
     } else {
@@ -219,6 +245,8 @@ async function consultar(automatica = false, seleccion = null) {
     if (controlador === actual) {
       controlador = null;
       id("formulario").removeAttribute("aria-busy");
+      id("consultar").disabled = false;
+      id("consultar").textContent = "Consultar pronóstico";
     }
   }
 }
@@ -231,6 +259,10 @@ document.addEventListener("visibilitychange", () => {
   } else if (ultima && seguir) consultar(true);
 });
 
+id("reintentar").addEventListener("click", () => {
+  if (grilla) id("formulario").requestSubmit();
+  else cargarGrilla();
+});
 id("formulario").addEventListener("submit", e => {
   e.preventDefault();
   if (grilla) consultar();
@@ -337,12 +369,20 @@ function cambiarCapa() {
 }
 for (const campo of ["capa", "medida", "hora-mapa"]) id(campo).addEventListener("change", cambiarCapa);
 
-fetch("/api/grilla").then(r => r.json()).then(datos => {
+function cargarGrilla() {
+  estado("Cargando el mapa…", "cargando");
+  return fetch("/api/grilla").then(r => {
+    if (!r.ok) throw new Error();
+    return r.json();
+  }).then(datos => {
   grilla = datos;
   for (const [campo, valores] of [["latitud", datos.lats], ["longitud", datos.lons]]) {
     id(campo).min = valores[0].toFixed(4);
     id(campo).max = valores[valores.length - 1].toFixed(4);
     id(campo).value = valores[Math.floor(valores.length / 2)].toFixed(4);
   }
+  id("rango").textContent = `Latitud de ${id("latitud").min} a ${id("latitud").max}. Longitud de ${id("longitud").min} a ${id("longitud").max}.`;
   consultar();
-}).catch(() => { id("estado").textContent = "No se pudo cargar la grilla. Recarga la página."; });
+  }).catch(() => estado("No se pudo cargar el mapa. Revisa la conexión y toca Reintentar.", "error", true));
+}
+cargarGrilla();

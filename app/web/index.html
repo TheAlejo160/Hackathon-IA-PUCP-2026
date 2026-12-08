@@ -9,17 +9,23 @@
   <script src="/consulta.js" defer></script>
 </head>
 <body>
+  <a class="saltar" href="#consulta-titulo">Ir a la consulta</a>
   <header class="cabecera">
     <div class="contenedor barra"><a href="/" aria-label="Inicio de Cordillera">Cordillera</a><span>Cordillera Blanca, Perú</span></div>
   </header>
-  <main class="contenedor">
+  <main class="contenedor" id="contenido">
     <div class="introduccion">
       <h1>Pronóstico por parcela</h1>
-      <p>Elige una celda de 3 km y consulta el viento, la temperatura o la humedad de las próximas horas.</p>
+      <p>Toca una celda del mapa y pregunta qué pasará en las próximas horas. Todas las horas son de Lima.</p>
+    </div>
+    <div class="estado-barra" id="barra-estado" data-nivel="cargando">
+      <span class="punto" aria-hidden="true"></span>
+      <p id="estado" class="estado" role="status" aria-live="polite">Cargando el mapa…</p>
+      <button type="button" id="reintentar" hidden>Reintentar</button>
     </div>
     <div class="visor">
       <section class="mapa" aria-label="Mapa del pronóstico">
-        <div class="mapa-cabecera"><h2 id="variable">Grilla de pronóstico</h2><span aria-label="Norte arriba">N ↑</span></div>
+        <div class="mapa-cabecera"><h2 id="variable">Grilla de pronóstico</h2><span role="img" aria-label="Norte arriba">N ↑</span></div>
         <div class="capas">
           <label for="capa">Variable
             <select id="capa">
@@ -40,23 +46,24 @@
         </div>
         <div class="marco">
           <div class="superficie">
-            <canvas id="mapa" width="350" height="700" tabindex="0" role="img" aria-label="Mapa del pronóstico por celda" aria-describedby="instrucciones-mapa"></canvas>
+            <canvas id="mapa" width="350" height="700" tabindex="0" role="application" aria-label="Mapa del pronóstico por celda. Usa las flechas para elegir una celda." aria-describedby="instrucciones-mapa"></canvas>
+            <p class="mapa-vacio" id="mapa-vacio">Cargando mapa…</p>
             <div id="marcador" hidden></div>
           </div>
         </div>
-        <div class="leyenda" hidden id="leyenda"><span id="leyenda-menor"></span><div></div><span id="leyenda-mayor"></span></div>
-        <div class="lectura-mapa" hidden id="lectura-mapa">
+        <div class="leyenda" hidden id="leyenda"><p class="leyenda-titulo" id="leyenda-titulo"></p><span id="leyenda-menor"></span><div aria-hidden="true"></div><span id="leyenda-mayor"></span></div>
+        <div class="lectura-mapa" hidden id="lectura-mapa" role="status">
           <strong id="valor-mapa"></strong>
           <span id="coordenadas-mapa"></span>
         </div>
-        <p class="nota" id="instrucciones-mapa">Arrastra el marcador o usa las flechas con el mapa enfocado. Suelta para ver la serie horaria.</p>
+        <p class="nota" id="instrucciones-mapa">Toca o arrastra el marcador. Con teclado, enfoca el mapa y usa las flechas. La consulta se actualiza al soltar.</p>
       </section>
       <section class="consulta" aria-labelledby="consulta-titulo">
         <h2 id="consulta-titulo">Tu consulta</h2>
         <form id="formulario">
-          <label for="pregunta">¿Qué quieres saber?</label>
+          <label for="pregunta">1. Pregunta (escribe o elige un tema)</label>
           <input id="pregunta" type="text" enterkeyhint="go" autocomplete="off" maxlength="180" value="¿Habrá helada?" required>
-          <div class="temas">
+          <div class="temas" role="group" aria-label="Preguntas frecuentes">
             <button type="button" data-pregunta="¿Habrá helada?">Helada</button>
             <button type="button" data-pregunta="¿Cuál será el viento mínimo?">Viento mínimo</button>
             <button type="button" data-pregunta="¿Cuál será el viento máximo?">Viento máximo</button>
@@ -64,17 +71,18 @@
             <button type="button" data-pregunta="¿Cuál será la temperatura media?">Temperatura media</button>
             <button type="button" data-pregunta="¿Qué parcelas revisar primero por helada mañana?">Priorizar heladas</button>
           </div>
-          <div class="coordenadas">
-            <label>Latitud <input type="number" id="latitud" step="any" required></label>
-            <label>Longitud <input type="number" id="longitud" step="any" required></label>
-          </div>
+          <fieldset class="coordenadas">
+            <legend>2. Ubicación (se llena al elegir en el mapa)</legend>
+            <label>Latitud (°) <input type="number" id="latitud" step="any" inputmode="decimal" required></label>
+            <label>Longitud (°) <input type="number" id="longitud" step="any" inputmode="decimal" required></label>
+            <p class="nota" id="rango"></p>
+          </fieldset>
           <button class="principal" id="consultar" type="submit">Consultar pronóstico</button>
         </form>
-        <p id="estado" class="estado" role="status"></p>
-        <div id="resultado" class="resultado" hidden>
+                <div id="resultado" class="resultado" hidden>
           <h3 id="resultado-titulo"></h3>
           <div id="valor" class="valor"></div>
-          <p id="diagnostico"></p>
+          <p id="diagnostico" class="diagnostico"></p>
           <ul id="adicionales" hidden></ul>
           <section id="prioridad" class="prioridad" hidden aria-labelledby="prioridad-titulo">
             <h4 id="prioridad-titulo">Celdas para revisar primero</h4>
@@ -83,14 +91,16 @@
           </section>
           <p id="detalle" class="nota"></p>
           <p id="periodo" class="nota"></p>
-          <details>
-            <summary>Ver pronóstico por hora</summary>
-            <table><thead><tr><th scope="col">Hora de Lima</th><th scope="col" id="tabla-unidad">Valor</th></tr></thead><tbody id="horas"></tbody></table>
+          <details open>
+            <summary>Pronóstico por hora (Lima)</summary>
+            <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla de pronóstico por hora">
+            <table><caption class="solo-lector">Valor previsto en cada hora para la celda elegida</caption><thead><tr><th scope="col">Hora de Lima</th><th scope="col" id="tabla-unidad">Valor</th></tr></thead><tbody id="horas"></tbody></table>
+            </div>
           </details>
         </div>
       </section>
     </div>
-    <footer>Pronóstico estimado a partir de GFS y simulaciones WRF. Cada celda representa un área de 3 km.</footer>
+    <footer>Pronóstico estimado a partir de GFS y simulaciones WRF. Cada celda representa un área de 3 km. Horas de Lima (UTC−5).</footer>
   </main>
 </body>
 </html>
