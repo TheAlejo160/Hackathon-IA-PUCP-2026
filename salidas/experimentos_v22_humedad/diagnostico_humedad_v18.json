@@ -1,0 +1,3013 @@
+{
+  "etapa": "desarrollo reutilizado; ninguna variante genera CSV",
+  "git": "e2884574ecf349d0f54ac6e702a6602c77eb54b8",
+  "control_v18_menos_v17": {
+    "2024050100": {
+      "horario CSV": 0.0021378,
+      "todas las horas": 0.00216158
+    },
+    "2024051600": {
+      "horario CSV": 0.00126686,
+      "control": 0.00156961,
+      "todas las horas": 0.0013246
+    },
+    "2024060100": {
+      "horario CSV": 0.00302347,
+      "todas las horas": 0.00292025
+    },
+    "2024061600": {
+      "horario CSV": 0.00145961,
+      "control": 0.00020156,
+      "todas las horas": 0.00158875
+    },
+    "2024062300a": {
+      "horario CSV": 0.00257409,
+      "todas las horas": 0.00180113
+    }
+  },
+  "rh_por_corte": {
+    "2024050100": {
+      "sesgo": -0.092,
+      "rmse": 8.564,
+      "pendiente_anomalia": 1.0011,
+      "regimenes": {
+        "pred_RH_0_30": {
+          "fraccion": 0.0006,
+          "sesgo_wrf_menos_pred": 2.286,
+          "rmse": 6.993
+        },
+        "pred_RH_30_50": {
+          "fraccion": 0.0484,
+          "sesgo_wrf_menos_pred": 1.402,
+          "rmse": 7.652
+        },
+        "pred_RH_50_70": {
+          "fraccion": 0.2834,
+          "sesgo_wrf_menos_pred": 0.757,
+          "rmse": 9.03
+        },
+        "pred_RH_70_85": {
+          "fraccion": 0.3979,
+          "sesgo_wrf_menos_pred": -0.279,
+          "rmse": 8.804
+        },
+        "pred_RH_85_95": {
+          "fraccion": 0.2192,
+          "sesgo_wrf_menos_pred": -0.989,
+          "rmse": 8.213
+        },
+        "pred_RH_95_101": {
+          "fraccion": 0.0506,
+          "sesgo_wrf_menos_pred": -0.937,
+          "rmse": 5.879
+        },
+        "desacuerdo_bajo": {
+          "sesgo_wrf_menos_pred": -0.281,
+          "rmse": 7.207
+        },
+        "desacuerdo_alto": {
+          "sesgo_wrf_menos_pred": 0.437,
+          "rmse": 11.381
+        }
+      }
+    },
+    "2024051600": {
+      "sesgo": -1.191,
+      "rmse": 9.096,
+      "pendiente_anomalia": 1.1577,
+      "regimenes": {
+        "pred_RH_0_30": {
+          "fraccion": 0.0095,
+          "sesgo_wrf_menos_pred": 0.298,
+          "rmse": 6.541
+        },
+        "pred_RH_30_50": {
+          "fraccion": 0.1282,
+          "sesgo_wrf_menos_pred": -3.859,
+          "rmse": 10.022
+        },
+        "pred_RH_50_70": {
+          "fraccion": 0.3294,
+          "sesgo_wrf_menos_pred": -2.404,
+          "rmse": 9.556
+        },
+        "pred_RH_70_85": {
+          "fraccion": 0.3492,
+          "sesgo_wrf_menos_pred": -0.31,
+          "rmse": 9.009
+        },
+        "pred_RH_85_95": {
+          "fraccion": 0.1492,
+          "sesgo_wrf_menos_pred": 1.219,
+          "rmse": 8.356
+        },
+        "pred_RH_95_101": {
+          "fraccion": 0.0345,
+          "sesgo_wrf_menos_pred": 0.568,
+          "rmse": 4.251
+        },
+        "desacuerdo_bajo": {
+          "sesgo_wrf_menos_pred": -0.455,
+          "rmse": 7.223
+        },
+        "desacuerdo_alto": {
+          "sesgo_wrf_menos_pred": -2.373,
+          "rmse": 13.103
+        }
+      }
+    },
+    "2024060100": {
+      "sesgo": 1.778,
+      "rmse": 9.199,
+      "pendiente_anomalia": 0.9291,
+      "regimenes": {
+        "pred_RH_0_30": {
+          "fraccion": 0.1582,
+          "sesgo_wrf_menos_pred": 5.629,
+          "rmse": 9.949
+        },
+        "pred_RH_30_50": {
+          "fraccion": 0.2909,
+          "sesgo_wrf_menos_pred": 2.197,
+          "rmse": 9.21
+        },
+        "pred_RH_50_70": {
+          "fraccion": 0.2908,
+          "sesgo_wrf_menos_pred": 0.168,
+          "rmse": 9.554
+        },
+        "pred_RH_70_85": {
+          "fraccion": 0.1713,
+          "sesgo_wrf_menos_pred": 0.752,
+          "rmse": 8.876
+        },
+        "pred_RH_85_95": {
+          "fraccion": 0.0671,
+          "sesgo_wrf_menos_pred": 0.979,
+          "rmse": 7.585
+        },
+        "pred_RH_95_101": {
+          "fraccion": 0.0218,
+          "sesgo_wrf_menos_pred": 0.244,
+          "rmse": 4.251
+        },
+        "desacuerdo_bajo": {
+          "sesgo_wrf_menos_pred": 2.179,
+          "rmse": 7.939
+        },
+        "desacuerdo_alto": {
+          "sesgo_wrf_menos_pred": -0.397,
+          "rmse": 11.797
+        }
+      }
+    },
+    "2024061600": {
+      "sesgo": 2.198,
+      "rmse": 8.378,
+      "pendiente_anomalia": 0.913,
+      "regimenes": {
+        "pred_RH_0_30": {
+          "fraccion": 0.0377,
+          "sesgo_wrf_menos_pred": 3.743,
+          "rmse": 7.626
+        },
+        "pred_RH_30_50": {
+          "fraccion": 0.2036,
+          "sesgo_wrf_menos_pred": 2.162,
+          "rmse": 7.837
+        },
+        "pred_RH_50_70": {
+          "fraccion": 0.321,
+          "sesgo_wrf_menos_pred": 2.379,
+          "rmse": 9.414
+        },
+        "pred_RH_70_85": {
+          "fraccion": 0.2818,
+          "sesgo_wrf_menos_pred": 2.196,
+          "rmse": 8.559
+        },
+        "pred_RH_85_95": {
+          "fraccion": 0.1243,
+          "sesgo_wrf_menos_pred": 1.764,
+          "rmse": 6.907
+        },
+        "pred_RH_95_101": {
+          "fraccion": 0.0315,
+          "sesgo_wrf_menos_pred": 0.462,
+          "rmse": 3.855
+        },
+        "desacuerdo_bajo": {
+          "sesgo_wrf_menos_pred": 1.664,
+          "rmse": 6.964
+        },
+        "desacuerdo_alto": {
+          "sesgo_wrf_menos_pred": 3.193,
+          "rmse": 11.366
+        }
+      }
+    },
+    "2024062300a": {
+      "sesgo": 0.432,
+      "rmse": 7.741,
+      "pendiente_anomalia": 1.0155,
+      "regimenes": {
+        "pred_RH_0_30": {
+          "fraccion": 0.033,
+          "sesgo_wrf_menos_pred": -0.228,
+          "rmse": 5.376
+        },
+        "pred_RH_30_50": {
+          "fraccion": 0.234,
+          "sesgo_wrf_menos_pred": 0.027,
+          "rmse": 7.557
+        },
+        "pred_RH_50_70": {
+          "fraccion": 0.329,
+          "sesgo_wrf_menos_pred": 0.318,
+          "rmse": 8.698
+        },
+        "pred_RH_70_85": {
+          "fraccion": 0.2715,
+          "sesgo_wrf_menos_pred": 0.653,
+          "rmse": 7.489
+        },
+        "pred_RH_85_95": {
+          "fraccion": 0.1087,
+          "sesgo_wrf_menos_pred": 1.231,
+          "rmse": 6.858
+        },
+        "pred_RH_95_101": {
+          "fraccion": 0.0238,
+          "sesgo_wrf_menos_pred": 0.74,
+          "rmse": 3.943
+        },
+        "desacuerdo_bajo": {
+          "sesgo_wrf_menos_pred": 0.544,
+          "rmse": 6.581
+        },
+        "desacuerdo_alto": {
+          "sesgo_wrf_menos_pred": -0.349,
+          "rmse": 10.45
+        }
+      }
+    }
+  },
+  "curva_semillas": {
+    "2024050100": {
+      "horario CSV": {
+        "ganancia_1_2": 0.001223,
+        "ganancia_2_3": 0.000408
+      },
+      "todas las horas": {
+        "ganancia_1_2": 0.001248,
+        "ganancia_2_3": 0.000417
+      }
+    },
+    "2024051600": {
+      "horario CSV": {
+        "ganancia_1_2": 0.001396,
+        "ganancia_2_3": 0.000466
+      },
+      "control": {
+        "ganancia_1_2": 0.001557,
+        "ganancia_2_3": 0.00052
+      },
+      "todas las horas": {
+        "ganancia_1_2": 0.001437,
+        "ganancia_2_3": 0.00048
+      }
+    },
+    "2024060100": {
+      "horario CSV": {
+        "ganancia_1_2": 0.001216,
+        "ganancia_2_3": 0.000406
+      },
+      "todas las horas": {
+        "ganancia_1_2": 0.001243,
+        "ganancia_2_3": 0.000415
+      }
+    },
+    "2024061600": {
+      "horario CSV": {
+        "ganancia_1_2": 0.001075,
+        "ganancia_2_3": 0.000359
+      },
+      "control": {
+        "ganancia_1_2": 0.001044,
+        "ganancia_2_3": 0.000348
+      },
+      "todas las horas": {
+        "ganancia_1_2": 0.001117,
+        "ganancia_2_3": 0.000373
+      }
+    },
+    "2024062300a": {
+      "horario CSV": {
+        "ganancia_1_2": 0.001128,
+        "ganancia_2_3": 0.000377
+      },
+      "todas las horas": {
+        "ganancia_1_2": 0.001159,
+        "ganancia_2_3": 0.000387
+      }
+    }
+  },
+  "escalas_mezcla": {
+    "unets_x1.25": {
+      "2024050100": {
+        "horario CSV": {
+          "delta_skill": -0.00115989,
+          "delta_rmse_relativo": {
+            "RH": 0.003259,
+            "T": 0.000645,
+            "U": 0.000914,
+            "V": 0.001537
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 463,
+              "sesgo": 12.93704,
+              "rmse": 18.32878
+            },
+            "RH_saturada": {
+              "n": 52544,
+              "sesgo": -5.96722,
+              "rmse": 9.16575
+            },
+            "U_viento_intenso": {
+              "n": 7821,
+              "sesgo": 0.31617,
+              "rmse": 4.15373
+            },
+            "V_viento_intenso": {
+              "n": 7821,
+              "sesgo": 1.30913,
+              "rmse": 3.73579
+            },
+            "rapidez_viento_intenso": {
+              "n": 7821,
+              "sesgo": -3.49879,
+              "rmse": 4.65294
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00128795,
+          "delta_rmse_relativo": {
+            "RH": 0.002999,
+            "T": 0.001052,
+            "U": 0.001086,
+            "V": 0.001833
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 1515,
+              "sesgo": 11.78115,
+              "rmse": 16.49909
+            },
+            "RH_saturada": {
+              "n": 165076,
+              "sesgo": -6.3123,
+              "rmse": 9.46356
+            },
+            "U_viento_intenso": {
+              "n": 23772,
+              "sesgo": 0.39804,
+              "rmse": 4.12473
+            },
+            "V_viento_intenso": {
+              "n": 23772,
+              "sesgo": 1.32116,
+              "rmse": 3.81838
+            },
+            "rapidez_viento_intenso": {
+              "n": 23772,
+              "sesgo": -3.59572,
+              "rmse": 4.69785
+            }
+          }
+        }
+      },
+      "2024051600": {
+        "horario CSV": {
+          "delta_skill": -0.00044306,
+          "delta_rmse_relativo": {
+            "RH": 0.001694,
+            "T": -0.000114,
+            "U": -0.000252,
+            "V": 0.001629
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10913,
+              "sesgo": 14.86043,
+              "rmse": 17.62595
+            },
+            "RH_saturada": {
+              "n": 43228,
+              "sesgo": -6.2234,
+              "rmse": 8.4853
+            },
+            "U_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.30734,
+              "rmse": 3.78658
+            },
+            "V_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.6969,
+              "rmse": 2.41581
+            },
+            "rapidez_viento_intenso": {
+              "n": 10077,
+              "sesgo": -2.75828,
+              "rmse": 3.79282
+            }
+          }
+        },
+        "control": {
+          "delta_skill": -0.00118365,
+          "delta_rmse_relativo": {
+            "RH": 0.003794,
+            "T": -0.000866,
+            "U": 0.001551,
+            "V": 0.002951
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 9200,
+              "sesgo": 14.21567,
+              "rmse": 16.99618
+            },
+            "RH_saturada": {
+              "n": 15416,
+              "sesgo": -7.11679,
+              "rmse": 9.32098
+            },
+            "U_viento_intenso": {
+              "n": 5318,
+              "sesgo": -0.05322,
+              "rmse": 4.09624
+            },
+            "V_viento_intenso": {
+              "n": 5318,
+              "sesgo": 0.5532,
+              "rmse": 2.32992
+            },
+            "rapidez_viento_intenso": {
+              "n": 5318,
+              "sesgo": -2.7381,
+              "rmse": 3.94559
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00025693,
+          "delta_rmse_relativo": {
+            "RH": 0.001656,
+            "T": -0.000242,
+            "U": -0.000685,
+            "V": 0.001188
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 33202,
+              "sesgo": 14.99816,
+              "rmse": 17.77838
+            },
+            "RH_saturada": {
+              "n": 134220,
+              "sesgo": -6.4099,
+              "rmse": 8.63367
+            },
+            "U_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.28818,
+              "rmse": 3.69496
+            },
+            "V_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.71911,
+              "rmse": 2.44964
+            },
+            "rapidez_viento_intenso": {
+              "n": 31047,
+              "sesgo": -2.77795,
+              "rmse": 3.79886
+            }
+          }
+        }
+      },
+      "2024060100": {
+        "horario CSV": {
+          "delta_skill": -0.00053408,
+          "delta_rmse_relativo": {
+            "RH": -0.006291,
+            "T": -0.000945,
+            "U": 0.003614,
+            "V": 0.002495
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 37617,
+              "sesgo": 2.09141,
+              "rmse": 9.50956
+            },
+            "RH_saturada": {
+              "n": 21551,
+              "sesgo": -6.29288,
+              "rmse": 9.11068
+            },
+            "U_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.7052,
+              "rmse": 3.77963
+            },
+            "V_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.79507,
+              "rmse": 2.35927
+            },
+            "rapidez_viento_intenso": {
+              "n": 12365,
+              "sesgo": -2.35299,
+              "rmse": 3.47324
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00054047,
+          "delta_rmse_relativo": {
+            "RH": -0.006545,
+            "T": -0.000653,
+            "U": 0.004064,
+            "V": 0.0021
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 115420,
+              "sesgo": 2.21283,
+              "rmse": 9.46701
+            },
+            "RH_saturada": {
+              "n": 67920,
+              "sesgo": -6.5151,
+              "rmse": 9.36474
+            },
+            "U_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.70425,
+              "rmse": 3.69118
+            },
+            "V_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.7498,
+              "rmse": 2.40622
+            },
+            "rapidez_viento_intenso": {
+              "n": 38424,
+              "sesgo": -2.40305,
+              "rmse": 3.51685
+            }
+          }
+        }
+      },
+      "2024061600": {
+        "horario CSV": {
+          "delta_skill": -0.00043492,
+          "delta_rmse_relativo": {
+            "RH": 0.003081,
+            "T": 0.000335,
+            "U": 0.000886,
+            "V": -0.000677
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10008,
+              "sesgo": 5.02093,
+              "rmse": 8.81019
+            },
+            "RH_saturada": {
+              "n": 38702,
+              "sesgo": -7.95832,
+              "rmse": 11.1099
+            },
+            "U_viento_intenso": {
+              "n": 10711,
+              "sesgo": -0.37537,
+              "rmse": 3.57888
+            },
+            "V_viento_intenso": {
+              "n": 10711,
+              "sesgo": 0.62302,
+              "rmse": 3.00332
+            },
+            "rapidez_viento_intenso": {
+              "n": 10711,
+              "sesgo": -3.11907,
+              "rmse": 4.08241
+            }
+          }
+        },
+        "control": {
+          "delta_skill": 0.00101389,
+          "delta_rmse_relativo": {
+            "RH": 0.00123,
+            "T": -0.001939,
+            "U": -0.001937,
+            "V": -0.003178
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 5.91245,
+              "rmse": 9.07159
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -7.04502,
+              "rmse": 9.47842
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.10922,
+              "rmse": 3.26688
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.50225,
+              "rmse": 2.53941
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.66683,
+              "rmse": 3.55274
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00030523,
+          "delta_rmse_relativo": {
+            "RH": 0.002568,
+            "T": 5.2e-05,
+            "U": 0.000586,
+            "V": -0.000595
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 30629,
+              "sesgo": 4.97571,
+              "rmse": 8.67665
+            },
+            "RH_saturada": {
+              "n": 120058,
+              "sesgo": -7.90045,
+              "rmse": 11.06568
+            },
+            "U_viento_intenso": {
+              "n": 32987,
+              "sesgo": -0.31368,
+              "rmse": 3.59561
+            },
+            "V_viento_intenso": {
+              "n": 32987,
+              "sesgo": 0.65888,
+              "rmse": 2.99173
+            },
+            "rapidez_viento_intenso": {
+              "n": 32987,
+              "sesgo": -3.0733,
+              "rmse": 4.04067
+            }
+          }
+        }
+      },
+      "2024062300a": {
+        "horario CSV": {
+          "delta_skill": 0.00094656,
+          "delta_rmse_relativo": {
+            "RH": -0.000545,
+            "T": -0.002112,
+            "U": -0.001326,
+            "V": -0.002348
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 7.04433,
+              "rmse": 9.95169
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -6.49175,
+              "rmse": 8.88172
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.20508,
+              "rmse": 3.15741
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.4428,
+              "rmse": 2.39921
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.54714,
+              "rmse": 3.39695
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00093747,
+          "delta_rmse_relativo": {
+            "RH": -0.00083,
+            "T": -0.002184,
+            "U": -0.001174,
+            "V": -0.002187
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 26875,
+              "sesgo": 6.97586,
+              "rmse": 9.81323
+            },
+            "RH_saturada": {
+              "n": 50182,
+              "sesgo": -6.56033,
+              "rmse": 8.98033
+            },
+            "U_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.24182,
+              "rmse": 3.23083
+            },
+            "V_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.46745,
+              "rmse": 2.42293
+            },
+            "rapidez_viento_intenso": {
+              "n": 18249,
+              "sesgo": -2.55567,
+              "rmse": 3.43623
+            }
+          }
+        }
+      }
+    },
+    "u5_x1.25": {
+      "2024050100": {
+        "horario CSV": {
+          "delta_skill": -0.00021441,
+          "delta_rmse_relativo": {
+            "RH": 0.000734,
+            "T": 8.6e-05,
+            "U": 6.6e-05,
+            "V": 0.000303
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 463,
+              "sesgo": 12.76835,
+              "rmse": 18.18376
+            },
+            "RH_saturada": {
+              "n": 52544,
+              "sesgo": -5.98267,
+              "rmse": 9.1688
+            },
+            "U_viento_intenso": {
+              "n": 7821,
+              "sesgo": 0.31986,
+              "rmse": 4.16861
+            },
+            "V_viento_intenso": {
+              "n": 7821,
+              "sesgo": 1.31451,
+              "rmse": 3.72981
+            },
+            "rapidez_viento_intenso": {
+              "n": 7821,
+              "sesgo": -3.51817,
+              "rmse": 4.66348
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00025583,
+          "delta_rmse_relativo": {
+            "RH": 0.000616,
+            "T": 0.00024,
+            "U": 0.000154,
+            "V": 0.000384
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 1515,
+              "sesgo": 11.63211,
+              "rmse": 16.36611
+            },
+            "RH_saturada": {
+              "n": 165076,
+              "sesgo": -6.3322,
+              "rmse": 9.46847
+            },
+            "U_viento_intenso": {
+              "n": 23772,
+              "sesgo": 0.40059,
+              "rmse": 4.13975
+            },
+            "V_viento_intenso": {
+              "n": 23772,
+              "sesgo": 1.32584,
+              "rmse": 3.81199
+            },
+            "rapidez_viento_intenso": {
+              "n": 23772,
+              "sesgo": -3.61508,
+              "rmse": 4.70907
+            }
+          }
+        }
+      },
+      "2024051600": {
+        "horario CSV": {
+          "delta_skill": -8.69e-06,
+          "delta_rmse_relativo": {
+            "RH": -0.000405,
+            "T": 0.000317,
+            "U": -0.000451,
+            "V": 0.000545
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10913,
+              "sesgo": 14.75781,
+              "rmse": 17.49844
+            },
+            "RH_saturada": {
+              "n": 43228,
+              "sesgo": -6.30485,
+              "rmse": 8.57307
+            },
+            "U_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.30765,
+              "rmse": 3.78877
+            },
+            "V_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.71909,
+              "rmse": 2.4409
+            },
+            "rapidez_viento_intenso": {
+              "n": 10077,
+              "sesgo": -2.79186,
+              "rmse": 3.81726
+            }
+          }
+        },
+        "control": {
+          "delta_skill": -0.00023923,
+          "delta_rmse_relativo": {
+            "RH": 0.000173,
+            "T": 0.000116,
+            "U": 4.9e-05,
+            "V": 0.001033
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 9200,
+              "sesgo": 14.1237,
+              "rmse": 16.87566
+            },
+            "RH_saturada": {
+              "n": 15416,
+              "sesgo": -7.21687,
+              "rmse": 9.43672
+            },
+            "U_viento_intenso": {
+              "n": 5318,
+              "sesgo": -0.04954,
+              "rmse": 4.09041
+            },
+            "V_viento_intenso": {
+              "n": 5318,
+              "sesgo": 0.57448,
+              "rmse": 2.34636
+            },
+            "rapidez_viento_intenso": {
+              "n": 5318,
+              "sesgo": -2.76487,
+              "rmse": 3.96074
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.0001322,
+          "delta_rmse_relativo": {
+            "RH": -0.000598,
+            "T": 0.000123,
+            "U": -0.000789,
+            "V": 0.000377
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 33202,
+              "sesgo": 14.8877,
+              "rmse": 17.6457
+            },
+            "RH_saturada": {
+              "n": 134220,
+              "sesgo": -6.4961,
+              "rmse": 8.72441
+            },
+            "U_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.2883,
+              "rmse": 3.70105
+            },
+            "V_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.74113,
+              "rmse": 2.47514
+            },
+            "rapidez_viento_intenso": {
+              "n": 31047,
+              "sesgo": -2.81116,
+              "rmse": 3.82344
+            }
+          }
+        }
+      },
+      "2024060100": {
+        "horario CSV": {
+          "delta_skill": -1.692e-05,
+          "delta_rmse_relativo": {
+            "RH": -0.003379,
+            "T": -0.000748,
+            "U": 0.000964,
+            "V": 0.00097
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 37617,
+              "sesgo": 1.93211,
+              "rmse": 9.509
+            },
+            "RH_saturada": {
+              "n": 21551,
+              "sesgo": -6.33723,
+              "rmse": 9.14798
+            },
+            "U_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.69195,
+              "rmse": 3.77711
+            },
+            "V_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.78464,
+              "rmse": 2.34556
+            },
+            "rapidez_viento_intenso": {
+              "n": 12365,
+              "sesgo": -2.33291,
+              "rmse": 3.46071
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 1.29e-05,
+          "delta_rmse_relativo": {
+            "RH": -0.003415,
+            "T": -0.000684,
+            "U": 0.001051,
+            "V": 0.000746
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 115420,
+              "sesgo": 2.04492,
+              "rmse": 9.46086
+            },
+            "RH_saturada": {
+              "n": 67920,
+              "sesgo": -6.5594,
+              "rmse": 9.40314
+            },
+            "U_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.69193,
+              "rmse": 3.68504
+            },
+            "V_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.7394,
+              "rmse": 2.3938
+            },
+            "rapidez_viento_intenso": {
+              "n": 38424,
+              "sesgo": -2.38377,
+              "rmse": 3.50585
+            }
+          }
+        }
+      },
+      "2024061600": {
+        "horario CSV": {
+          "delta_skill": 0.00019497,
+          "delta_rmse_relativo": {
+            "RH": 0.001023,
+            "T": -0.00078,
+            "U": -0.000471,
+            "V": -0.000821
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10008,
+              "sesgo": 5.08469,
+              "rmse": 8.83923
+            },
+            "RH_saturada": {
+              "n": 38702,
+              "sesgo": -7.94976,
+              "rmse": 11.07523
+            },
+            "U_viento_intenso": {
+              "n": 10711,
+              "sesgo": -0.38034,
+              "rmse": 3.58607
+            },
+            "V_viento_intenso": {
+              "n": 10711,
+              "sesgo": 0.64022,
+              "rmse": 3.01457
+            },
+            "rapidez_viento_intenso": {
+              "n": 10711,
+              "sesgo": -3.14945,
+              "rmse": 4.10154
+            }
+          }
+        },
+        "control": {
+          "delta_skill": 0.00075669,
+          "delta_rmse_relativo": {
+            "RH": 0.000187,
+            "T": -0.001966,
+            "U": -0.0014,
+            "V": -0.001756
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 5.98122,
+              "rmse": 9.11001
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -7.03621,
+              "rmse": 9.45559
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.09944,
+              "rmse": 3.28
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.52347,
+              "rmse": 2.56292
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.70657,
+              "rmse": 3.58346
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00027845,
+          "delta_rmse_relativo": {
+            "RH": 0.000721,
+            "T": -0.000893,
+            "U": -0.000636,
+            "V": -0.000824
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 30629,
+              "sesgo": 5.03934,
+              "rmse": 8.70546
+            },
+            "RH_saturada": {
+              "n": 120058,
+              "sesgo": -7.89561,
+              "rmse": 11.03712
+            },
+            "U_viento_intenso": {
+              "n": 32987,
+              "sesgo": -0.31769,
+              "rmse": 3.60102
+            },
+            "V_viento_intenso": {
+              "n": 32987,
+              "sesgo": 0.67507,
+              "rmse": 3.00296
+            },
+            "rapidez_viento_intenso": {
+              "n": 32987,
+              "sesgo": -3.1034,
+              "rmse": 4.05967
+            }
+          }
+        }
+      },
+      "2024062300a": {
+        "horario CSV": {
+          "delta_skill": 0.00099357,
+          "delta_rmse_relativo": {
+            "RH": -0.000737,
+            "T": -0.00202,
+            "U": -0.00188,
+            "V": -0.002007
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 7.12848,
+              "rmse": 9.99543
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -6.48173,
+              "rmse": 8.86502
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.19796,
+              "rmse": 3.16751
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.45904,
+              "rmse": 2.41615
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.58282,
+              "rmse": 3.42273
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00097871,
+          "delta_rmse_relativo": {
+            "RH": -0.000917,
+            "T": -0.00198,
+            "U": -0.001718,
+            "V": -0.001942
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 26875,
+              "sesgo": 7.06188,
+              "rmse": 9.85768
+            },
+            "RH_saturada": {
+              "n": 50182,
+              "sesgo": -6.55128,
+              "rmse": 8.96487
+            },
+            "U_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.23543,
+              "rmse": 3.24097
+            },
+            "V_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.48416,
+              "rmse": 2.4399
+            },
+            "rapidez_viento_intenso": {
+              "n": 18249,
+              "sesgo": -2.59063,
+              "rmse": 3.46251
+            }
+          }
+        }
+      }
+    },
+    "u5_x1.5": {
+      "2024050100": {
+        "horario CSV": {
+          "delta_skill": -0.00064942,
+          "delta_rmse_relativo": {
+            "RH": 0.001732,
+            "T": 0.00048,
+            "U": 0.000472,
+            "V": 0.000886
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 463,
+              "sesgo": 12.85457,
+              "rmse": 18.19365
+            },
+            "RH_saturada": {
+              "n": 52544,
+              "sesgo": -5.94864,
+              "rmse": 9.1512
+            },
+            "U_viento_intenso": {
+              "n": 7821,
+              "sesgo": 0.31456,
+              "rmse": 4.15525
+            },
+            "V_viento_intenso": {
+              "n": 7821,
+              "sesgo": 1.3101,
+              "rmse": 3.72809
+            },
+            "rapidez_viento_intenso": {
+              "n": 7821,
+              "sesgo": -3.49922,
+              "rmse": 4.65088
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00073631,
+          "delta_rmse_relativo": {
+            "RH": 0.001495,
+            "T": 0.000778,
+            "U": 0.00066,
+            "V": 0.001055
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 1515,
+              "sesgo": 11.71202,
+              "rmse": 16.37736
+            },
+            "RH_saturada": {
+              "n": 165076,
+              "sesgo": -6.28835,
+              "rmse": 9.44401
+            },
+            "U_viento_intenso": {
+              "n": 23772,
+              "sesgo": 0.39636,
+              "rmse": 4.1288
+            },
+            "V_viento_intenso": {
+              "n": 23772,
+              "sesgo": 1.32143,
+              "rmse": 3.8107
+            },
+            "rapidez_viento_intenso": {
+              "n": 23772,
+              "sesgo": -3.59493,
+              "rmse": 4.69548
+            }
+          }
+        }
+      },
+      "2024051600": {
+        "horario CSV": {
+          "delta_skill": -0.00029128,
+          "delta_rmse_relativo": {
+            "RH": -0.000519,
+            "T": 0.001122,
+            "U": -0.000443,
+            "V": 0.001586
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10913,
+              "sesgo": 14.7955,
+              "rmse": 17.51871
+            },
+            "RH_saturada": {
+              "n": 43228,
+              "sesgo": -6.25994,
+              "rmse": 8.53012
+            },
+            "U_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.31006,
+              "rmse": 3.77631
+            },
+            "V_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.70189,
+              "rmse": 2.42544
+            },
+            "rapidez_viento_intenso": {
+              "n": 10077,
+              "sesgo": -2.75806,
+              "rmse": 3.7906
+            }
+          }
+        },
+        "control": {
+          "delta_skill": -0.00077312,
+          "delta_rmse_relativo": {
+            "RH": 0.000631,
+            "T": 0.000812,
+            "U": 0.000587,
+            "V": 0.00261
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 9200,
+              "sesgo": 14.16486,
+              "rmse": 16.90088
+            },
+            "RH_saturada": {
+              "n": 15416,
+              "sesgo": -7.16568,
+              "rmse": 9.38864
+            },
+            "U_viento_intenso": {
+              "n": 5318,
+              "sesgo": -0.04282,
+              "rmse": 4.08236
+            },
+            "V_viento_intenso": {
+              "n": 5318,
+              "sesgo": 0.55894,
+              "rmse": 2.33483
+            },
+            "rapidez_viento_intenso": {
+              "n": 5318,
+              "sesgo": -2.73745,
+              "rmse": 3.93977
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -9.64e-06,
+          "delta_rmse_relativo": {
+            "RH": -0.0009,
+            "T": 0.000742,
+            "U": -0.001114,
+            "V": 0.001229
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 33202,
+              "sesgo": 14.92267,
+              "rmse": 17.66307
+            },
+            "RH_saturada": {
+              "n": 134220,
+              "sesgo": -6.44644,
+              "rmse": 8.67696
+            },
+            "U_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.29122,
+              "rmse": 3.68597
+            },
+            "V_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.72404,
+              "rmse": 2.45949
+            },
+            "rapidez_viento_intenso": {
+              "n": 31047,
+              "sesgo": -2.77748,
+              "rmse": 3.79675
+            }
+          }
+        }
+      },
+      "2024060100": {
+        "horario CSV": {
+          "delta_skill": -0.00028772,
+          "delta_rmse_relativo": {
+            "RH": -0.006342,
+            "T": -0.001049,
+            "U": 0.00245,
+            "V": 0.002357
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 37617,
+              "sesgo": 2.06349,
+              "rmse": 9.4723
+            },
+            "RH_saturada": {
+              "n": 21551,
+              "sesgo": -6.27965,
+              "rmse": 9.10184
+            },
+            "U_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.69515,
+              "rmse": 3.7783
+            },
+            "V_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.78838,
+              "rmse": 2.34967
+            },
+            "rapidez_viento_intenso": {
+              "n": 12365,
+              "sesgo": -2.33575,
+              "rmse": 3.45905
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.0002305,
+          "delta_rmse_relativo": {
+            "RH": -0.006407,
+            "T": -0.000909,
+            "U": 0.002625,
+            "V": 0.001898
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 115420,
+              "sesgo": 2.17785,
+              "rmse": 9.43127
+            },
+            "RH_saturada": {
+              "n": 67920,
+              "sesgo": -6.49422,
+              "rmse": 9.35099
+            },
+            "U_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.69399,
+              "rmse": 3.68707
+            },
+            "V_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.74344,
+              "rmse": 2.39699
+            },
+            "rapidez_viento_intenso": {
+              "n": 38424,
+              "sesgo": -2.386,
+              "rmse": 3.50315
+            }
+          }
+        }
+      },
+      "2024061600": {
+        "horario CSV": {
+          "delta_skill": 0.00017882,
+          "delta_rmse_relativo": {
+            "RH": 0.002355,
+            "T": -0.001184,
+            "U": -0.000552,
+            "V": -0.001297
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10008,
+              "sesgo": 4.99526,
+              "rmse": 8.79442
+            },
+            "RH_saturada": {
+              "n": 38702,
+              "sesgo": -7.91586,
+              "rmse": 11.0673
+            },
+            "U_viento_intenso": {
+              "n": 10711,
+              "sesgo": -0.38455,
+              "rmse": 3.57538
+            },
+            "V_viento_intenso": {
+              "n": 10711,
+              "sesgo": 0.62584,
+              "rmse": 2.99987
+            },
+            "rapidez_viento_intenso": {
+              "n": 10711,
+              "sesgo": -3.1097,
+              "rmse": 4.0746
+            }
+          }
+        },
+        "control": {
+          "delta_skill": 0.00128314,
+          "delta_rmse_relativo": {
+            "RH": 0.000714,
+            "T": -0.003522,
+            "U": -0.002363,
+            "V": -0.003114
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 5.89167,
+              "rmse": 9.05567
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -6.99365,
+              "rmse": 9.4311
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.09858,
+              "rmse": 3.26432
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.50611,
+              "rmse": 2.54182
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.66465,
+              "rmse": 3.5495
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.0003368,
+          "delta_rmse_relativo": {
+            "RH": 0.001773,
+            "T": -0.001411,
+            "U": -0.000873,
+            "V": -0.001288
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 30629,
+              "sesgo": 4.94519,
+              "rmse": 8.65719
+            },
+            "RH_saturada": {
+              "n": 120058,
+              "sesgo": -7.85317,
+              "rmse": 11.01885
+            },
+            "U_viento_intenso": {
+              "n": 32987,
+              "sesgo": -0.32276,
+              "rmse": 3.59041
+            },
+            "V_viento_intenso": {
+              "n": 32987,
+              "sesgo": 0.66089,
+              "rmse": 2.98738
+            },
+            "rapidez_viento_intenso": {
+              "n": 32987,
+              "sesgo": -3.06336,
+              "rmse": 4.03183
+            }
+          }
+        }
+      },
+      "2024062300a": {
+        "horario CSV": {
+          "delta_skill": 0.00173148,
+          "delta_rmse_relativo": {
+            "RH": -0.001134,
+            "T": -0.003622,
+            "U": -0.003259,
+            "V": -0.003547
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 7.039,
+              "rmse": 9.9421
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -6.44233,
+              "rmse": 8.83579
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.19991,
+              "rmse": 3.14494
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.44115,
+              "rmse": 2.38989
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.53445,
+              "rmse": 3.38045
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00169678,
+          "delta_rmse_relativo": {
+            "RH": -0.001484,
+            "T": -0.003539,
+            "U": -0.002945,
+            "V": -0.003402
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 26875,
+              "sesgo": 6.97304,
+              "rmse": 9.80423
+            },
+            "RH_saturada": {
+              "n": 50182,
+              "sesgo": -6.50436,
+              "rmse": 8.92973
+            },
+            "U_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.23618,
+              "rmse": 3.21972
+            },
+            "V_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.4668,
+              "rmse": 2.41432
+            },
+            "rapidez_viento_intenso": {
+              "n": 18249,
+              "sesgo": -2.54351,
+              "rmse": 3.42069
+            }
+          }
+        }
+      }
+    },
+    "sin_u2": {
+      "2024050100": {
+        "horario CSV": {
+          "delta_skill": 0.00035299,
+          "delta_rmse_relativo": {
+            "RH": -0.001692,
+            "T": 0.000712,
+            "U": -0.000142,
+            "V": -0.000691
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 463,
+              "sesgo": 12.53129,
+              "rmse": 18.05616
+            },
+            "RH_saturada": {
+              "n": 52544,
+              "sesgo": -6.01149,
+              "rmse": 9.17767
+            },
+            "U_viento_intenso": {
+              "n": 7821,
+              "sesgo": 0.32424,
+              "rmse": 4.19756
+            },
+            "V_viento_intenso": {
+              "n": 7821,
+              "sesgo": 1.32633,
+              "rmse": 3.72488
+            },
+            "rapidez_viento_intenso": {
+              "n": 7821,
+              "sesgo": -3.55239,
+              "rmse": 4.68456
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00035223,
+          "delta_rmse_relativo": {
+            "RH": -0.001511,
+            "T": 0.000798,
+            "U": -0.000224,
+            "V": -0.000807
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 1515,
+              "sesgo": 11.42052,
+              "rmse": 16.24464
+            },
+            "RH_saturada": {
+              "n": 165076,
+              "sesgo": -6.37209,
+              "rmse": 9.48716
+            },
+            "U_viento_intenso": {
+              "n": 23772,
+              "sesgo": 0.40235,
+              "rmse": 4.16583
+            },
+            "V_viento_intenso": {
+              "n": 23772,
+              "sesgo": 1.33509,
+              "rmse": 3.80601
+            },
+            "rapidez_viento_intenso": {
+              "n": 23772,
+              "sesgo": -3.64816,
+              "rmse": 4.72957
+            }
+          }
+        }
+      },
+      "2024051600": {
+        "horario CSV": {
+          "delta_skill": -0.00050924,
+          "delta_rmse_relativo": {
+            "RH": -0.001362,
+            "T": 0.001454,
+            "U": 0.001265,
+            "V": 0.001302
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10913,
+              "sesgo": 14.59825,
+              "rmse": 17.37334
+            },
+            "RH_saturada": {
+              "n": 43228,
+              "sesgo": -6.37554,
+              "rmse": 8.65346
+            },
+            "U_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.30861,
+              "rmse": 3.80211
+            },
+            "V_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.76584,
+              "rmse": 2.48122
+            },
+            "rapidez_viento_intenso": {
+              "n": 10077,
+              "sesgo": -2.84621,
+              "rmse": 3.85799
+            }
+          }
+        },
+        "control": {
+          "delta_skill": -6.427e-05,
+          "delta_rmse_relativo": {
+            "RH": -0.00237,
+            "T": 0.001751,
+            "U": -0.000427,
+            "V": 0.001097
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 9200,
+              "sesgo": 13.95658,
+              "rmse": 16.73862
+            },
+            "RH_saturada": {
+              "n": 15416,
+              "sesgo": -7.29933,
+              "rmse": 9.53663
+            },
+            "U_viento_intenso": {
+              "n": 5318,
+              "sesgo": -0.04726,
+              "rmse": 4.08848
+            },
+            "V_viento_intenso": {
+              "n": 5318,
+              "sesgo": 0.62458,
+              "rmse": 2.37534
+            },
+            "rapidez_viento_intenso": {
+              "n": 5318,
+              "sesgo": -2.80228,
+              "rmse": 3.98064
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00050243,
+          "delta_rmse_relativo": {
+            "RH": -0.001489,
+            "T": 0.00155,
+            "U": 0.001111,
+            "V": 0.001415
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 33202,
+              "sesgo": 14.726,
+              "rmse": 17.52051
+            },
+            "RH_saturada": {
+              "n": 134220,
+              "sesgo": -6.57559,
+              "rmse": 8.81489
+            },
+            "U_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.28803,
+              "rmse": 3.71798
+            },
+            "V_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.78736,
+              "rmse": 2.51603
+            },
+            "rapidez_viento_intenso": {
+              "n": 31047,
+              "sesgo": -2.8637,
+              "rmse": 3.86303
+            }
+          }
+        }
+      },
+      "2024060100": {
+        "horario CSV": {
+          "delta_skill": -0.00019572,
+          "delta_rmse_relativo": {
+            "RH": 0.0024,
+            "T": 0.001726,
+            "U": -0.00051,
+            "V": -0.00044
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 37617,
+              "sesgo": 1.66685,
+              "rmse": 9.55287
+            },
+            "RH_saturada": {
+              "n": 21551,
+              "sesgo": -6.40283,
+              "rmse": 9.20577
+            },
+            "U_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.67162,
+              "rmse": 3.77508
+            },
+            "V_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.77131,
+              "rmse": 2.33305
+            },
+            "rapidez_viento_intenso": {
+              "n": 12365,
+              "sesgo": -2.30329,
+              "rmse": 3.44784
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00013292,
+          "delta_rmse_relativo": {
+            "RH": 0.002634,
+            "T": 0.001583,
+            "U": -0.001073,
+            "V": -0.000311
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 115420,
+              "sesgo": 1.77274,
+              "rmse": 9.49569
+            },
+            "RH_saturada": {
+              "n": 67920,
+              "sesgo": -6.6323,
+              "rmse": 9.46855
+            },
+            "U_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.67208,
+              "rmse": 3.67725
+            },
+            "V_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.72513,
+              "rmse": 2.38187
+            },
+            "rapidez_viento_intenso": {
+              "n": 38424,
+              "sesgo": -2.35381,
+              "rmse": 3.4938
+            }
+          }
+        }
+      },
+      "2024061600": {
+        "horario CSV": {
+          "delta_skill": 0.00033395,
+          "delta_rmse_relativo": {
+            "RH": -0.001606,
+            "T": -0.000869,
+            "U": -0.000722,
+            "V": 0.000392
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10008,
+              "sesgo": 5.1976,
+              "rmse": 8.91236
+            },
+            "RH_saturada": {
+              "n": 38702,
+              "sesgo": -7.95455,
+              "rmse": 11.03894
+            },
+            "U_viento_intenso": {
+              "n": 10711,
+              "sesgo": -0.37759,
+              "rmse": 3.59816
+            },
+            "V_viento_intenso": {
+              "n": 10711,
+              "sesgo": 0.66974,
+              "rmse": 3.03824
+            },
+            "rapidez_viento_intenso": {
+              "n": 10711,
+              "sesgo": -3.20912,
+              "rmse": 4.13913
+            }
+          }
+        },
+        "control": {
+          "delta_skill": -0.00069168,
+          "delta_rmse_relativo": {
+            "RH": -0.000705,
+            "T": 0.001626,
+            "U": 0.001444,
+            "V": 0.001827
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 6.10257,
+              "rmse": 9.19722
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -7.04729,
+              "rmse": 9.44195
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.09284,
+              "rmse": 3.30712
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.56288,
+              "rmse": 2.60731
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.78241,
+              "rmse": 3.64401
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00019881,
+          "delta_rmse_relativo": {
+            "RH": -0.00158,
+            "T": -0.000489,
+            "U": -0.000278,
+            "V": 0.000479
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 30629,
+              "sesgo": 5.15644,
+              "rmse": 8.78187
+            },
+            "RH_saturada": {
+              "n": 120058,
+              "sesgo": -7.91253,
+              "rmse": 11.01702
+            },
+            "U_viento_intenso": {
+              "n": 32987,
+              "sesgo": -0.31438,
+              "rmse": 3.61307
+            },
+            "V_viento_intenso": {
+              "n": 32987,
+              "sesgo": 0.70418,
+              "rmse": 3.02818
+            },
+            "rapidez_viento_intenso": {
+              "n": 32987,
+              "sesgo": -3.16442,
+              "rmse": 4.09965
+            }
+          }
+        }
+      },
+      "2024062300a": {
+        "horario CSV": {
+          "delta_skill": -0.00011405,
+          "delta_rmse_relativo": {
+            "RH": 0.000175,
+            "T": 0.001215,
+            "U": -0.000517,
+            "V": 0.00038
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 7.25871,
+              "rmse": 10.08576
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -6.50314,
+              "rmse": 8.87549
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.19406,
+              "rmse": 3.19606
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.49233,
+              "rmse": 2.4591
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.65783,
+              "rmse": 3.4836
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00019634,
+          "delta_rmse_relativo": {
+            "RH": 0.000129,
+            "T": 0.001464,
+            "U": -0.000108,
+            "V": 0.000282
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 26875,
+              "sesgo": 7.19018,
+              "rmse": 9.94507
+            },
+            "RH_saturada": {
+              "n": 50182,
+              "sesgo": -6.58278,
+              "rmse": 8.98571
+            },
+            "U_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.23298,
+              "rmse": 3.26987
+            },
+            "V_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.51731,
+              "rmse": 2.48237
+            },
+            "rapidez_viento_intenso": {
+              "n": 18249,
+              "sesgo": -2.66369,
+              "rmse": 3.52421
+            }
+          }
+        }
+      }
+    }
+  },
+  "stacking_causal_lambda1": {
+    "2024051600": {
+      "horario CSV": {
+        "delta_skill": 0.00082719,
+        "delta_rmse_relativo": {
+          "RH": -0.009132,
+          "T": 0.001886,
+          "U": -0.000301,
+          "V": 0.000243
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 10913,
+            "sesgo": 13.66116,
+            "rmse": 16.44812
+          },
+          "RH_saturada": {
+            "n": 43228,
+            "sesgo": -6.44355,
+            "rmse": 8.87771
+          },
+          "U_viento_intenso": {
+            "n": 10077,
+            "sesgo": 0.30295,
+            "rmse": 3.79889
+          },
+          "V_viento_intenso": {
+            "n": 10077,
+            "sesgo": 0.75952,
+            "rmse": 2.48885
+          },
+          "rapidez_viento_intenso": {
+            "n": 10077,
+            "sesgo": -2.84899,
+            "rmse": 3.86262
+          }
+        }
+      },
+      "control": {
+        "delta_skill": 0.00162466,
+        "delta_rmse_relativo": {
+          "RH": -0.017193,
+          "T": 0.00283,
+          "U": -0.001292,
+          "V": 0.000869
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 9200,
+            "sesgo": 13.12031,
+            "rmse": 15.89923
+          },
+          "RH_saturada": {
+            "n": 15416,
+            "sesgo": -7.3734,
+            "rmse": 9.87789
+          },
+          "U_viento_intenso": {
+            "n": 5318,
+            "sesgo": -0.05016,
+            "rmse": 4.09156
+          },
+          "V_viento_intenso": {
+            "n": 5318,
+            "sesgo": 0.61677,
+            "rmse": 2.39366
+          },
+          "rapidez_viento_intenso": {
+            "n": 5318,
+            "sesgo": -2.82261,
+            "rmse": 3.99952
+          }
+        }
+      },
+      "todas las horas": {
+        "delta_skill": 0.00102362,
+        "delta_rmse_relativo": {
+          "RH": -0.010918,
+          "T": 0.001326,
+          "U": -4.4e-05,
+          "V": 0.000354
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 33202,
+            "sesgo": 13.73351,
+            "rmse": 16.55462
+          },
+          "RH_saturada": {
+            "n": 134220,
+            "sesgo": -6.65768,
+            "rmse": 9.06328
+          },
+          "U_viento_intenso": {
+            "n": 31047,
+            "sesgo": 0.2847,
+            "rmse": 3.71736
+          },
+          "V_viento_intenso": {
+            "n": 31047,
+            "sesgo": 0.77942,
+            "rmse": 2.522
+          },
+          "rapidez_viento_intenso": {
+            "n": 31047,
+            "sesgo": -2.86697,
+            "rmse": 3.86862
+          }
+        }
+      }
+    },
+    "2024060100": {
+      "horario CSV": {
+        "delta_skill": -0.00239343,
+        "delta_rmse_relativo": {
+          "RH": 0.033972,
+          "T": -0.000668,
+          "U": -1.7e-05,
+          "V": -0.000867
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 37617,
+            "sesgo": 0.72024,
+            "rmse": 9.42434
+          },
+          "RH_saturada": {
+            "n": 21551,
+            "sesgo": -6.43965,
+            "rmse": 9.3893
+          },
+          "U_viento_intenso": {
+            "n": 12365,
+            "sesgo": 0.68408,
+            "rmse": 3.77049
+          },
+          "V_viento_intenso": {
+            "n": 12365,
+            "sesgo": 0.77022,
+            "rmse": 2.33288
+          },
+          "rapidez_viento_intenso": {
+            "n": 12365,
+            "sesgo": -2.30735,
+            "rmse": 3.44596
+          }
+        }
+      },
+      "todas las horas": {
+        "delta_skill": -0.00270803,
+        "delta_rmse_relativo": {
+          "RH": 0.037173,
+          "T": -0.000598,
+          "U": -8.9e-05,
+          "V": -0.000684
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 115420,
+            "sesgo": 0.78707,
+            "rmse": 9.3681
+          },
+          "RH_saturada": {
+            "n": 67920,
+            "sesgo": -6.61382,
+            "rmse": 9.60038
+          },
+          "U_viento_intenso": {
+            "n": 38424,
+            "sesgo": 0.68634,
+            "rmse": 3.67514
+          },
+          "V_viento_intenso": {
+            "n": 38424,
+            "sesgo": 0.72515,
+            "rmse": 2.38256
+          },
+          "rapidez_viento_intenso": {
+            "n": 38424,
+            "sesgo": -2.35925,
+            "rmse": 3.49095
+          }
+        }
+      }
+    },
+    "2024061600": {
+      "horario CSV": {
+        "delta_skill": -0.00045198,
+        "delta_rmse_relativo": {
+          "RH": 0.002301,
+          "T": 0.000893,
+          "U": -0.000791,
+          "V": 0.001108
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 10008,
+            "sesgo": 4.79526,
+            "rmse": 8.72721
+          },
+          "RH_saturada": {
+            "n": 38702,
+            "sesgo": -7.72761,
+            "rmse": 10.90058
+          },
+          "U_viento_intenso": {
+            "n": 10711,
+            "sesgo": -0.38105,
+            "rmse": 3.59683
+          },
+          "V_viento_intenso": {
+            "n": 10711,
+            "sesgo": 0.66325,
+            "rmse": 3.04347
+          },
+          "rapidez_viento_intenso": {
+            "n": 10711,
+            "sesgo": -3.20021,
+            "rmse": 4.13756
+          }
+        }
+      },
+      "control": {
+        "delta_skill": -0.00065294,
+        "delta_rmse_relativo": {
+          "RH": 0.000927,
+          "T": 0.000266,
+          "U": 0.000628,
+          "V": 0.002176
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 8764,
+            "sesgo": 5.71941,
+            "rmse": 8.97134
+          },
+          "RH_saturada": {
+            "n": 16151,
+            "sesgo": -6.76263,
+            "rmse": 9.23787
+          },
+          "U_viento_intenso": {
+            "n": 5768,
+            "sesgo": 0.09292,
+            "rmse": 3.2985
+          },
+          "V_viento_intenso": {
+            "n": 5768,
+            "sesgo": 0.55095,
+            "rmse": 2.6041
+          },
+          "rapidez_viento_intenso": {
+            "n": 5768,
+            "sesgo": -2.7598,
+            "rmse": 3.63072
+          }
+        }
+      },
+      "todas las horas": {
+        "delta_skill": -0.00028001,
+        "delta_rmse_relativo": {
+          "RH": 0.001268,
+          "T": 0.00075,
+          "U": -0.000811,
+          "V": 0.00097
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 30629,
+            "sesgo": 4.72904,
+            "rmse": 8.57993
+          },
+          "RH_saturada": {
+            "n": 120058,
+            "sesgo": -7.651,
+            "rmse": 10.83913
+          },
+          "U_viento_intenso": {
+            "n": 32987,
+            "sesgo": -0.31635,
+            "rmse": 3.61045
+          },
+          "V_viento_intenso": {
+            "n": 32987,
+            "sesgo": 0.69745,
+            "rmse": 3.03314
+          },
+          "rapidez_viento_intenso": {
+            "n": 32987,
+            "sesgo": -3.15448,
+            "rmse": 4.09632
+          }
+        }
+      }
+    },
+    "2024062300a": {
+      "horario CSV": {
+        "delta_skill": -0.00031176,
+        "delta_rmse_relativo": {
+          "RH": -0.000866,
+          "T": -0.000435,
+          "U": 3.3e-05,
+          "V": 0.002313
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 8764,
+            "sesgo": 6.92184,
+            "rmse": 9.90151
+          },
+          "RH_saturada": {
+            "n": 16151,
+            "sesgo": -6.25743,
+            "rmse": 8.67755
+          },
+          "U_viento_intenso": {
+            "n": 5768,
+            "sesgo": 0.18848,
+            "rmse": 3.1894
+          },
+          "V_viento_intenso": {
+            "n": 5768,
+            "sesgo": 0.48355,
+            "rmse": 2.46112
+          },
+          "rapidez_viento_intenso": {
+            "n": 5768,
+            "sesgo": -2.64054,
+            "rmse": 3.47639
+          }
+        }
+      },
+      "todas las horas": {
+        "delta_skill": -0.00016244,
+        "delta_rmse_relativo": {
+          "RH": -0.001773,
+          "T": -0.00042,
+          "U": -2.5e-05,
+          "V": 0.00209
+        },
+        "extremos": {
+          "RH_seca": {
+            "n": 26875,
+            "sesgo": 6.85247,
+            "rmse": 9.75255
+          },
+          "RH_saturada": {
+            "n": 50182,
+            "sesgo": -6.30219,
+            "rmse": 8.76608
+          },
+          "U_viento_intenso": {
+            "n": 18249,
+            "sesgo": 0.228,
+            "rmse": 3.26158
+          },
+          "V_viento_intenso": {
+            "n": 18249,
+            "sesgo": 0.50852,
+            "rmse": 2.48394
+          },
+          "rapidez_viento_intenso": {
+            "n": 18249,
+            "sesgo": -2.64747,
+            "rmse": 3.51551
+          }
+        }
+      }
+    }
+  },
+  "corrector_anomalia_gfs": {
+    "2024051600": {
+      "beta": [
+        0.1115,
+        0.409
+      ],
+      "tramos": {
+        "horario CSV": {
+          "delta_skill": 0.00083597,
+          "delta_rmse_relativo": {
+            "RH": -0.00737,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10913,
+              "sesgo": 14.05207,
+              "rmse": 17.02772
+            },
+            "RH_saturada": {
+              "n": 43228,
+              "sesgo": -6.35966,
+              "rmse": 8.683
+            },
+            "U_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.30524,
+              "rmse": 3.80259
+            },
+            "V_viento_intenso": {
+              "n": 10077,
+              "sesgo": 0.73628,
+              "rmse": 2.45774
+            },
+            "rapidez_viento_intenso": {
+              "n": 10077,
+              "sesgo": -2.82506,
+              "rmse": 3.84448
+            }
+          }
+        },
+        "control": {
+          "delta_skill": 0.00124817,
+          "delta_rmse_relativo": {
+            "RH": -0.011609,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 9200,
+              "sesgo": 13.40659,
+              "rmse": 16.41015
+            },
+            "RH_saturada": {
+              "n": 15416,
+              "sesgo": -7.34455,
+              "rmse": 9.5666
+            },
+            "U_viento_intenso": {
+              "n": 5318,
+              "sesgo": -0.05626,
+              "rmse": 4.09972
+            },
+            "V_viento_intenso": {
+              "n": 5318,
+              "sesgo": 0.59003,
+              "rmse": 2.35927
+            },
+            "rapidez_viento_intenso": {
+              "n": 5318,
+              "sesgo": -2.79166,
+              "rmse": 3.98211
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00076672,
+          "delta_rmse_relativo": {
+            "RH": -0.006738,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 33202,
+              "sesgo": 14.18643,
+              "rmse": 17.17674
+            },
+            "RH_saturada": {
+              "n": 134220,
+              "sesgo": -6.55445,
+              "rmse": 8.8312
+            },
+            "U_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.28538,
+              "rmse": 3.71746
+            },
+            "V_viento_intenso": {
+              "n": 31047,
+              "sesgo": 0.75821,
+              "rmse": 2.49214
+            },
+            "rapidez_viento_intenso": {
+              "n": 31047,
+              "sesgo": -2.84428,
+              "rmse": 3.85073
+            }
+          }
+        }
+      }
+    },
+    "2024060100": {
+      "beta": [
+        0.244,
+        1.0044
+      ],
+      "tramos": {
+        "horario CSV": {
+          "delta_skill": -0.0009345,
+          "delta_rmse_relativo": {
+            "RH": 0.012034,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 37617,
+              "sesgo": 0.44524,
+              "rmse": 9.51235
+            },
+            "RH_saturada": {
+              "n": 21551,
+              "sesgo": -5.42382,
+              "rmse": 8.6794
+            },
+            "U_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.68876,
+              "rmse": 3.77698
+            },
+            "V_viento_intenso": {
+              "n": 12365,
+              "sesgo": 0.78089,
+              "rmse": 2.34232
+            },
+            "rapidez_viento_intenso": {
+              "n": 12365,
+              "sesgo": -2.3296,
+              "rmse": 3.4627
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": -0.00102254,
+          "delta_rmse_relativo": {
+            "RH": 0.012996,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 115420,
+              "sesgo": 0.593,
+              "rmse": 9.45929
+            },
+            "RH_saturada": {
+              "n": 67920,
+              "sesgo": -5.62407,
+              "rmse": 8.91727
+            },
+            "U_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.68987,
+              "rmse": 3.68409
+            },
+            "V_viento_intenso": {
+              "n": 38424,
+              "sesgo": 0.73537,
+              "rmse": 2.39145
+            },
+            "rapidez_viento_intenso": {
+              "n": 38424,
+              "sesgo": -2.3811,
+              "rmse": 3.50892
+            }
+          }
+        }
+      }
+    },
+    "2024061600": {
+      "beta": [
+        0.1054,
+        0.446
+      ],
+      "tramos": {
+        "horario CSV": {
+          "delta_skill": 0.00027024,
+          "delta_rmse_relativo": {
+            "RH": -0.002194,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 10008,
+              "sesgo": 4.60624,
+              "rmse": 8.50733
+            },
+            "RH_saturada": {
+              "n": 38702,
+              "sesgo": -7.98226,
+              "rmse": 11.1312
+            },
+            "U_viento_intenso": {
+              "n": 10711,
+              "sesgo": -0.37614,
+              "rmse": 3.5978
+            },
+            "V_viento_intenso": {
+              "n": 10711,
+              "sesgo": 0.65459,
+              "rmse": 3.03017
+            },
+            "rapidez_viento_intenso": {
+              "n": 10711,
+              "sesgo": -3.1888,
+              "rmse": 4.12897
+            }
+          }
+        },
+        "control": {
+          "delta_skill": 0.00079009,
+          "delta_rmse_relativo": {
+            "RH": -0.007499,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 5.42199,
+              "rmse": 8.74164
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -7.08206,
+              "rmse": 9.51741
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.10029,
+              "rmse": 3.29691
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.54083,
+              "rmse": 2.58498
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.74818,
+              "rmse": 3.61823
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00025851,
+          "delta_rmse_relativo": {
+            "RH": -0.00212,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 30629,
+              "sesgo": 4.56586,
+              "rmse": 8.37607
+            },
+            "RH_saturada": {
+              "n": 120058,
+              "sesgo": -7.92549,
+              "rmse": 11.09372
+            },
+            "U_viento_intenso": {
+              "n": 32987,
+              "sesgo": -0.31263,
+              "rmse": 3.6127
+            },
+            "V_viento_intenso": {
+              "n": 32987,
+              "sesgo": 0.68925,
+              "rmse": 3.01945
+            },
+            "rapidez_viento_intenso": {
+              "n": 32987,
+              "sesgo": -3.14304,
+              "rmse": 4.08798
+            }
+          }
+        }
+      }
+    },
+    "2024062300a": {
+      "beta": [
+        0.0962,
+        0.3636
+      ],
+      "tramos": {
+        "horario CSV": {
+          "delta_skill": 0.00092942,
+          "delta_rmse_relativo": {
+            "RH": -0.008863,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 8764,
+              "sesgo": 6.52588,
+              "rmse": 9.5535
+            },
+            "RH_saturada": {
+              "n": 16151,
+              "sesgo": -6.4574,
+              "rmse": 8.87848
+            },
+            "U_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.19602,
+              "rmse": 3.19148
+            },
+            "V_viento_intenso": {
+              "n": 5768,
+              "sesgo": 0.47693,
+              "rmse": 2.44359
+            },
+            "rapidez_viento_intenso": {
+              "n": 5768,
+              "sesgo": -2.63083,
+              "rmse": 3.4659
+            }
+          }
+        },
+        "todas las horas": {
+          "delta_skill": 0.00091372,
+          "delta_rmse_relativo": {
+            "RH": -0.008709,
+            "T": 0.0,
+            "U": 0.0,
+            "V": 0.0
+          },
+          "extremos": {
+            "RH_seca": {
+              "n": 26875,
+              "sesgo": 6.46129,
+              "rmse": 9.41586
+            },
+            "RH_saturada": {
+              "n": 50182,
+              "sesgo": -6.53099,
+              "rmse": 8.98491
+            },
+            "U_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.23468,
+              "rmse": 3.26354
+            },
+            "V_viento_intenso": {
+              "n": 18249,
+              "sesgo": 0.50152,
+              "rmse": 2.46669
+            },
+            "rapidez_viento_intenso": {
+              "n": 18249,
+              "sesgo": -2.63738,
+              "rmse": 3.50515
+            }
+          }
+        }
+      }
+    }
+  },
+  "persistencia_sesgo_celda": {
+    "v11": {
+      "RH": [
+        -0.212,
+        -0.548,
+        0.513
+      ],
+      "T": [
+        0.313,
+        -0.197,
+        -0.149
+      ],
+      "U": [
+        0.337,
+        -0.251,
+        -0.108
+      ],
+      "V": [
+        0.105,
+        -0.189,
+        -0.189
+      ]
+    },
+    "u2": {
+      "RH": [
+        -0.228,
+        0.104,
+        -0.132
+      ],
+      "T": [
+        0.549,
+        0.211,
+        0.045
+      ],
+      "U": [
+        0.094,
+        -0.038,
+        0.054
+      ],
+      "V": [
+        -0.228,
+        0.128,
+        0.089
+      ]
+    },
+    "u3": {
+      "RH": [
+        -0.114,
+        -0.203,
+        0.226
+      ],
+      "T": [
+        0.529,
+        0.205,
+        0.094
+      ],
+      "U": [
+        -0.031,
+        -0.069,
+        0.017
+      ],
+      "V": [
+        -0.318,
+        -0.055,
+        -0.002
+      ]
+    },
+    "u4": {
+      "RH": [
+        -0.231,
+        -0.089,
+        0.246
+      ],
+      "T": [
+        0.526,
+        0.087,
+        0.045
+      ],
+      "U": [
+        -0.068,
+        -0.102,
+        0.126
+      ],
+      "V": [
+        -0.4,
+        -0.02,
+        0.19
+      ]
+    },
+    "u5": {
+      "RH": [
+        -0.171,
+        -0.142,
+        0.341
+      ],
+      "T": [
+        0.585,
+        0.034,
+        0.021
+      ],
+      "U": [
+        0.07,
+        0.06,
+        0.126
+      ],
+      "V": [
+        -0.238,
+        -0.068,
+        0.088
+      ]
+    },
+    "m1": {
+      "RH": [
+        0.044,
+        -0.601,
+        0.391
+      ],
+      "T": [
+        0.657,
+        -0.292,
+        -0.184
+      ],
+      "U": [
+        0.03,
+        -0.158,
+        -0.068
+      ],
+      "V": [
+        -0.204,
+        0.149,
+        -0.037
+      ]
+    },
+    "p18": {
+      "RH": [
+        -0.187,
+        -0.561,
+        0.477
+      ],
+      "T": [
+        0.432,
+        -0.215,
+        -0.156
+      ],
+      "U": [
+        0.205,
+        -0.212,
+        -0.067
+      ],
+      "V": [
+        -0.099,
+        -0.124,
+        -0.1
+      ]
+    }
+  }
+}

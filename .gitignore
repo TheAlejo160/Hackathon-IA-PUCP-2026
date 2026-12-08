@@ -21,6 +21,9 @@ gfs_cache.npz
 /salidas/*
 !/salidas/README.md
 !/salidas/progreso_u4_geografica.json
+!/salidas/experimentos_v22_humedad/
+/salidas/experimentos_v22_humedad/*
+!/salidas/experimentos_v22_humedad/diagnostico_humedad_v18.json
 **/*/salidas/
 
 # Materiales de participación y transcripción local
