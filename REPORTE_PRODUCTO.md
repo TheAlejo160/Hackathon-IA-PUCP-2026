@@ -4,7 +4,9 @@
 - **Equipo** · Machine Unlearning. Líder: Rodrigo Apcho (@TheAlejo160). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
 - **Video pitch** · pendiente.
 
-El equipo reporta **0,50886** en Kaggle con V18 MPS y **0,50664** con V17. V18 promedia tres semillas para cada rama U2, U3, U4 y U5, conserva M1 y aplica la corrección V17. Su evaluación local cubre un corte y quedó por debajo del umbral en el tramo de control. El visor puede reproducir V17 con `--modelo v17`. Para entregar el producto con V18 falta comprobar que el visor y el cuaderno producen sus mismas predicciones. [Resultados y artefactos de V18](CONTINUIDAD.md#v18-mps--8-de-diciembre)
+El equipo reporta **0,50886** en Kaggle con V18 MPS y **0,50664** con V17. V18 promedia tres semillas para cada rama U2, U3, U4 y U5, conserva M1 y aplica la corrección V17. Su evaluación local inicial cubrió un corte y quedó por debajo del umbral en el tramo de control. El visor puede reproducir V17 con `--modelo v17`. Para entregar el producto con V18 falta comprobar que el visor y el cuaderno producen sus mismas predicciones. [Resultados y artefactos de V18](CONTINUIDAD.md#v18-mps--8-de-diciembre)
+
+La comprobación posterior con la corrección V17 aplicada a ambos modelos midió V18 en dos cortes de desarrollo. El remuestreo geográfico de U4 ganó en los cinco tramos, pero en dos quedó bajo el margen predefinido. Una mezcla con factor 1,25 también falló. Se conserva V18 como referencia. [Diagnóstico por tramo, canal y régimen](salidas/progreso_u4_geografica.json)
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
