@@ -20,6 +20,7 @@ hackathon-ia-pucp-2026.zip
 gfs_cache.npz
 /salidas/*
 !/salidas/README.md
+!/salidas/progreso_u4_geografica.json
 **/*/salidas/
 
 # Materiales de participación y transcripción local

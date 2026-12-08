@@ -41,6 +41,14 @@ El equipo reporta estos puntajes públicos. Falta adjuntar los comprobantes de K
 - Después de aislar el remuestreo, comparar una pérdida auxiliar sobre componentes del error paralela y perpendicular al vector WRF en rapidez ≥8 m/s. Mantener MSE en U/V y usar las mismas semillas, fechas y mezcla del control. Diagnosticar RH seca y saturada por separado. [Downscaling de viento con dirección y relieve](https://doi.org/10.1029/2025EA004991).
 - Aún faltan las cachés causales de V18 para mayo y el corte del 23 de junio. Los doce tramos históricos incluyen horas solapadas. Para promover, hace falta además un bloque independiente que no intervenga en la selección. Comparar Qiskit con un control clásico bajo el mismo protocolo cuando exista señal reproducible en el objetivo elegido. [Índice de salidas](salidas/README.md).
 
+El piloto U4 geográfica usa las tres semillas de U4 en los dos cortes de V18 disponibles. Sustituye el remuestreo por índices por una interpolación en las coordenadas WRF de la rejilla interna. Comparte el entrenador, los pesos de mezcla, las ramas restantes y las correcciones causales con V18. Exige los cinco tramos de este piloto por encima de **+0,0005**, con regresión relativa máxima de **0,5 %** por canal y en los regímenes de RH seca, RH saturada y viento fuerte. El piloto solo decide si merece extenderse. No genera un CSV ni acredita los 12 tramos.
+
+```bash
+CORDILLERA_TORCH_DEVICE=mps python -u -m train.continuar_u4_geografica --publicar-main
+```
+
+El ejecutor espera a que el control V18 libere su bloqueo, conserva las semillas terminadas y publica únicamente las métricas agregadas del control y del piloto en `main`, también si pierde. El log del Mac queda en `salidas/experimentos_u4_geografica_mps/continuar.log`. Si un push falla, conserva los artefactos y registra la publicación pendiente. La reanudación del chat está programada desde las **06:37 de Lima**, con revisión horaria hasta el cierre o hasta verificar un candidato. Consulta el programa antes de volver a lanzar MPS.
+
 El puntaje de V17 y el puesto son datos informados por el equipo, aún sin recibo adjunto. La métrica oficial es un *skill score* normalizado contra la climatología; no es RMSE y no se traduce directamente desde las ventanas locales. El público y el privado evalúan particiones distintas. No uses el 12/12 local como pronóstico del leaderboard.
 
 ## Candidatos y pruebas

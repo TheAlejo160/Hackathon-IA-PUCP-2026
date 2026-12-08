@@ -40,7 +40,7 @@ def corregir(pred, u5, cero, h0, rff):
     return salida
 
 
-def diagnosticar(datos, experimento, salida):
+def diagnosticar(datos, experimento, salida, u4_geo=None):
     informe = experimento / "resultados_v18.json"
     contenido_informe = informe.read_bytes()
     registro = json.loads(contenido_informe)
@@ -88,21 +88,35 @@ def diagnosticar(datos, experimento, salida):
         )
         pred17 = corregir(base, ramas["u5"], cero, h0, rff)
         pred18 = corregir(bagging, promedio["u5"], cero, h0, rff)
+        comparacion_geo = {}
+        if u4_geo is not None:
+            bagging_geo = v18.mezclar_v14(bloque["v11"], promedio | {"u4": u4_geo[corte]})
+            pred_geo = corregir(bagging_geo, promedio["u5"], cero, h0, rff)
+            comparacion_geo = {
+                fila["tramo"]: fila for fila in v18.evaluar_tramos(bloque, pred18, pred_geo)
+            }
         for fila in v18.evaluar_tramos(bloque, pred17, pred18):
             fila["v17"] = fila.pop("v14")
             fila["v18"] = fila.pop("bagging")
+            if fila["tramo"] in comparacion_geo:
+                comparada = comparacion_geo[fila["tramo"]]
+                fila["u4_geografica"] = comparada["bagging"]
+                fila["delta_geo_vs_v18"] = comparada["delta_skill"]
+                fila["delta_rmse_geo_relativo"] = comparada["delta_rmse_relativo"]
             filas.append(fila)
             print(f"{corte} · {fila['tramo']} · Δ V18−V17 {fila['delta_skill']:+.8f}", flush=True)
 
     if {fila["corte"] for fila in filas} != cortes:
         raise ValueError("Faltan bloques para reproducir el resultado de V18.")
     salida.parent.mkdir(parents=True, exist_ok=True)
-    v18._guardar_json(salida, {
+    reporte = {
         "etapa": "desarrollo reutilizado",
         "referencia_v18_sha256": hashlib.sha256(contenido_informe).hexdigest(),
         "cortes": sorted(cortes),
         "detalle": filas,
-    })
+    }
+    v18._guardar_json(salida, reporte)
+    return reporte
 
 
 if __name__ == "__main__":

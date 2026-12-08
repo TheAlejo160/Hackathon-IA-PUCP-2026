@@ -16,6 +16,8 @@ La comparación local aplica la corrección V17 a ambos controles y usa la U5 co
 - **CSV y cachés para el equipo** · El [borrador de referencias internas](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026/releases/tag/untagged-ad294c94bd4ed3f038c5) contiene 17 CSV locales verificados y ocho cachés causales de V18. Está disponible para colaboradores con permiso de escritura. Los cuatro datos originales se obtienen desde Kaggle. [Carpeta de datos](../data/README.md).
 - **Ciclo siguiente después de V18** · Está en ejecución la ampliación del control causal al corte del 1 de junio. El primer paso usa MPS y reutiliza las ocho predicciones del 16 de junio. La validación de una variante requiere los doce tramos históricos y un periodo independiente para promoverla.
 
+El piloto de U4 geográfica queda encadenado al control de V18. Las tablas del control y del piloto aparecerán en `salidas/progreso_u4_geografica.json` en `main` al terminar cada comparación. [Comando, criterio y continuidad](../CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento).
+
 ```bash
 python -m train.diagnosticar_v18
 ```
