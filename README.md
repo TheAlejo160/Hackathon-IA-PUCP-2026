@@ -2,7 +2,7 @@
 
 Pronóstico de 3 km para agricultores y técnicos del Callejón de Huaylas. Elige una celda y pregunta por heladas, temperatura, viento o humedad. El visor muestra el valor pedido, el mapa y el pronóstico hora a hora en Lima.
 
-El mejor envío público informado por el equipo es **V18 MPS (0,50886)**. El paquete `cordillera-v18-pesos.tar.gz` contiene las ocho semillas adicionales. Para usar esos pesos también necesitas V10, V11, V14 MPS y la corrección V17. El visor sirve V18 con NumPy (`python -m app.servidor --modelo v18`) y `python -m train.verificar_v18_producto` reproduce las 646 800 filas del CSV enviado con el mismo SHA-256. El cuaderno canónico aún reproduce V17. [Resultados, pesos y archivos del equipo](salidas/README.md)
+El mejor envío público informado por el equipo es **V18 MPS (0,50886)**. El paquete `cordillera-v18-pesos.tar.gz` contiene las ocho semillas adicionales. Para usar esos pesos también necesitas V10, V11, V14 MPS y la corrección V17. El visor sirve V18 con NumPy (`python -m app.servidor --modelo v18`). El [cuaderno de V18](train/candidato_v18.ipynb) reproduce desde los pesos las 646 800 filas del envío y comprueba su SHA-256. `train/submission_notebook.ipynb` conserva la reproducción histórica de V17. [Resultados, pesos y archivos del equipo](salidas/README.md)
 
 ## Arranque local
 
