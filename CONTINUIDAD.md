@@ -72,6 +72,7 @@ El ejecutor espera a que el control V18 libere su bloqueo, conserva las semillas
 - **Atribución de V23 en los doce tramos.** Se reconstruyeron V18 y V23 exactamente en *skill* y se validaron los 30 mapas por SHA-256. U4 geográfica sola pasó **7/12** y U5 ancha sola **6/12**. En el horario CSV del 23 de junio, U4 geográfica disminuyó el RMSE de rapidez fuerte **0,14 %**, mientras que U5 ancha lo aumentó **1,16 %**. Esta última explica la regresión de viento de la combinación en ese tramo. El primer tramo del 1 de mayo muestra el mismo contraste en *skill*: **+0,00075959** de U4 y **−0,00032851** de U5. Este análisis usa solo las ventanas de desarrollo, sin nuevos ajustes. [Resultados de atribución](salidas/experimentos_v23_mps/atribucion_v23.json).
 - **Próxima verificación sobre los mismos mapas.** Conservar U4 geográfica y aplicar U5 ancha solamente en RH. Los canales T/U/V de U5 quedan en V18. Se predeclara el mismo criterio en los doce tramos y se excluye abril. Como este cambio nace del diagnóstico de desarrollo, necesita una prueba independiente distinta para promoverse.
 - **U4 geográfica + U5 ancha solo para RH, descartada.** Ganó **12/12** por signo y pasó **10/12** por margen y límites. Corrigió los dos tramos del 23 de junio (**+0,00061378** y **+0,00051449**) y allí bajó el RMSE de rapidez fuerte. El 16 de mayo quedó bajo el margen en horario CSV (**+0,00023240**) y todas las horas (**+0,00009856**). La media fue **+0,00069996** frente a V18. No se usaron los resultados de abril para esta ablación. [Resultados](salidas/experimentos_v23_mps/atribucion_v23.json).
+- **Nuevo piloto supervisado de RH seca.** V18 sobreestimó RH en **14,72 pp** en celdas con RH WRF <30 % en horario CSV del corte del 16 de mayo. El piloto sube el peso auxiliar de esas celdas de **0,35 a 0,70** en las dos semillas extra de U5 de los cortes **16 de mayo y 16 de junio**. Mantiene el entrenador original, la semilla U5 primaria, las otras ramas y la corrección V17. Solo usa la salida RH de U5 del piloto y verifica que T/U/V quedan idénticas a V18. Exige **>+0,0005** en cada uno de los seis tramos y mantiene el límite de **0,5 %** de regresión por canal y extremo. El corte de abril queda fuera. El piloto solo decide si ampliar la medición.
 
 ```bash
 python -m train.validar_u4_siguiente mezcla --publicar-main
@@ -81,6 +82,7 @@ CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_v18_adicional --publi
 CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_u5_sin_rapidez --publicar-main
 CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_u5_sin_rapidez --vectorial --publicar-main
 python -m train.experimento_u5_vectorial_gfs --publicar-main
+CORDILLERA_TORCH_DEVICE=mps python -u -m train.experimento_u5_rh_seca --publicar-main
 ```
 
 El puntaje de V17 y el puesto son datos informados por el equipo, aún sin recibo adjunto. La métrica oficial es un *skill score* normalizado contra la climatología; no es RMSE y no se traduce directamente desde las ventanas locales. El público y el privado evalúan particiones distintas. No uses el 12/12 local como pronóstico del leaderboard.

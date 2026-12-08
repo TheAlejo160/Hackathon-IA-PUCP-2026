@@ -1,0 +1,121 @@
+"""Piloto causal de U5 con más peso para RH seca, aplicado solo a la humedad de V18."""
+import argparse
+import fcntl
+import json
+import subprocess
+from functools import partial
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import torch
+
+from train import experimento_v18_bagging as v18
+from train import experimento_v23 as v23
+from train.continuar_u4_geografica import publicar
+from train.diagnosticar_humedad_v18 import EXPERIMENTOS, mezcla, reconstruir
+from train.diagnosticar_v18 import corregir
+
+CORTES = ("2024051600", "2024061600")
+PESO_RH_SECA = 0.70
+DESTINO = v18.SALIDAS / "experimentos_u5_rh_seca_mps"
+
+
+def verificar_controles(datos):
+    referencias = [EXPERIMENTOS[c] / "resultados_v18.json" for c in CORTES]
+    rutas = [*referencias, datos / "train.npz", datos / "static.npz", Path(__file__),
+             Path(__file__).with_name("diagnosticar_humedad_v18.py"),
+             Path(__file__).with_name("diagnosticar_v18.py")]
+    huellas = v18._huellas(rutas)
+    for corte, informe in zip(CORTES, referencias, strict=True):
+        registro = v18._leer_json(informe)
+        origen = registro["sha256"] | registro["sha256_cache_v14"]
+        if v18._huellas(v18.ROOT / ruta for ruta in origen) != origen:
+            raise ValueError(f"El control V18 cambió desde el ajuste causal: {corte}")
+        for ruta, hash_real in v18._huellas(rutas[2:4]).items():
+            if origen.get(ruta) != hash_real:
+                raise ValueError(f"El control no usó los archivos oficiales indicados: {ruta}")
+        for nombre, costo in registro["entrenamientos"].items():
+            if not nombre.startswith(corte):
+                continue
+            src = informe.parent / "cache" / f"{nombre}.npz"
+            if v18.v17.sha256(src) != costo["sha256"] or costo["ultima_hora_entrenada"] >= corte:
+                raise ValueError(f"El pronóstico no coincide con el registro causal: {src}")
+    return huellas
+
+
+def evaluar(datos, destino):
+    inicio = perf_counter()
+    huellas = verificar_controles(datos)
+    cortes, tiempos, x, h, (g, terreno, y) = reconstruir(datos)
+    informe_v23 = v23.DESTINO / "desarrollo_v23.json"
+    referencia = {(f["corte"], f["tramo"]): f["v18"]["skill"]
+                  for f in v18._leer_json(informe_v23)["detalle"]}
+    cache = destino / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    dispositivo = v18._mps()
+    entrenador = partial(v18.ENTRENADORES["u5"], peso_seco=PESO_RH_SECA)
+    entrenamientos, filas = {}, []
+    for corte in CORTES:
+        contexto = cortes[corte]
+        bloque, n_ent = contexto["bloque"], contexto["n_ent"]
+        entrada = g, terreno, x, h, y[:n_ent], tiempos
+        mapas = []
+        for semilla in v18.semillas_rama("u5", corte)[1:]:
+            ruta = cache / f"{corte}-u5-rh-seca-{semilla}.npz"
+            firma = json.dumps([huellas, str(torch.__version__), corte, semilla, PESO_RH_SECA], sort_keys=True)
+            pred, costo = v18._cache_causal(ruta, entrenador, entrada, bloque["idx"], corte, semilla, dispositivo, firma)
+            if costo["n_ent"] != n_ent:
+                raise ValueError(f"Horas de ajuste inesperadas: {ruta}")
+            entrenamientos[ruta.stem] = dict(costo, sha256=v18.v17.sha256(ruta),
+                                            ultima_hora_entrenada=str(tiempos[n_ent - 1]))
+            v18._guardar_json(destino / "avance.json", entrenamientos)
+            mapas.append(pred)
+        original = contexto["ramas"]
+        u5 = original["u5"].copy()
+        u5[..., 0] = v18.media_semillas(contexto["semillas"]["u5"][0], mapas)[..., 0]
+        ramas = original | {"u5": u5}
+        pred = corregir(mezcla(bloque["v11"], ramas), u5, contexto["cero"], contexto["h0"], contexto["rff"])
+        if not np.array_equal(pred[..., 1:], contexto["p18"][..., 1:]):
+            raise ValueError("El piloto de humedad modificó temperatura o viento.")
+        for fila in v23.comparar(bloque, contexto["p18"], pred, tiempos):
+            if not np.isclose(fila["v18"]["skill"], referencia[corte, fila["tramo"]], rtol=0, atol=1e-10):
+                raise ValueError("El piloto no reproduce el score de control V18.")
+            fila["u5_rh_seca"] = fila.pop("v23")
+            print(f"{corte} · {fila['tramo']} · Δ RH seca−V18 {fila['delta_skill']:+.8f}", flush=True)
+            filas.append(fila)
+
+    esperados = {(c, t) for c in CORTES for t in v18.TRAMOS}
+    pasa = len(filas) == len(esperados) and {(f["corte"], f["tramo"]) for f in filas} == esperados
+    return {
+        "etapa": "piloto de desarrollo reutilizado, solo RH",
+        "referencia_v18_sha256": v18.v17.sha256(informe_v23),
+        "cortes": list(CORTES),
+        "fuentes_sha256": huellas,
+        "entrenamientos": entrenamientos,
+        "resumen": {
+            "piloto": pasa and all(map(v23.pasa, filas)), "tramos_medidos": len(filas),
+            "peso_rh_seca": PESO_RH_SECA, "epsilon": v18.DELTA_MINIMO,
+            "regresion_relativa_maxima": v18.REGRESION_MAXIMA, "holdout_independiente_medido": False,
+            "git": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=v18.ROOT, text=True).strip(),
+            "segundos": round(perf_counter() - inicio, 2),
+        },
+        "detalle": filas,
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
+    parser.add_argument("--destino", type=Path, default=DESTINO)
+    parser.add_argument("--publicar-main", action="store_true")
+    args = parser.parse_args()
+    args.destino.mkdir(parents=True, exist_ok=True)
+    torch.set_num_threads(4)
+    with (args.destino / ".ejecucion.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        informe = args.destino / "resultados_u5_rh_seca.json"
+        reporte = v18._leer_json(informe) if informe.exists() else evaluar(args.datos.resolve(), args.destino)
+        v18._guardar_json(informe, reporte)
+        if args.publicar_main:
+            publicar(reporte, "piloto U5 con más peso para RH seca")
