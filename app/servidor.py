@@ -73,9 +73,13 @@ class Ciclo:
 class Pronostico:
     def __init__(self, modelo, ruta=CACHE):
         self.modelo = modelo
-        self.id_modelo = hashlib.sha256(getattr(modelo, "ruta", PESOS).read_bytes()).hexdigest()
+        ruta_pesos = getattr(modelo, "ruta", PESOS)
+        self.id_modelo = getattr(modelo, "id_modelo", None)
+        cache_por_modelo = self.id_modelo is not None or ruta_pesos != PESOS
+        if self.id_modelo is None:
+            self.id_modelo = hashlib.sha256(ruta_pesos.read_bytes()).hexdigest()
         self.ruta = ruta
-        if ruta == CACHE and getattr(modelo, "ruta", PESOS) != PESOS:
+        if ruta == CACHE and cache_por_modelo:
             self.ruta = ruta.with_name(f"pronostico_{self.id_modelo[:12]}.npz")
         ruta = self.ruta
         self.condicion = Condition()
@@ -235,8 +239,10 @@ class Pronostico:
         }
 
 
-def servir(host, puerto, motor, pesos=PESOS):
-    pronostico = Pronostico(Modelo(ruta=pesos, motor=motor))
+def servir(host, puerto, motor, pesos=PESOS, *, modelo=None):
+    if modelo is None:
+        modelo = Modelo(ruta=pesos, motor=motor)
+    pronostico = Pronostico(modelo)
     g = pronostico.modelo.grilla
     archivos = {"/": ("index.html", "text/html"), "/estilo.css": ("estilo.css", "text/css"),
                 "/consulta.js": ("consulta.js", "text/javascript")}
@@ -302,8 +308,27 @@ if __name__ == "__main__":
     parser.add_argument("--puerto", type=int, default=8000)
     parser.add_argument("--motor", choices=("numpy", "mlx"), default="numpy")
     parser.add_argument("--pesos", type=Path, default=PESOS)
+    parser.add_argument("--modelo", choices=("actual", "v17"), default="actual")
+    parser.add_argument("--pesos-v14", type=Path)
+    parser.add_argument("--correccion-v17", type=Path)
     args = parser.parse_args()
+    modelo = None
     try:
-        servir(args.host, args.puerto, args.motor, args.pesos.resolve())
+        if args.modelo == "v17":
+            if args.motor != "numpy" or args.pesos != PESOS:
+                parser.error("V17 usa NumPy y --pesos-v14 para seleccionar el checkpoint V14.")
+            from app.modelo_v17 import CORRECCION_V17, PESOS_V14, ModeloV17
+
+            try:
+                modelo = ModeloV17(args.pesos_v14 or PESOS_V14, args.correccion_v17 or CORRECCION_V17)
+            except ModuleNotFoundError as error:
+                if error.name not in ("torch", "pandas"):
+                    raise
+                parser.error("V17 requiere PyTorch y pandas para importar el código compartido del exportador.")
+            except (OSError, ValueError, KeyError) as error:
+                parser.error(str(error))
+        elif args.pesos_v14 is not None or args.correccion_v17 is not None:
+            parser.error("--pesos-v14 y --correccion-v17 requieren --modelo v17.")
+        servir(args.host, args.puerto, args.motor, args.pesos.resolve(), modelo=modelo)
     except KeyboardInterrupt:
         pass

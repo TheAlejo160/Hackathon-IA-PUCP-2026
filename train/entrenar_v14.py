@@ -373,9 +373,9 @@ def entrenar_m1_oficial(grilla, x_all, h_all, y_all, t_all, dispositivo):
     return modelo_ema, est, aux, round(perf_counter() - t0, 2)
 
 
-def entrenar_u5_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    preparar_entrenamiento(dispositivo, SEMILLA_U5)
-    rng = np.random.default_rng(SEMILLA_U5)
+def entrenar_u5_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo, *, semilla=SEMILLA_U5):
+    preparar_entrenamiento(dispositivo, semilla)
+    rng = np.random.default_rng(semilla)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
     dias = ((np.array([fecha(s) for s in t_all[ent]]) - fecha(FIN_OFICIAL)) / np.timedelta64(24, "h")).astype(np.float32)

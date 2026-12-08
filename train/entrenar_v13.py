@@ -344,9 +344,9 @@ def exportar_estado_modelo(prefijo, modelo, meta):
 
 # --- Entrenamientos oficiales sobre las 2 935 horas de train.npz ---
 
-def entrenar_u2_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    preparar_entrenamiento(dispositivo, SEMILLA_U2)
-    rng = np.random.default_rng(SEMILLA_U2)
+def entrenar_u2_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo, *, semilla=SEMILLA_U2):
+    preparar_entrenamiento(dispositivo, semilla)
+    rng = np.random.default_rng(semilla)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
     dias = ((np.array([fecha(s) for s in t_all[ent]]) - fecha(FIN_OFICIAL)) / np.timedelta64(24, "h")).astype(np.float32)
@@ -419,9 +419,9 @@ def entrenar_u2_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo
     return modelo.eval(), exportar_estado_modelo("v13_u2", modelo, meta), round(perf_counter() - t0, 2)
 
 
-def entrenar_u3_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    preparar_entrenamiento(dispositivo, SEMILLA_U3)
-    rng = np.random.default_rng(SEMILLA_U3)
+def entrenar_u3_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo, *, semilla=SEMILLA_U3):
+    preparar_entrenamiento(dispositivo, semilla)
+    rng = np.random.default_rng(semilla)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
     dias = ((np.array([fecha(s) for s in t_all[ent]]) - fecha(FIN_OFICIAL)) / np.timedelta64(24, "h")).astype(np.float32)
@@ -506,9 +506,9 @@ def entrenar_u3_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo
     return modelo.eval(), exportar_estado_modelo("v13_u3", modelo, meta), round(perf_counter() - t0, 2)
 
 
-def entrenar_u4_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo):
-    preparar_entrenamiento(dispositivo, SEMILLA_U4)
-    rng = np.random.default_rng(SEMILLA_U4)
+def entrenar_u4_oficial(grilla, terreno, x_all, h_all, y_all, t_all, dispositivo, *, semilla=SEMILLA_U4):
+    preparar_entrenamiento(dispositivo, semilla)
+    rng = np.random.default_rng(semilla)
 
     ent = np.flatnonzero(t_all < FIN_OFICIAL)
     dias = ((np.array([fecha(s) for s in t_all[ent]]) - fecha(FIN_OFICIAL)) / np.timedelta64(24, "h")).astype(np.float32)
