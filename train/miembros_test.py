@@ -17,7 +17,7 @@ from app.modelo import horas_utc
 from train import experimento_v18_bagging as v18
 from train import exportar_v23
 from train.calibrar_residuos import cargar
-from train.cnn_regional import describir_relieve
+from app.calibracion import describir_relieve
 from train.miembros import DESTINO, MIEMBROS
 
 
