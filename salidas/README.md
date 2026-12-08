@@ -14,7 +14,7 @@ La comparación local aplica la corrección V17 a ambos controles y usa la U5 co
 - **CSV de V18 en local** · `salidas/candidato_v18_mps/submission_v18.csv`, 646 800 filas y SHA-256 `df1a5d78978caa16280fa95bcefe8be99d1169af4e0bb160fd16e95723b1fc8b`.
 - **Pesos de V18** · Descarga `cordillera-v18-pesos.tar.gz` y `verificacion_v18.json` desde el release público. El manifiesto identifica los pesos base y la corrección V17 por sus hashes.
 - **CSV y cachés para el equipo** · El [borrador de referencias internas](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026/releases/tag/untagged-ad294c94bd4ed3f038c5) contiene 17 CSV locales verificados y ocho cachés causales de V18. Está disponible para colaboradores con permiso de escritura. Los cuatro datos originales se obtienen desde Kaggle. [Carpeta de datos](../data/README.md).
-- **Control de V18** · Terminaron los cortes del 1 y 16 de junio. V18 supera a V17 en los cinco tramos de desarrollo. Su mejora en el control del 16 de junio quedó por debajo del margen.
+- **Control de V18** · Terminaron los cortes del 16 de mayo, 1 y 16 de junio. V18 supera a V17 en ocho tramos de desarrollo. El control del 16 de mayo excedió el límite de regresión de RH y el del 16 de junio quedó por debajo del margen de mejora. El control del 1 de mayo está en ejecución.
 
 El piloto U4 geográfica mejoró los cinco tramos frente a V18. Dos quedaron por debajo de +0,0005, por lo que se rechazó. [Métricas por tramo y canal](progreso_u4_geografica.json) · [Comando, criterio y continuidad](../CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento).
 
