@@ -77,8 +77,9 @@ def reconstruir(datos):
         correccion = p18 - mezcla(bloque["v11"], promedio)
         correccion[cero] = 0.0
         cortes[clave] = dict(bloque=bloque, p17=p17, p18=p18, ramas=promedio, semillas=semillas,
-                             cero=cero, correccion=correccion, wrf=bloque["y"])
-    return cortes, t, x, h
+                             cero=cero, correccion=correccion, wrf=bloque["y"], h0=h0, rff=rff,
+                             n_ent=n_ent)
+    return cortes, t, x, h, (g, terreno, y)
 
 
 def con_mezcla(c, ramas, escala=None):
@@ -204,7 +205,7 @@ def main():
     parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
     parser.add_argument("--salida", type=Path, default=DESTINO)
     args = parser.parse_args()
-    cortes, t, x, _ = reconstruir(args.datos.resolve())
+    cortes, t, x, _, _ = reconstruir(args.datos.resolve())
     control = {clave: {f["tramo"]: round(f["delta_skill"], 8)
                        for f in v18.evaluar_tramos(c["bloque"], c["p17"], c["p18"])}
                for clave, c in cortes.items()}

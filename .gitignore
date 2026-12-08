@@ -27,6 +27,12 @@ gfs_cache.npz
 !/salidas/candidato_v18_mps/
 /salidas/candidato_v18_mps/*
 !/salidas/candidato_v18_mps/paridad_producto_v18.json
+!/salidas/experimentos_v22_u5_ancha_mps/
+/salidas/experimentos_v22_u5_ancha_mps/*
+!/salidas/experimentos_v22_u5_ancha_mps/resultados_v22.json
+!/salidas/experimentos_v23_mps/
+/salidas/experimentos_v23_mps/*
+!/salidas/experimentos_v23_mps/*_v23.json
 **/*/salidas/
 
 # Materiales de participación y transcripción local
