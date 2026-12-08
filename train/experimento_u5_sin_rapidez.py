@@ -1,4 +1,4 @@
-"""Ablación pareada del término auxiliar escalar de rapidez en las semillas extra U5."""
+"""Pruebas pareadas del término auxiliar de viento en las semillas extra U5."""
 import argparse
 import fcntl
 import json
@@ -13,13 +13,15 @@ import torch
 from train import experimento_v18_bagging as v18
 from train.continuar_u4_geografica import publicar
 from train.diagnosticar_v18 import diagnosticar
+from train.entrenar_u5_vectorial import entrenar_u5_vectorial
 from train.experimento_v14 import cargar_bloques_hasta_v13
 from train.experimento_u4_geografica import BASE
 
 DESTINO = v18.SALIDAS / "experimentos_u5_sin_rapidez_mps"
+DESTINO_VECTORIAL = v18.SALIDAS / "experimentos_u5_vectorial_mps"
 
 
-def preparar(datos, destino):
+def preparar(datos, destino, vectorial=False):
     inicio = perf_counter()
     informe_base = BASE / "resultados_v18.json"
     registro = v18._leer_json(informe_base)
@@ -34,7 +36,10 @@ def preparar(datos, destino):
         clave = str(ruta.relative_to(v18.ROOT) if ruta.is_relative_to(v18.ROOT) else ruta)
         if clave not in huellas_base:
             raise ValueError(f"Falta el archivo oficial de referencia: {nombre}")
-    huellas = v18._huellas((informe_base, Path(__file__), Path(__file__).with_name("diagnosticar_v18.py")))
+    fuentes = [informe_base, Path(__file__), Path(__file__).with_name("diagnosticar_v18.py")]
+    if vectorial:
+        fuentes.append(Path(__file__).with_name("entrenar_u5_vectorial.py"))
+    huellas = v18._huellas(fuentes)
     g, terreno, t, x, h, y, bloques = cargar_bloques_hasta_v13(datos, *v18.CACHES[:2], False)
     dispositivo = v18._mps()
     cache = destino / "cache"
@@ -48,7 +53,9 @@ def preparar(datos, destino):
             copia = cache / ruta.name
             if not copia.exists():
                 copia.symlink_to(ruta)
-    entrenador = partial(v18.ENTRENADORES["u5"], peso_rapidez=0.0)
+    peso = 0.15 if vectorial else 0.0
+    entrenador = entrenar_u5_vectorial if vectorial else partial(v18.ENTRENADORES["u5"], peso_rapidez=peso)
+    nombre_variante = "u5_vectorial" if vectorial else "u5_sin_rapidez"
     for bloque in bloques:
         corte = bloque["corte"]
         if corte not in v18.CORTES or not bloque["evaluar"]:
@@ -57,13 +64,13 @@ def preparar(datos, destino):
         entrada = g, terreno, x, h, y[:n_ent], t
         for semilla in v18.semillas_rama("u5", corte)[1:]:
             ruta = cache / f"{corte}-u5-{semilla}.npz"
-            firma = json.dumps([huellas, str(torch.__version__), corte, semilla, 0.0], sort_keys=True)
+            firma = json.dumps([huellas, str(torch.__version__), corte, semilla, peso], sort_keys=True)
             _, costo = v18._cache_causal(ruta, entrenador, entrada, bloque["idx"], corte, semilla, dispositivo, firma)
             if costo["n_ent"] != n_ent:
                 raise ValueError(f"Número inesperado de horas de ajuste en {ruta}")
             entrenamientos[ruta.stem] = dict(costo, sha256=v18.v17.sha256(ruta), ultima_hora_entrenada=str(t[n_ent - 1]))
             v18._guardar_json(destino / "avance.json", entrenamientos)
-    manifiesto = registro | {"entrenamientos": entrenamientos, "hipotesis": "Dos semillas adicionales U5 con peso_rapidez=0"}
+    manifiesto = registro | {"entrenamientos": entrenamientos, "hipotesis": nombre_variante}
     v18._guardar_json(destino / "resultados_v18.json", manifiesto)
 
     referencia = diagnosticar(datos, BASE, destino / "control.json")
@@ -73,16 +80,17 @@ def preparar(datos, destino):
         original = coincidencias[fila["corte"], fila["tramo"]]
         nueva = fila["v18"]
         base = original["v18"]
-        fila.update(v18=base, u5_sin_rapidez=nueva, delta_skill=original["delta_skill"],
+        fila.update(v18=base, delta_skill=original["delta_skill"],
                     delta_u5_vs_v18=nueva["skill"] - base["skill"])
+        fila[nombre_variante] = nueva
         print(f"{fila['corte']} · {fila['tramo']} · Δ U5−V18 {fila['delta_u5_vs_v18']:+.8f}", flush=True)
     tramos = variante["detalle"]
     limites_extremos = ("RH_seca", "RH_saturada", "rapidez_viento_intenso")
     pasa = len(tramos) == 5 and all(
         f["delta_u5_vs_v18"] > v18.DELTA_MINIMO
-        and all(f["u5_sin_rapidez"]["rmse"][c] <= (1 + v18.REGRESION_MAXIMA) * f["v18"]["rmse"][c]
+        and all(f[nombre_variante]["rmse"][c] <= (1 + v18.REGRESION_MAXIMA) * f["v18"]["rmse"][c]
                 for c in v18.VARIABLES)
-        and all(f["u5_sin_rapidez"]["extremos"][e]["rmse"]
+        and all(f[nombre_variante]["extremos"][e]["rmse"]
                 <= (1 + v18.REGRESION_MAXIMA) * f["v18"]["extremos"][e]["rmse"]
                 for e in limites_extremos if e in f["v18"]["extremos"])
         for f in tramos
@@ -98,15 +106,19 @@ def preparar(datos, destino):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
-    parser.add_argument("--destino", type=Path, default=DESTINO)
+    parser.add_argument("--destino", type=Path)
+    parser.add_argument("--vectorial", action="store_true")
     parser.add_argument("--publicar-main", action="store_true")
     args = parser.parse_args()
-    args.destino.mkdir(parents=True, exist_ok=True)
+    destino = args.destino or (DESTINO_VECTORIAL if args.vectorial else DESTINO)
+    destino.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
-    with (args.destino / ".ejecucion.lock").open("a") as lock:
+    with (destino / ".ejecucion.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        informe = args.destino / "resultados_u5_sin_rapidez.json"
-        reporte = v18._leer_json(informe) if informe.exists() else preparar(args.datos.resolve(), args.destino)
+        nombre = "u5_vectorial" if args.vectorial else "u5_sin_rapidez"
+        informe = destino / f"resultados_{nombre}.json"
+        reporte = v18._leer_json(informe) if informe.exists() else preparar(args.datos.resolve(), destino, args.vectorial)
         v18._guardar_json(informe, reporte)
         if args.publicar_main:
-            publicar(reporte, "piloto U5 sin término escalar de rapidez")
+            etiqueta = "piloto U5 con pérdida vectorial" if args.vectorial else "piloto U5 sin término escalar de rapidez"
+            publicar(reporte, etiqueta)
