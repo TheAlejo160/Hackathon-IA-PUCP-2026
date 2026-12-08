@@ -14,23 +14,27 @@ from train.continuar_u4_geografica import publicar
 from train.diagnosticar_v18 import diagnosticar
 from train.experimento_u4_geografica import BASE, DESTINO, pasa_piloto
 
-CORTE_MAYO = "2024051600"
-DESTINO_MAYO = v18.SALIDAS / "experimentos_v18_mayo16_mps"
+TRAMOS_MAYO = {
+    "2024050100": ("horario CSV", "todas las horas"),
+    "2024051600": v18.TRAMOS,
+}
 FACTOR_GEO = np.float32(1.25)
 
 
-def medir_mayo(datos, publicar_main):
-    DESTINO_MAYO.mkdir(parents=True, exist_ok=True)
-    informe = DESTINO_MAYO / "resultados_v18.json"
-    with (DESTINO_MAYO / ".ejecucion.lock").open("a") as lock:
+def medir_mayo(datos, corte, publicar_main):
+    dia = corte[6:8]
+    destino = v18.SALIDAS / f"experimentos_v18_mayo{dia}_mps"
+    destino.mkdir(parents=True, exist_ok=True)
+    informe = destino / "resultados_v18.json"
+    with (destino / ".ejecucion.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if not informe.exists() or v18._leer_json(informe)["resumen"]["estado"] != "medido":
             torch.set_num_threads(4)
-            with patch.dict(v18.TRAMOS_POR_CORTE, {CORTE_MAYO: v18.TRAMOS}):
-                v18.evaluar(datos, DESTINO_MAYO, (CORTE_MAYO,))
-        reporte = diagnosticar(datos, DESTINO_MAYO, DESTINO_MAYO / "diagnostico_v18.json")
+            with patch.dict(v18.TRAMOS_POR_CORTE, TRAMOS_MAYO):
+                v18.evaluar(datos, destino, (corte,))
+        reporte = diagnosticar(datos, destino, destino / "diagnostico_v18.json")
         if publicar_main:
-            publicar(reporte, "comparación V17–V18 · 16 de mayo")
+            publicar(reporte, f"comparación V17–V18 · {int(dia)} de mayo")
 
 
 def medir_mezcla(datos, publicar_main):
@@ -78,10 +82,11 @@ def promedio_verificado(rutas, firmas):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paso", choices=("mayo", "mezcla"))
+    parser.add_argument("--corte", choices=tuple(TRAMOS_MAYO), default="2024051600")
     parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
     parser.add_argument("--publicar-main", action="store_true")
     args = parser.parse_args()
     if args.paso == "mayo":
-        medir_mayo(args.datos.resolve(), args.publicar_main)
+        medir_mayo(args.datos.resolve(), args.corte, args.publicar_main)
     else:
         medir_mezcla(args.datos.resolve(), args.publicar_main)
