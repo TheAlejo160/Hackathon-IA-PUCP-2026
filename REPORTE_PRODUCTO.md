@@ -6,7 +6,7 @@
 
 El equipo reporta **0,50886** en Kaggle con V18 MPS y **0,50664** con V17. V18 promedia tres semillas para cada rama U2, U3, U4 y U5, conserva M1 y aplica la corrección V17. Su evaluación local inicial cubrió un corte y quedó por debajo del umbral en el tramo de control. El visor puede reproducir V17 con `--modelo v17`. Para entregar el producto con V18 falta comprobar que el visor y el cuaderno producen sus mismas predicciones. [Resultados y artefactos de V18](CONTINUIDAD.md#v18-mps--8-de-diciembre)
 
-La comprobación posterior aplicó la corrección V17 a ambos modelos. V18 ganó frente a V17 en diez tramos de desarrollo distribuidos en cuatro cortes. Superó el límite de regresión de humedad en el control del 16 de mayo y quedó bajo el margen de mejora en el control del 16 de junio. El remuestreo geográfico de U4 ganó en cinco tramos de junio y dos quedaron bajo el margen. Una mezcla con factor 1,25 también falló. V18 sigue como referencia para el envío informado. [Diagnóstico por tramo, canal y régimen](salidas/progreso_u4_geografica.json)
+La comprobación posterior aplicó la corrección V17 a ambos modelos. V18 ganó frente a V17 en los doce tramos de desarrollo de cinco cortes, con once por encima del margen. Superó el límite de regresión de humedad en el control del 16 de mayo y quedó bajo el margen de mejora en el control del 16 de junio. El remuestreo geográfico de U4 ganó en cinco tramos de junio y dos quedaron bajo el margen. Una mezcla con factor 1,25 también falló. V18 sigue como referencia para el envío informado. [Diagnóstico por tramo, canal y régimen](salidas/progreso_u4_geografica.json)
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 

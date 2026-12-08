@@ -30,11 +30,13 @@ def publicar(reporte, etapa):
     filas = []
     for fila in reporte["detalle"]:
         publicable = {k: fila[k] for k in ("corte", "tramo", "horas", "delta_skill")}
-        for candidato in ("v17", "v18", "u4_geografica"):
+        for candidato in ("v17", "v18", "u4_geografica", "u5_sin_rapidez"):
             if candidato in fila:
                 publicable[candidato] = {m: fila[candidato][m] for m in METRICAS}
         if "delta_geo_vs_v18" in fila:
             publicable["delta_geo_vs_v18"] = fila["delta_geo_vs_v18"]
+        if "delta_u5_vs_v18" in fila:
+            publicable["delta_u5_vs_v18"] = fila["delta_u5_vs_v18"]
         filas.append(publicable)
     historial[etapa] = {
         "etapa": reporte.get("etapa", "desarrollo reutilizado"),
