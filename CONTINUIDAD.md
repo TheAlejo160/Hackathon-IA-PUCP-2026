@@ -47,7 +47,15 @@ El piloto U4 geográfica usa las tres semillas de U4 en los dos cortes de V18 di
 CORDILLERA_TORCH_DEVICE=mps python -u -m train.continuar_u4_geografica --publicar-main
 ```
 
-El ejecutor espera a que el control V18 libere su bloqueo, conserva las semillas terminadas y publica únicamente las métricas agregadas del control y del piloto en `main`, también si pierde. El log del Mac queda en `salidas/experimentos_u4_geografica_mps/continuar.log`. Si un push falla, conserva los artefactos y registra la publicación pendiente. La reanudación del chat está programada desde las **06:37 de Lima**, con revisión horaria hasta el cierre o hasta verificar un candidato. Consulta el programa antes de volver a lanzar MPS.
+El ejecutor espera a que el control V18 libere su bloqueo, conserva las semillas terminadas y publica únicamente las métricas agregadas del control y del piloto en `main`, también si pierde. El log del Mac queda en `salidas/experimentos_u4_geografica_mps/continuar.log`. Si un push falla, conserva los artefactos y registra la publicación pendiente. Consulta el proceso local antes de volver a lanzar MPS.
+
+- **Piloto U4 geográfica terminado (17 min 32 s).** Mejoró frente a V18 en los cinco tramos del 1 y 16 de junio. Los dos tramos del 1 de junio quedaron bajo el margen (+0,000473 y +0,000462), así que se rechazó. En el horario CSV del 16 de junio, el RMSE de rapidez con viento fuerte bajó de 4,12897 a 4,11916 m/s, y el RMSE de RH saturada bajó de 11,08507 a 11,01575 pp. [Métricas del piloto](salidas/progreso_u4_geografica.json).
+- **Siguiente comparación de desarrollo.** Probar un único factor fijo de 1,25 sobre la diferencia de mapas U4 geográfica − U4 original, elegida después de observar el piloto. Mantener el margen +0,0005, guardrails de 0,5 %, las mismas horas y la corrección V17 en ambos lados. Todavía son las mismas ventanas de desarrollo. En paralelo, preparar un tercer corte causal de V18 del 16 de mayo para una comparación fuera de esas dos ventanas. Los artefactos anteriores permanecen en sus carpetas.
+
+```bash
+python -m train.validar_u4_siguiente mezcla --publicar-main
+CORDILLERA_TORCH_DEVICE=mps python -u -m train.validar_u4_siguiente mayo --publicar-main
+```
 
 El puntaje de V17 y el puesto son datos informados por el equipo, aún sin recibo adjunto. La métrica oficial es un *skill score* normalizado contra la climatología; no es RMSE y no se traduce directamente desde las ventanas locales. El público y el privado evalúan particiones distintas. No uses el 12/12 local como pronóstico del leaderboard.
 

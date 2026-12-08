@@ -44,8 +44,8 @@ def publicar(reporte, etapa):
     }
     if "resumen" in reporte:
         claves = ("piloto", "tramos_medidos", "epsilon", "regresion_relativa_maxima",
-                  "holdout_independiente_medido", "git", "segundos")
-        historial[etapa]["resumen"] = {k: reporte["resumen"][k] for k in claves}
+                  "holdout_independiente_medido", "git", "segundos", "factor_geo")
+        historial[etapa]["resumen"] = {k: reporte["resumen"][k] for k in claves if k in reporte["resumen"]}
     _guardar_json(publico, historial)
     git("add", "--", str(INDICE))
     cambios = git("diff", "--cached", "--name-only", salida=True).splitlines()
