@@ -39,7 +39,7 @@ def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, id
                     *, base_ch=32, base_sin=48, peso_sat=0.55, peso_seco=0.35, peso_viento=0.45,
                     peso_rapidez=0.15, peso_bce=0.05, ema_decay=0.992,
                     epocas=40, lr=1.3e-3, wd=2.5e-2, lote=32, semilla=1901, dispositivo=None,
-                    solo_termodinamica=False, peso_vapor=0.0):
+                    solo_termodinamica=False, peso_vapor=0.0, peso_temporal_uniforme=False):
     """Conserva U5 y cambia la pérdida para viento vectorial o RH/T exclusivamente."""
     if dispositivo is None:
         dispositivo = dispositivo_entrenamiento()
@@ -111,8 +111,11 @@ def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, id
         (np.hypot(y_tr_2d[:, 2], y_tr_2d[:, 3]) >= 8.0).astype(np.float32),
     ), axis=1)
 
-    w_tiempo = np.exp(dias / 38.0).clip(0.20, 1.0).astype(np.float32)
-    w_tiempo /= w_tiempo.mean()
+    if peso_temporal_uniforme:
+        w_tiempo = np.ones(len(ent), dtype=np.float32)
+    else:
+        w_tiempo = np.exp(dias / 38.0).clip(0.20, 1.0).astype(np.float32)
+        w_tiempo /= w_tiempo.mean()
 
     modelo = UNetGeoMultiescala(grilla, x_tr.shape[1], base=base_ch, base_sin=base_sin, dim_micro=8, dropout=0.08).to(dispositivo)
     modelo_ema = copy.deepcopy(modelo).eval()
@@ -156,15 +159,16 @@ def entrenar_u5_vectorial(grilla, terreno, x_all, h_all, y_all, t_all, corte, id
             if solo_termodinamica:
                 # Conserva el peso efectivo por canal del objetivo original.
                 loss = 0.5 * errores[:, :2].mean() + (2.0 / 3.0) * peso_bce * clasificacion[:, :2].mean()
-            elif peso_vapor:
-                # Pérdida U5 de V14 sin cambios (rapidez escalar) más el término de presión de vapor.
+            elif peso_vapor or peso_temporal_uniforme:
+                # El control U5 usa la pérdida escalar de rapidez.
                 rap_p = torch.sqrt(pred_fis[:, 2:3].square() + pred_fis[:, 3:4].square() + 1e-4)
                 rap_y = torch.sqrt(yb[:, 2:3].square() + yb[:, 3:4].square() + 1e-4)
                 loss_rap = (((rap_p - rap_y) / esc_rap).square() * ext_uv * wb).mean() * w_rap_norm
                 loss = errores.mean() + peso_rapidez * loss_rap + peso_bce * clasificacion.mean()
-                error_e = (presion_vapor(pred_fis[:, 0:1], pred_fis[:, 1:2])
-                           - presion_vapor(yb[:, 0:1], yb[:, 1:2])) / esc_vapor
-                loss = loss + peso_vapor * (error_e.square() * w_ch_t[:, 0:1] * ext_rh * wb).mean()
+                if peso_vapor:
+                    error_e = (presion_vapor(pred_fis[:, 0:1], pred_fis[:, 1:2])
+                               - presion_vapor(yb[:, 0:1], yb[:, 1:2])) / esc_vapor
+                    loss = loss + peso_vapor * (error_e.square() * w_ch_t[:, 0:1] * ext_rh * wb).mean()
             else:
                 loss_rap = perdida_vectorial(pred_fis, yb, rb[:, 2:3], wb, esc_rap) * w_rap_norm
                 loss = errores.mean() + peso_rapidez * loss_rap + peso_bce * clasificacion.mean()

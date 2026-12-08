@@ -21,6 +21,7 @@ CORTES = ("2024051600", "2024061600")
 PESO_RH_SECA = 0.70
 DESTINO = v18.SALIDAS / "experimentos_u5_rh_seca_mps"
 DESTINO_TERMO = v18.SALIDAS / "experimentos_u5_termodinamica_mps"
+DESTINO_UNIFORME = v18.SALIDAS / "experimentos_u5_temporal_uniforme_mps"
 
 
 def verificar_controles(datos):
@@ -46,10 +47,10 @@ def verificar_controles(datos):
     return huellas
 
 
-def evaluar(datos, destino, termodinamica=False):
+def evaluar(datos, destino, termodinamica=False, temporal_uniforme=False):
     inicio = perf_counter()
     huellas = verificar_controles(datos)
-    if termodinamica:
+    if termodinamica or temporal_uniforme:
         huellas |= v18._huellas((Path(__file__).with_name("entrenar_u5_vectorial.py"),))
     cortes, tiempos, x, h, (g, terreno, y) = reconstruir(datos)
     informe_v23 = v23.DESTINO / "desarrollo_v23.json"
@@ -58,7 +59,10 @@ def evaluar(datos, destino, termodinamica=False):
     cache = destino / "cache"
     cache.mkdir(parents=True, exist_ok=True)
     dispositivo = v18._mps()
-    if termodinamica:
+    if temporal_uniforme:
+        entrenador = partial(entrenar_u5_vectorial, peso_temporal_uniforme=True)
+        nombre, parametros = "u5_temporal_uniforme", {"peso_temporal": "uniforme", "peso_rh_seca": 0.35}
+    elif termodinamica:
         entrenador = partial(entrenar_u5_vectorial, solo_termodinamica=True)
         nombre, parametros = "u5_termodinamica", {"objetivo": "RH y T", "peso_rh_seca": 0.35}
     else:
@@ -117,18 +121,29 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--datos", type=Path, default=v18.ROOT / "data")
     parser.add_argument("--destino", type=Path)
-    parser.add_argument("--termodinamica", action="store_true")
+    modo = parser.add_mutually_exclusive_group()
+    modo.add_argument("--termodinamica", action="store_true")
+    modo.add_argument("--temporal-uniforme", action="store_true")
     parser.add_argument("--publicar-main", action="store_true")
     args = parser.parse_args()
-    destino = args.destino or (DESTINO_TERMO if args.termodinamica else DESTINO)
+    if args.temporal_uniforme:
+        nombre, sugerido = "u5_temporal_uniforme", DESTINO_UNIFORME
+        etiqueta = "piloto U5 con peso temporal uniforme"
+    elif args.termodinamica:
+        nombre, sugerido = "u5_termodinamica", DESTINO_TERMO
+        etiqueta = "piloto U5 supervisado solo con RH y T"
+    else:
+        nombre, sugerido = "u5_rh_seca", DESTINO
+        etiqueta = "piloto U5 con más peso para RH seca"
+    destino = args.destino or sugerido
     destino.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
     with (destino / ".ejecucion.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        nombre = "u5_termodinamica" if args.termodinamica else "u5_rh_seca"
         informe = destino / f"resultados_{nombre}.json"
-        reporte = v18._leer_json(informe) if informe.exists() else evaluar(args.datos.resolve(), destino, args.termodinamica)
+        reporte = v18._leer_json(informe) if informe.exists() else evaluar(
+            args.datos.resolve(), destino, args.termodinamica, args.temporal_uniforme,
+        )
         v18._guardar_json(informe, reporte)
         if args.publicar_main:
-            etiqueta = "piloto U5 supervisado solo con RH y T" if args.termodinamica else "piloto U5 con más peso para RH seca"
             publicar(reporte, etiqueta)
