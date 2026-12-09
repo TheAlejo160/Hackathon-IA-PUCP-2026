@@ -28,6 +28,6 @@ Todo está en el repositorio: el código, los comandos, las métricas por tramo 
 
 ## 07 · Resultado y cierre (4:15–4:35)
 
-Cordillera ayuda a decidir qué parcela revisar primero y a qué hora. Gracias.
+En el tablero público de Kaggle, nuestro mejor envío alcanzó un puntaje de cero coma cinco uno cero cinco ocho. Cordillera ayuda a decidir qué parcela revisar primero y a qué hora. Gracias.
 
-<!-- El puntaje final se añade cuando el equipo lo confirme. -->
+<!-- Puntaje público de V30, envío final seleccionado el 8 de diciembre de 2026. -->

@@ -218,7 +218,7 @@ def construir():
       <div class="kicker">En el repositorio</div>
       <p id="r-1" class="item">Código, comandos y métricas por tramo</p>
       <p id="r-2" class="item">Notebook que reproduce el CSV de Kaggle y su <b>SHA-256</b></p>
-      <p id="r-3" class="item"><code>python -m app.servidor --modelo v26h</code></p>
+      <p id="r-3" class="item"><code>python -m app.servidor --modelo v32</code></p>
       <p id="r-4" class="item">Corre en local: <b>Mac, Windows</b> y <b>iPad</b> en la misma red</p>
     </div>
     <div id="r-limite" class="nota" style="left:96px;top:820px;width:1724px;background:#fff;color:var(--tinta)">
@@ -234,13 +234,18 @@ def construir():
     )))
 
     # 07 · Cierre.
-    v = largo["07"]; d = v + ENTRADA + 3.0
+    v = largo["07"]; d = v + ENTRADA + 2.4
     escenas["cierre"] = (d, escena("cierre", d, """
     <div id="c-fondo" style="position:absolute;inset:0;background:var(--bosque)"></div>
-    <h2 id="c-frase" style="position:absolute;left:150px;top:400px;width:1500px;font:600 72px/1.1 var(--serif);color:#fff">Qué parcela revisar primero, y a qué hora.</h2>
+    <div id="c-dato" style="position:absolute;left:150px;top:230px">
+      <div class="kicker" style="color:#9fd3b4">Tablero público de Kaggle · mejor envío final</div>
+      <div id="c-num" style="font:600 190px/1 var(--serif);color:#fff;margin-top:24px">0,51058</div>
+      <div style="font:400 28px/1.4 var(--sans);color:#cfe3d7;margin-top:18px">Skill score público (≈30 % de los días del test). El privado decide el resultado.</div>
+    </div>
+    <h2 id="c-frase" style="position:absolute;left:150px;top:660px;width:1500px;font:600 72px/1.1 var(--serif);color:#fff">Qué parcela revisar primero, y a qué hora.</h2>
     <div id="c-firma" style="position:absolute;left:150px;top:880px;font:500 28px/1.4 var(--mono);color:#9fd3b4">Cordillera · Machine Unlearning · github.com/TheAlejo160/Hackathon-IA-PUCP-2026</div>
 """, "", "\n".join([
-        entra("#c-frase", 0.3, 30, 0.8), entra("#c-firma", ENTRADA + v * 0.6),
+        entra("#c-dato", 0.3, 30, 0.8), entra("#c-frase", ENTRADA + v * 0.5, 30, 0.8), entra("#c-firma", ENTRADA + v * 0.75),
     ])))
 
     orden = ["problema", "modelo", "helada", "viento", "metodo", "repro", "cierre"]
