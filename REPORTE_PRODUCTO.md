@@ -4,7 +4,7 @@
 - **Equipo** · Machine Unlearning. Líder: Rodrigo Apcho (@TheAlejo160). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
 - Video pitch: [enlace de YouTube]
 
-El mejor puntaje público informado por el equipo es **0,51017 con V26h**. V18 obtuvo **0,50886** y queda como alternativa para ejecutar el visor. V25, V26 y V26h quedaron fuera de la aprobación del protocolo local. Los puntajes públicos y el *skill* de la validación temporal corresponden a conjuntos distintos. El puntaje privado sigue pendiente. [Registro de Kaggle](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo) · [Capturas de envíos](docs/evidencia/)
+Los envíos finales en Kaggle son **V30 (0,51058)** y **V31 (0,51054)**, según el puntaje público informado por el equipo. El visor sirve **V32 (0,51053)**: V26h con la misma corrección de sesgo suavizada que V30. V18 obtuvo **0,50886** y queda como alternativa para ejecutar el visor. V25 a V33 quedaron fuera de la aprobación estricta del protocolo local; V30 a V33 son resultados de desarrollo. Los puntajes públicos y el *skill* de la validación temporal corresponden a conjuntos distintos. El puntaje privado sigue pendiente. [Registro de Kaggle](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo) · [Capturas de envíos](docs/evidencia/)
 
 V26h pasó 10 de 12 tramos de desarrollo. En el corte del 23 de junio quedó por debajo del margen de mejora y aumentó el error de rapidez en viento fuerte. El resultado favorable del 16 de abril corresponde a un bloque ya usado durante el desarrollo. [Evaluación causal de V26h](salidas/experimentos_v26h_mps/resultados_v26h.json) · [Registro de continuidad](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
@@ -36,7 +36,7 @@ La consulta trabaja sobre la grilla de 3 km y mantiene visible la celda elegida.
 
 ## 5. ¿Cómo usa el producto la salida de tu modelo?
 
-Open-Meteo entrega el GFS actual y el servidor construye las ventanas del modelo. Arranca con `python -m app.servidor --modelo v26h` para cargar los estados finales que usa el exportador y los coeficientes de `verificacion_v26h.json`. La salida horaria contiene los cuatro campos en la grilla fina. El visor calcula la rapidez del viento a partir de U y V y usa las mismas horas para el mapa, la tabla y las respuestas. [Instrucciones de arranque](README.md#ejecución-local)
+Open-Meteo entrega el GFS actual y el servidor construye las ventanas del modelo. Arranca con `python -m app.servidor --modelo v32` para cargar los estados finales de V26h, los coeficientes de `verificacion_v26h.json` y el mapa de sesgo `salidas/candidato_v32_mps/sesgo_v32.npz`. El CSV de V32 se exporta con la misma función `ModeloV17.predecir` que usa el visor; la diferencia máxima entre ambos en la hora 2024070200 es 0,0005, el redondeo a tres decimales. La salida horaria contiene los cuatro campos en la grilla fina. El visor calcula la rapidez del viento a partir de U y V y usa las mismas horas para el mapa, la tabla y las respuestas. [Instrucciones de arranque](README.md#ejecución-local)
 
 El visor interpreta términos en español con un clasificador lineal entrenado sobre secuencias de 2 a 4 caracteres. Sus pesos ocupan 84 725 bytes y se ajustan con `python -m train.entrenar_consultas`. Usa ejemplos escritos para el producto, según la regla 7d. El modelo meteorológico se entrena con los datos oficiales y genera el envío y el pronóstico del visor.
 
@@ -57,7 +57,7 @@ Una prueba en memoria cargó los pesos reales de V26h y V18 y comprobó la respu
 
 Cada punto representa una celda de 3 km. La temperatura real de una parcela puede diferir del pronóstico de su celda. El umbral de 0 °C orienta la revisión de campo y queda pendiente contrastarlo con observaciones locales.
 
-V26h quedó fuera de la aprobación del protocolo local. El visor ejecuta V26h en NumPy y la paridad con MLX sigue sin verificar. Los miembros U5 vectorial y U5 de presión de vapor siguen siendo experimentales y quedan fuera del visor. [Resultados de los ensayos](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
+V26h y V32 quedaron fuera de la aprobación estricta del protocolo local. El visor ejecuta V32 en NumPy y la paridad con MLX sigue sin verificar. Los miembros U5 vectorial y U5 de presión de vapor siguen siendo experimentales y quedan fuera del visor. [Resultados de los ensayos](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
 El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. La descarga cubre hasta 48 horas y permite consultar el día siguiente completo en Lima. Las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
 
