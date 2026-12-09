@@ -16,7 +16,7 @@ V26h parte de V18, un ensamble que promedia tres semillas de cada rama U2, U3, U
 |---|---|
 | Arquitectura | Ensamble V18 (ramas U2–U5 con tres semillas, análogos M1 y corrección V17) con mezcla horaria V26h; GFS `t−2..t` y relieve |
 | Parámetros / tamaño de los pesos | ≈ 130 MB en NumPy: base V14 110 MB, estados V18 y V25 18 MB, corrección V17 1 MB |
-| Score en el leaderboard público | V30 **0,51058**; V32 **0,51053** (modelo del visor); V26h 0,51017 (informados por el equipo) |
+| Score en el leaderboard público | Envíos finales: V30 **0,51058** y V31 **0,51054**. El visor sirve V32 (**0,51053**), con la misma corrección de sesgo sobre V26h |
 | Score en tu validación local | V26h *skill* **0,40308** en todas las horas desde el 16 de junio de 2024 (V18: 0,40206); la corrección de sesgo de V32 suma +0,000084 en desarrollo causal |
 | Tiempo de inferencia (24 horas de pronóstico) y hardware | **3,4 s** con NumPy en CPU, Apple M4 Pro; carga de pesos 1,0 s |
 

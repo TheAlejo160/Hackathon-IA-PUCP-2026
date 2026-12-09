@@ -27,7 +27,16 @@ Actualización: 8 de diciembre de 2026, Lima. Este archivo se puede editar al ce
 | `submission_v26h.csv` | 0,51017 |
 | `submission_v27h.csv` | 0,50997 |
 | `submission_v27.csv` | 0,51009 |
-| `submission_v27g2.csv` | **0,51022** |
+| `submission_v27g2.csv` | 0,51022 |
+| `submission_v28a.csv` | 0,51016 |
+| `submission_v29h.csv` | 0,51022 |
+| `submission_v29c.csv` | 0,51042 |
+| `submission_v30.csv` | **0,51058** (final) |
+| `submission_v31.csv` | 0,51054 (final) |
+| `submission_v32.csv` | 0,51053 |
+| `submission_v33.csv` | 0,51046 |
+
+**Envíos finales seleccionados en Kaggle (8 dic, noche): V30 y V31.** [Captura de la selección](docs/evidencia/kaggle_finales_2026-12-08.png) y lista completa de envíos ([c](docs/evidencia/kaggle_envios_2026-12-08_c.png), [d](docs/evidencia/kaggle_envios_2026-12-08_d.png), [e](docs/evidencia/kaggle_envios_2026-12-08_e.png)). V30 y V31 comparten el núcleo V27g2 con la corrección de sesgo suavizada; el visor sirve V32, que aplica la misma corrección sobre V26h (0,51053). V33 bajó a 0,51046 pese a ganar 5/6 en desarrollo: la corrección del viento por rapidez no se trasladó al test público.
 
 El equipo reporta estos puntajes públicos. Las capturas de la lista de envíos del 8 de diciembre están en [docs/evidencia](docs/evidencia/kaggle_envios_2026-12-08_a.png) ([segunda parte](docs/evidencia/kaggle_envios_2026-12-08_b.png)). El mejor puntaje es V27g2 (**0,51022**): **+0,00136** frente a V18 y a **0,02375** del líder informado (**0,53397**). Los puntajes de V27, V27h y V27g2 los informó el equipo el 8 de diciembre por la noche; falta adjuntar su captura. V25, V26 y V26h no aprobaron el gate local. Se generaron por la regla de CSV siempre y el propietario los envió para comparar. El orden público V25 < V26 < V26h coincide con el orden de su validación causal local. Esa coincidencia no se usa para ajustar pesos ni para elegir hiperparámetros. El puntaje público cubre solo una parte del test; el privado sigue pendiente.
 
