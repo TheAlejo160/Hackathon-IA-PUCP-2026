@@ -73,6 +73,34 @@ Conecta el iPad y el Mac o PC a la misma red. Agrega `--host 0.0.0.0` al comando
 
 Seleccionamos V30 y V31 como envíos finales. V32 es el modelo que sirve el visor. V25 a V33 no aprobaron el protocolo local de promoción; V30 a V33 son resultados de desarrollo además de los puntajes públicos informados. El *skill* local y el puntaje público no son la misma medición. [Registro del equipo](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo) · [Capturas de envíos](docs/evidencia/)
 
+## Arquitectura y estructura
+
+Cordillera convierte GFS de unos 27 km en mapas WRF de 3 km. Para la hora `t`, usa tres horas GFS: `t-2`, `t-1` y `t`. Cada entrada tiene forma `(3, 17, 13, 4)` y contiene humedad relativa, temperatura y las componentes U y V del viento. La salida por hora tiene forma `(70, 35, 4)`.
+
+El entrenamiento usa los cuatro archivos oficiales de Kaggle: `train.npz` aporta GFS y observaciones WRF, `test.npz` aporta las entradas de predicción, `static.npz` aporta el relieve y la posición de la grilla y `sample_submission.csv` fija los 646 800 resultados y su orden. Ajustamos pesos y normalización antes de cada corte temporal. El corte principal fue el 16 de junio de 2024 a las 00:00 UTC, y las variantes posteriores usaron bloques anteriores sin solape.
+
+La base conjunta es **V14 + V17 + V18**:
+
+- V14 combina una predicción regional con ramas espaciales U2, U3, U4 y U5, además de recuperación M1 de análogos.
+- V17 corrige la salida por hora UTC con Ridge y RFF.
+- V18 promedia tres semillas de las ramas U2 a U5 y conserva M1 y V17.
+- U4 geográfica y U5 ancha sirven como miembros adicionales. V26h los combina por canal y por grupos UTC de seis horas.
+- V27g2 combina U4 geográfica, U5 ancha y U5 vectorial en dos grupos de doce horas. V30 y V31 aplican sobre esa mezcla correcciones de sesgo por celda.
+- V32 aplica sobre V26h la corrección de sesgo utilizada por el visor. V33 probó corregir el viento por rapidez predicha, pero no aprobó el gate y no sustituyó a V30 o V31.
+
+El visor descarga GFS actual de Open-Meteo, construye las ventanas `t-2, t-1, t`, ejecuta V32 con NumPy y calcula consultas sobre los cuatro campos pronosticados. El modelo meteorológico no lee el CSV ni usa resultados de Kaggle en vivo. Los detalles de ramas, unidades, orientación y validación están en [la arquitectura](docs/ARQUITECTURA.md), y el registro completo de decisiones está en [CONTINUIDAD.md](CONTINUIDAD.md).
+
+```text
+app/                    Servidor, descarga GFS, inferencia y consultas
+train/                  Entrenamiento, validación y exportación de Kaggle
+models/                 Checkpoints históricos pequeños
+data/                   Rutas e instrucciones para los datos oficiales
+docs/                   Arquitectura, guía, historial y evidencia
+salidas/                Resultados y artefactos locales; excluidos por regla general
+tests/                  Pruebas de modelo, servidor y consultas
+video/                  Guion y fuentes del video pitch
+```
+
 ## Reproducibilidad
 
 **Visor con el modelo final.** `python -m app.servidor --modelo v32` sirve V32: V26h más la corrección de sesgo suavizada, con los mismos pesos y mapa que generaron `submission_v32.csv` (0,51053 público).
