@@ -354,3 +354,7 @@ El exportador respeta los IDs oficiales y verifica las 646 800 filas. El último
 ## Referencia de la data
 
 Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
+
+## Licencia
+
+Código bajo licencia [MIT](LICENSE). La data de la competencia no se redistribuye: se descarga de Kaggle y solo se usa con fines académicos no comerciales.
