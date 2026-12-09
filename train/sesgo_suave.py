@@ -33,41 +33,70 @@ def main():
     parser.add_argument("--sigma", type=float, nargs=4, help="σ por canal RH T U V")
     parser.add_argument("--lam", type=float, nargs=4, help="λ por canal RH T U V")
     parser.add_argument("--nombre", default="v30")
+    parser.add_argument("--base", choices=("v27g2", "v26h"), default="v27g2",
+                        help="v26h: corrige V26h con sus propios residuos y exporta con ModeloV17, como el visor")
     args = parser.parse_args()
     if args.sigma: SIGMA = np.array(args.sigma)
     if args.lam: LAM = np.array(args.lam)
-    ap.GRUPOS = 2
+    miembros = list(sg.MIEMBROS) if args.base == "v27g2" else ["u4geo", "u5ancha"]
+    ap.GRUPOS = 2 if args.base == "v27g2" else 4
     datos = (v18.ROOT / "data").resolve()
     piezas, t = v26.piezas_desarrollo(datos)
     abril, _ = v26.piezas_abril(datos, t)
     todas = abril | piezas
-    mapas = {b: {m: ap.mapa_miembro(m, p) for m in sg.MIEMBROS} for b, p in todas.items()}
+    mapas = {b: {m: ap.mapa_miembro(m, p) for m in miembros} for b, p in todas.items()}
     stats = {b: ap.estadisticas(p, mapas[b]) for b, p in todas.items()}
-    suma, n = np.zeros((2450, 4)), 0
+    cands, medias = {}, {}
     for b in v26.ORDEN:
-        r = ap.ramas_con(todas[b], mapas[b], ap.ajustar(stats, list(sg.MIEMBROS), v26.PREVIOS[b]))
-        res = (todas[b]["prediccion"](r["u4"], r["u5"]) - todas[b]["bloque"]["y"]).astype(np.float64)
-        suma += res.sum(0); n += len(res)
-    sesgo = suavizar(suma / n)
+        r = ap.ramas_con(todas[b], mapas[b], ap.ajustar(stats, miembros, v26.PREVIOS[b]))
+        cands[b] = todas[b]["prediccion"](r["u4"], r["u5"])
+        res = (cands[b] - todas[b]["bloque"]["y"]).astype(np.float64)
+        medias[b] = (res.sum(0), len(res))
+    n = sum(medias[b][1] for b in v26.ORDEN)
+    sesgo = suavizar(sum(medias[b][0] for b in v26.ORDEN) / n)
+    # Desarrollo causal: sesgo de los bloques previos sin solape, Δ en score oficial por canal (horario CSV).
+    den, filas = np.array([25.360, 2.0652, 2.6776, 2.0876]), []
+    for b in v26.ORDEN[1:]:
+        prev = v26.PREVIOS[b]
+        s = LAM * suavizar(sum(medias[p][0] for p in prev) / sum(medias[p][1] for p in prev))
+        bl = todas[b]["bloque"]; m = bl["horas"] % 3 == 0
+        e0 = np.sqrt(np.mean((cands[b][m] - bl["y"][m]) ** 2, axis=(0, 1)))
+        e1 = np.sqrt(np.mean((cands[b][m] - s.astype(np.float32) - bl["y"][m]) ** 2, axis=(0, 1)))
+        filas.append(((e0 - e1) / den / 4).tolist())
+    filas = np.array(filas)
+    desarrollo = {"delta_por_canal": filas.mean(0).tolist(), "bloques_ganados": (filas > 0).sum(0).tolist(),
+                  "delta_total_medio": float(filas.sum(1).mean()), "bloques_total_ganados": int((filas.sum(1) > 0).sum())}
+    print(json.dumps(desarrollo))
 
-    base = pd.read_csv(v18.SALIDAS / "candidato_v27g2_mps" / "submission_v27g2.csv")
+    salida = v18.SALIDAS / f"candidato_{args.nombre}_mps" / f"submission_{args.nombre}.csv"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(salida.parent / f"sesgo_{args.nombre}.npz", sesgo=sesgo.astype(np.float32), lam=LAM, sigma=SIGMA)
+    if args.base == "v26h":
+        from app.modelo_v17 import ModeloV17
+        from train import exportar_v23
+        alfas = json.loads((v18.SALIDAS / "candidato_v26h_mps" / "verificacion_v26h.json").read_text())["alfas"]
+        modelo = ModeloV17.desde_v26({k: alfas[k] for k in ("a4", "a5")})
+        modelo.sesgo = (LAM * sesgo).reshape(70, 35, 4).astype(np.float32)
+        x, tiempos = exportar_v23.cargar_test(datos)
+        exportar_v23._predecir_csv(modelo, datos, salida, x, tiempos)
+        base = pd.read_csv(salida)
+    else:
+        base = pd.read_csv(v18.SALIDAS / "candidato_v27g2_mps" / "submission_v27g2.csv")
     partes = base["id"].str.split("_", expand=True)
     pix = partes[1].astype(int).to_numpy() * 35 + partes[2].astype(int).to_numpy()
-    for c, var in enumerate(("RH", "T", "U", "V")):
-        base[var] = base[var].to_numpy() - LAM[c] * sesgo[pix, c]
+    if args.base == "v27g2":
+        for c, var in enumerate(("RH", "T", "U", "V")):
+            base[var] = base[var].to_numpy() - LAM[c] * sesgo[pix, c]
     base["RH"] = base["RH"].clip(0, 100)
     base[["RH", "T", "U", "V"]] = base[["RH", "T", "U", "V"]].round(3)
     muestra = pd.read_csv(datos / "sample_submission.csv", usecols=["id"])
     assert len(base) == 646800 and (base["id"].to_numpy() == muestra["id"].to_numpy()).all()
     assert np.isfinite(base[["RH", "T", "U", "V"]].to_numpy()).all()
-    salida = v18.SALIDAS / f"candidato_{args.nombre}_mps" / f"submission_{args.nombre}.csv"
-    salida.parent.mkdir(parents=True, exist_ok=True)
     base.to_csv(salida, index=False)
     sha = hashlib.sha256(salida.read_bytes()).hexdigest()
-    np.savez_compressed(salida.parent / f"sesgo_{args.nombre}.npz", sesgo=sesgo.astype(np.float32), lam=LAM, sigma=SIGMA)
     (salida.parent / f"verificacion_{args.nombre}.json").write_text(json.dumps(
         {"csv_sha256": sha, "filas": len(base), "ids_exactos": True, "finitos": True, "sigma": SIGMA.tolist(),
-         "lambda": LAM.tolist(), "base": "v27g2", "horas_sesgo": n}, indent=1))
+         "lambda": LAM.tolist(), "base": args.base, "horas_sesgo": n, "desarrollo": desarrollo}, indent=1))
     print(salida, "| SHA-256", sha)
 
 

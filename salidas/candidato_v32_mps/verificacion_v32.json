@@ -1,0 +1,36 @@
+{
+ "csv_sha256": "b9e4222b9dbad4ad8a90eee5c005d0deb615817f0a24d750b54ba4dd4d88898c",
+ "filas": 646800,
+ "ids_exactos": true,
+ "finitos": true,
+ "sigma": [
+  2.0,
+  2.0,
+  2.0,
+  2.0
+ ],
+ "lambda": [
+  0.0,
+  0.25,
+  0.25,
+  0.25
+ ],
+ "base": "v26h",
+ "horas_sesgo": 2224,
+ "desarrollo": {
+  "delta_por_canal": [
+   0.0,
+   3.581824893139909e-05,
+   7.89133797911412e-06,
+   4.0745734407076884e-05
+  ],
+  "bloques_ganados": [
+   0,
+   4,
+   4,
+   4
+  ],
+  "delta_total_medio": 8.445532131759008e-05,
+  "bloques_total_ganados": 4
+ }
+}

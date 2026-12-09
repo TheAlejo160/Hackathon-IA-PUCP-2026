@@ -87,3 +87,7 @@ kaggle.json
 !/salidas/experimentos_v29h_mps/
 /salidas/experimentos_v29h_mps/*
 !/salidas/experimentos_v29h_mps/*.json
+!/salidas/candidato_v32_mps/
+/salidas/candidato_v32_mps/*
+!/salidas/candidato_v32_mps/sesgo_v32.npz
+!/salidas/candidato_v32_mps/verificacion_v32.json

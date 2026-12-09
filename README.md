@@ -64,6 +64,8 @@ V26h obtuvo el mayor puntaje público informado. V25, V26 y V26h quedaron fuera 
 
 ## Reproducibilidad
 
+**Visor con el modelo final.** `python -m app.servidor --modelo v32` sirve V32: V26h más la corrección de sesgo suavizada, con los mismos pesos y mapa que generaron `submission_v32.csv` (0,51053 público).
+
 **Envíos finales.** [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb) reconstruye V26h, V27g2, V29c y V30 desde los estados entrenados del release, con solo la data oficial, y verifica filas, IDs, valores y SHA-256 de cada CSV. Las salidas guardadas muestran los cuatro SHA correctos. El envío V17 anterior está en [`train/envio_v17.ipynb`](train/envio_v17.ipynb).
 
 El ajuste, la validación y la exportación para Kaggle usan solo archivos oficiales. Coloca `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `data/`. Instala `requirements.txt` en el entorno de Python 3.13 para usar los cuadernos y los exportadores. [Dependencias de entrenamiento](requirements.txt) · [Dependencias del visor](requirements-app.txt)

@@ -308,7 +308,7 @@ if __name__ == "__main__":
     parser.add_argument("--puerto", type=int, default=8000)
     parser.add_argument("--motor", choices=("numpy", "mlx"), default="numpy")
     parser.add_argument("--pesos", type=Path, default=PESOS)
-    parser.add_argument("--modelo", choices=("actual", "v17", "v18", "v23", "v25", "v26", "v26h"), default="actual")
+    parser.add_argument("--modelo", choices=("actual", "v17", "v18", "v23", "v25", "v26", "v26h", "v32"), default="actual")
     parser.add_argument("--pesos-v14", type=Path)
     parser.add_argument("--correccion-v17", type=Path)
     args = parser.parse_args()
@@ -326,13 +326,18 @@ if __name__ == "__main__":
                     modelo = ModeloV17.desde_v23()
                 elif args.modelo == "v25":
                     modelo = ModeloV17.desde_v25()
-                elif args.modelo in ("v26", "v26h"):
+                elif args.modelo in ("v26", "v26h", "v32"):
                     # Mismos pesos α que generaron el CSV enviado (verificacion_<modelo>.json).
+                    # V32 = V26h + corrección de sesgo suavizada (train/sesgo_suave.py --base v26h).
                     from app.modelo_v17 import ROOT
                     import json
-                    verificacion = ROOT / "salidas" / f"candidato_{args.modelo}_mps" / f"verificacion_{args.modelo}.json"
+                    base = "v26h" if args.modelo == "v32" else args.modelo
+                    verificacion = ROOT / "salidas" / f"candidato_{base}_mps" / f"verificacion_{base}.json"
                     alfas = json.loads(verificacion.read_text(encoding="utf-8"))["alfas"]
                     modelo = ModeloV17.desde_v26({k: alfas[k] for k in ("a4", "a5")})
+                    if args.modelo == "v32":
+                        with np.load(ROOT / "salidas" / "candidato_v32_mps" / "sesgo_v32.npz") as s:
+                            modelo.sesgo = (s["lam"] * s["sesgo"]).reshape(70, 35, 4).astype(np.float32)
                 else:
                     modelo = ModeloV17(
                         args.pesos_v14 or PESOS_V14, args.correccion_v17 or CORRECCION_V17,

@@ -1005,6 +1005,7 @@ class ModeloV17:
         # Miembros sin estado NumPy (p. ej. U5 vectorial): (rama, alfa, mapas por hora, tiempos).
         # Solo para exportar el CSV de comparación; el visor no los carga.
         self.extras = []
+        self.sesgo = None  # (70, 35, 4) ya multiplicado por λ: corrección de sesgo suavizada (V32)
         if alfas is not None:
             if destino_reemplazos is None:
                 raise ValueError("V26 requiere los estados U4geo/U5ancha exportados.")
@@ -1174,4 +1175,6 @@ class ModeloV17:
 
     def predecir(self, x, tiempos):
         pred = self.predecir_detalle(x, tiempos)[self.version]
-        return pred.reshape(len(pred), *self.grilla.forma, 4)
+        pred = pred.reshape(len(pred), *self.grilla.forma, 4)
+        sesgo = getattr(self, "sesgo", None)  # objetos creados sin __init__ en pruebas
+        return pred if sesgo is None else pred - sesgo
