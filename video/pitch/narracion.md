@@ -28,4 +28,6 @@ Todo está en el repositorio: el código, los comandos, las métricas por tramo 
 
 ## 07 · Resultado y cierre (4:15–4:35)
 
-En el tablero público de Kaggle, nuestro mejor envío obtiene cero coma cincuenta y uno cero veintidós. Es una variante que todavía no pasa todas las ventanas de nuestro control, y así lo documentamos. Cordillera ayuda a decidir qué parcela revisar primero y a qué hora. Gracias.
+Cordillera ayuda a decidir qué parcela revisar primero y a qué hora. Gracias.
+
+<!-- El puntaje final se añade cuando el equipo lo confirme. -->

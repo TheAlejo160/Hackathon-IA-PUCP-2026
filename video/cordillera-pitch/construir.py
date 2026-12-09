@@ -234,18 +234,13 @@ def construir():
     )))
 
     # 07 · Cierre.
-    v = largo["07"]; d = v + ENTRADA + 2.4
+    v = largo["07"]; d = v + ENTRADA + 3.0
     escenas["cierre"] = (d, escena("cierre", d, """
     <div id="c-fondo" style="position:absolute;inset:0;background:var(--bosque)"></div>
-    <div id="c-dato" style="position:absolute;left:150px;top:230px">
-      <div class="kicker" style="color:#9fd3b4">Tablero público de Kaggle · mejor envío</div>
-      <div id="c-num" style="font:600 190px/1 var(--serif);color:#fff;margin-top:24px">0,51022</div>
-      <div style="font:400 28px/1.4 var(--sans);color:#cfe3d7;margin-top:18px">Skill score público · aún no aprobado por todo nuestro control</div>
-    </div>
-    <h2 id="c-frase" style="position:absolute;left:150px;top:660px;width:1500px;font:600 72px/1.1 var(--serif);color:#fff">Qué parcela revisar primero, y a qué hora.</h2>
+    <h2 id="c-frase" style="position:absolute;left:150px;top:400px;width:1500px;font:600 72px/1.1 var(--serif);color:#fff">Qué parcela revisar primero, y a qué hora.</h2>
     <div id="c-firma" style="position:absolute;left:150px;top:880px;font:500 28px/1.4 var(--mono);color:#9fd3b4">Cordillera · Machine Unlearning · github.com/TheAlejo160/Hackathon-IA-PUCP-2026</div>
 """, "", "\n".join([
-        entra("#c-dato", 0.3, 30, 0.8), entra("#c-frase", ENTRADA + v * 0.45, 30, 0.8), entra("#c-firma", ENTRADA + v * 0.75),
+        entra("#c-frase", 0.3, 30, 0.8), entra("#c-firma", ENTRADA + v * 0.6),
     ])))
 
     orden = ["problema", "modelo", "helada", "viento", "metodo", "repro", "cierre"]
