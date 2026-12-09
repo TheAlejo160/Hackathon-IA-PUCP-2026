@@ -64,6 +64,8 @@ V26h obtuvo el mayor puntaje público informado. V25, V26 y V26h quedaron fuera 
 
 ## Reproducibilidad
 
+**Envíos finales.** [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb) reconstruye V26h, V27g2, V29c y V30 desde los estados entrenados del release, con solo la data oficial, y verifica filas, IDs, valores y SHA-256 de cada CSV. Las salidas guardadas muestran los cuatro SHA correctos. El envío V17 anterior está en [`train/envio_v17.ipynb`](train/envio_v17.ipynb).
+
 El ajuste, la validación y la exportación para Kaggle usan solo archivos oficiales. Coloca `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `data/`. Instala `requirements.txt` en el entorno de Python 3.13 para usar los cuadernos y los exportadores. [Dependencias de entrenamiento](requirements.txt) · [Dependencias del visor](requirements-app.txt)
 
 **V18.** Con los pesos del release en sus rutas, inicia Jupyter con `python -m jupyter notebook train/candidato_v18.ipynb` y ejecuta todas las celdas. El cuaderno utiliza `static.npz`, `test.npz` y `sample_submission.csv` para reconstruir `salidas/reproduccion_v18/submission_v18.csv` y verificar su SHA-256. El cuaderno histórico `train/submission_notebook.ipynb` corresponde a V17. [Cuaderno de V18](train/candidato_v18.ipynb) · [Cuaderno histórico de V17](train/submission_notebook.ipynb)
