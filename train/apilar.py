@@ -24,6 +24,7 @@ from train import experimento_v26_apilado as v26
 from train.miembros import DESTINO as DESTINO_MIEMBROS
 
 REJILLA = v26.REJILLA
+SUMA_MAX = 1.0  # tope de Σ a por rama; --suma-max lo cambia
 GRUPOS = 1  # grupos horarios UTC de igual tamaño; 1 = un peso por canal (V26)
 
 
@@ -88,7 +89,7 @@ def combinaciones(miembros):
     opciones = []
     for r, ms in por_rama.items():
         opciones.append([dict(zip(ms, valores)) for valores in itertools.product(REJILLA, repeat=len(ms))
-                         if sum(valores) <= 1.0 + 1e-9])
+                         if sum(valores) <= SUMA_MAX + 1e-9])
     return [a | b for a, b in itertools.product(*opciones)]
 
 
@@ -131,9 +132,13 @@ def main():
     parser.add_argument("--miembros", nargs="+", choices=sorted(RAMA), required=True)
     parser.add_argument("--nombre", required=True)
     parser.add_argument("--grupos", type=int, default=1, choices=(1, 2, 4, 8))
+    parser.add_argument("--rejilla", type=float, nargs="+", help="valores de a por miembro (por defecto 0, .25, .5, .75, 1)")
+    parser.add_argument("--suma-max", type=float, default=1.0, help="tope de Σ a por rama")
     args = parser.parse_args()
-    global GRUPOS
+    global GRUPOS, REJILLA, SUMA_MAX
     GRUPOS = args.grupos
+    REJILLA = tuple(args.rejilla) if args.rejilla else REJILLA
+    SUMA_MAX = args.suma_max
     inicio, datos = perf_counter(), (v18.ROOT / "data").resolve()
     destino = v18.SALIDAS / f"experimentos_{args.nombre}_mps"
     destino.mkdir(parents=True, exist_ok=True)
@@ -165,7 +170,7 @@ def main():
     resumen["aprobado"] = (resumen["tramos_desarrollo"] == 12 and resumen["desarrollo_aprobados"] == 12
                            and resumen["abril16_aprobado"])
     informe = {"protocolo": v26.PROTOCOLO | {"combinador": __doc__.split("\n\n")[0], "miembros": args.miembros,
-                                    "grupos_horarios_utc": GRUPOS},
+                                    "grupos_horarios_utc": GRUPOS, "rejilla": list(REJILLA), "suma_max": SUMA_MAX},
                "resumen": resumen, "pesos_rodantes": rodantes, "detalle": filas,
                "segundos": round(perf_counter() - inicio, 1),
                "git": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=v18.ROOT, text=True).strip()}

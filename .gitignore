@@ -75,3 +75,9 @@ kaggle.json
 !/salidas/experimentos_v27g2_mps/
 /salidas/experimentos_v27g2_mps/*
 !/salidas/experimentos_v27g2_mps/*.json
+!/salidas/experimentos_v28a_mps/
+/salidas/experimentos_v28a_mps/*
+!/salidas/experimentos_v28a_mps/*.json
+!/salidas/experimentos_v28b_mps/
+/salidas/experimentos_v28b_mps/*
+!/salidas/experimentos_v28b_mps/*.json
