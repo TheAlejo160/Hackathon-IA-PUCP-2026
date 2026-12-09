@@ -1,33 +1,18 @@
 # Reporte del producto · Cordillera
 
-- **Producto** · aplicación local, ver [README](README.md).
+- **Producto** · visor de pronósticos para el Callejón de Huaylas. El producto se ejecuta en local; no está desplegado en la nube. [Ejecución local](README.md#ejecución-local)
 - **Equipo** · Machine Unlearning. Líder: Rodrigo Apcho (@TheAlejo160). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
-- **Video pitch** · pendiente.
+- Video pitch: [enlace de YouTube]
 
-El equipo reporta **0,50886** en Kaggle con V18 MPS y **0,50664** con V17. V18 promedia tres semillas para cada rama U2, U3, U4 y U5, conserva M1 y aplica la corrección V17. Su evaluación local inicial cubrió un corte y quedó por debajo del umbral en el tramo de control. El visor puede reproducir V17 con `--modelo v17`. Para entregar el producto con V18 falta comprobar que el visor y el cuaderno producen sus mismas predicciones. [Resultados y artefactos de V18](CONTINUIDAD.md#v18-mps--8-de-diciembre)
+El mejor puntaje público informado por el equipo es **0,51017 con V26h**. V18 obtuvo **0,50886** y queda como alternativa para ejecutar el visor. V25, V26 y V26h quedaron fuera de la aprobación del protocolo local. Los puntajes públicos y el *skill* de la validación temporal corresponden a conjuntos distintos. El puntaje privado sigue pendiente. [Registro de Kaggle](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo) · [Capturas de envíos](docs/evidencia/)
 
-La comprobación posterior aplicó la corrección V17 a ambos modelos. V18 ganó frente a V17 en los doce tramos de desarrollo de cinco cortes, con once por encima del margen. Superó el límite de regresión de humedad en el control del 16 de mayo y quedó bajo el margen de mejora en el control del 16 de junio. El remuestreo geográfico de U4 ganó en cinco tramos de junio y dos quedaron bajo el margen. Una mezcla con factor 1,25 también falló. V18 sigue como referencia para el envío informado. [Diagnóstico por tramo, canal y régimen](salidas/progreso_u4_geografica.json)
+V26h pasó 10 de 12 tramos de desarrollo. En el corte del 23 de junio quedó por debajo del margen de mejora y aumentó el error de rapidez en viento fuerte. El resultado favorable del 16 de abril corresponde a un bloque ya usado durante el desarrollo. [Evaluación causal de V26h](salidas/experimentos_v26h_mps/resultados_v26h.json) · [Registro de continuidad](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-Un MLP residual predice cuatro anomalías sobre la climatología horaria del tramo de entrenamiento. Por cada celda WRF recibe 47 atributos construidos con la ventana GFS de tres horas, sus vecinos espaciales, el contexto del dominio, el relieve, las pendientes, la ubicación y la hora. La red usa dos capas ocultas de 96 unidades y pérdida MSE sobre las anomalías normalizadas.
+V26h parte de V18, un ensamble que promedia tres semillas de cada rama U2, U3, U4 y U5. Conserva la recuperación de análogos M1 y la corrección de V17. V26h mezcla U4 con U4 geográfica y U5 con U5 ancha mediante coeficientes por variable y grupo horario UTC ajustados con bloques anteriores. La entrada contiene GFS de `t−2`, `t−1` y `t`. La salida estima humedad relativa, temperatura y las componentes U y V del viento en la grilla WRF de 3 km. [Arquitectura y evaluación](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
-El entrenamiento usa PyTorch en CPU para ajustar los pesos a partir de GFS y WRF. El visor carga los pesos exportados y calcula sus predicciones con NumPy o MLX.
-
-| Indicador | Resultado |
-| --- | --- |
-| Parámetros entrenables | 14 308 |
-| Pesos y estadísticas para inferencia | 920 524 bytes |
-| Corte temporal | Validación desde 2024-06-16 00:00 UTC |
-| Skill score local frente a la climatología | 0,2890 |
-| RMSE por canal | RH 10,2872 % · T 1,0756 K · U 1,8540 m/s · V 1,7311 m/s |
-| Score público del MLP | 0,37420 |
-| Mejor puntaje público confirmado hasta v4 (dato histórico) | 0,45394 |
-| Score privado de Kaggle | Se conoce al cierre |
-
-El perfil espacial elevó el *skill score* local de 0,1955 a 0,2890. La sesión de la CNN oficial registró 0,3377 en ese corte. Cordillera es el candidato compacto y portátil, con latencia y equivalencia de motores comprobables mediante `python -m train.medir --mlx`.
-
-En un Mac con M4 Pro, para 24 mapas de 70 × 35 celdas, NumPy tardó 25,0 ms en el primer pase y 16,3 ms de mediana en los siguientes. MLX tardó 125,9 ms en el primer pase y 11,2 ms de mediana después. La diferencia máxima entre predicciones fue 0,0000305 en las unidades originales. La primera consulta HTTP local con descarga de GFS tardó 2,08 s. Doce consultas repetidas a la API local dieron una mediana de 1,10 ms.
+El equipo usó PyTorch con MPS para entrenar las ramas con GFS y WRF oficiales. Los coeficientes horarios de V26h se ajustaron con predicciones causales. El exportador y el visor ejecutan la mezcla en NumPy. [Reproducción y SHA-256](README.md#reproducibilidad)
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -43,13 +28,17 @@ La consulta trabaja sobre la grilla de 3 km y mantiene visible la celda elegida.
 
 ## 5. ¿Cómo usa el producto la salida de tu modelo?
 
-Open-Meteo entrega el GFS actual. El servidor construye las mismas ventanas que el notebook y carga `models/cordillera.npz`. La salida horaria contiene los cuatro campos en la grilla fina. La velocidad a 10 m se obtiene de la magnitud de U y V. El mapa y la tabla usan las mismas horas que la respuesta.
+Open-Meteo entrega el GFS actual y el servidor construye las ventanas del modelo. Arranca con `python -m app.servidor --modelo v26h` para cargar los estados finales que usa el exportador y los coeficientes de `verificacion_v26h.json`. La salida horaria contiene los cuatro campos en la grilla fina. El visor calcula la rapidez del viento a partir de U y V y usa las mismas horas para el mapa, la tabla y las respuestas. [Instrucciones de arranque](README.md#ejecución-local)
 
 El visor interpreta términos en español con un clasificador lineal entrenado sobre secuencias de 2 a 4 caracteres. Sus pesos ocupan 84 725 bytes y se ajustan con `python -m train.entrenar_consultas`. Usa ejemplos escritos para el producto, según la regla 7d. El modelo meteorológico se entrena con los datos oficiales y genera el envío y el pronóstico del visor.
 
 El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo, una descarga en segundo plano calcula y publica el pronóstico completo. El navegador visible consulta los cambios y actualiza el resultado conservando la celda, la consulta y cualquier borrador.
 
-### Verificación del 30 de noviembre de 2026
+La exportación de V26h con los estados finales existentes reprodujo el SHA-256 del CSV congelado. Con `--modelo v18`, el visor usa el ensamble V18, cuya ruta NumPy tiene una prueba registrada de paridad con su CSV. [SHA-256 de V26h](README.md#reproducibilidad) · [Verificación de V18](salidas/candidato_v18_mps/paridad_producto_v18.json)
+
+Una prueba en memoria cargó los pesos reales de V26h y V18 y comprobó la respuesta de la página y de la grilla. Queda pendiente probar el servidor por red con GFS en vivo para esta entrega.
+
+### Verificación histórica del 30 de noviembre de 2026
 
 - Seis pruebas automatizadas pasaron. Cubren 22 preguntas de interpretación y rechazo, reducciones con viento variable, hora de Lima, continuidad entre preguntas y cuatro solicitudes durante una única descarga.
 - En 30 consultas HTTP locales con el pronóstico guardado, la mediana fue **1,05 ms**, incluida la lectura del JSON. La espera de Open-Meteo se mide por separado.
@@ -58,11 +47,13 @@ El servidor conserva las horas vigentes en memoria y disco. Al caducar el ciclo,
 
 ## 6. Limitaciones y próximos pasos
 
-El modelo aproxima la simulación WRF. Un punto corresponde a una celda de 3 km y puede diferir de la temperatura medida en una parcela. El umbral de 0 °C es orientativo y la velocidad del viento a 10 m corresponde al campo previsto, sin estimación de ráfagas. La prueba de calidad local es temporal. El MLP registró 0,37420 público. La captura confirma 0,42730 para v2, 0,44985 para v3 y 0,45394 para v4. El privado se conoce al cierre. Falta contrastar las alertas con observaciones de campo.
+Cada punto representa una celda de 3 km. La temperatura real de una parcela puede diferir del pronóstico de su celda. El umbral de 0 °C orienta la revisión de campo y queda pendiente contrastarlo con observaciones locales.
+
+V26h quedó fuera de la aprobación del protocolo local. El visor ejecuta V26h en NumPy y la paridad con MLX sigue sin verificar. Los miembros U5 vectorial y U5 de presión de vapor siguen siendo experimentales y quedan fuera del visor. [Resultados de los ensayos](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
 El visor admite varias operaciones en una variable y consultas compuestas que indican una operación por variable. Cada mapa muestra una variable y una operación. La descarga cubre hasta 48 horas y permite consultar el día siguiente completo en Lima. Las respuestas indican el intervalo realmente disponible. Las combinaciones de umbrales entre variables, las ráfagas y la lluvia quedan fuera del alcance actual.
 
-El iPad se conecta al servidor por navegador. Para inferencia en un iPad compatible con Apple Silicon como aplicación nativa, habría que portar el preprocesamiento y probar una versión Swift con los mismos pesos. Windows usa el motor NumPy del servidor. [MLX Swift](https://github.com/ml-explore/mlx-swift) · [Plataformas de MLX Python](https://ml-explore.github.io/mlx/build/html/install.html)
+El iPad se conecta al servidor desde Safari en la misma red local. La inferencia se ejecuta en el Mac o PC que sirve la aplicación.
 
 ## Exploración del mapa
 
@@ -90,7 +81,7 @@ Cordillera v2 aprende anomalías WRF a partir de tres horas de GFS. Proyecta el 
 
 Se ensayaron una CNN sobre la grilla gruesa con un decodificador por celda (0,3180), una regresión con núcleo gaussiano (0,3626) y la aproximación de Fourier empaquetada (0,3572). La aproximación elegida permite inferencia con NumPy y MLX usando solo parámetros y estadísticas agregadas. Su archivo ocupa 11 085 479 bytes. En el Mac, la mediana para 24 mapas fue **0,78 ms con NumPy** y **1,34 ms con MLX**, con diferencia absoluta máxima de **0,0000801**.
 
-El [notebook de v2](train/candidato_v2.ipynb) reproduce el CSV y sus pesos. El MLP de la rama principal conserva el resultado público **0,37420**. V2 queda pendiente de evaluación en Kaggle. El ranking público se calcula con aproximadamente el 30 % de la prueba y el resultado final con el 70 % restante.
+El [notebook de v2](train/candidato_v2.ipynb) reproduce el CSV y sus pesos. El equipo informó **0,42730** público para V2 y **0,37420** para el MLP inicial. [Registro de Kaggle](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo)
 
 La decisión de priorización ordena las celdas con horas estimadas bajo 0 °C por el primer cruce y, en caso de empate, la mínima. El usuario puede ir a una celda de la lista y revisar su serie. La elevación del archivo oficial sirve de contexto. Esta señal describe el pronóstico de la celda. Para estimar daños reales harían falta mediciones y umbrales específicos del cultivo.
 
@@ -293,9 +284,9 @@ Aplica una corrección de sesgo térmico por celda de peso 0,125 y un selector d
 
 ## Candidatos v12–v14
 
-El equipo reporta en Kaggle **0,49718 con v12**, **0,49978 con v13** y **0,50378 con v14**. V14 mejora **0,00400** sobre V13 y superó a ese candidato en los 12 tramos causales; en el corte principal obtuvo *skill* **0,400959**, frente a **0,397018**. Ese mismo corte deja trabajo pendiente: sesgo de **−8,19 pp** cuando RH WRF es al menos 90 %, y RMSE de **3,59 m/s en U** y **3,05 m/s en V** con viento WRF de al menos 8 m/s. La próxima tanda debe usar V14 como referencia, entrenar cualquier corrección solo con predicciones causales y exigir mejora en ventanas excluidas. El visor conserva V11 hasta integrar y validar otro checkpoint. El selector de correcciones usa un árbol binario de un nivel; los registros históricos se recorren en orden causal mediante una lista enlazada. El ajuste es supervisado con WRF, no aprendizaje por refuerzo convencional. [Resultados, hashes y reproducción](CONTINUIDAD.md)
+El equipo reporta en Kaggle **0,49718 con v12**, **0,49978 con v13** y **0,50378 con v14**. V14 mejoró **0,00400** sobre V13 y lo superó en los 12 tramos causales. En el corte principal obtuvo *skill* **0,400959**, frente a **0,397018**. Ese corte mostró un sesgo de **−8,19 pp** cuando la RH WRF fue de al menos 90 % y RMSE de **3,59 m/s en U** y **3,05 m/s en V** con viento WRF de al menos 8 m/s. [Resultados, hashes y reproducción](CONTINUIDAD.md)
 
-La reproducción final V14 en MPS, basada en el checkpoint V13 MPS, tardó **510,58 s** y verificó el CSV completo. La paridad entre NumPy y PyTorch fue cercana para M1 y U5; aun así, esta corrida no es la que obtuvo el puntaje Kaggle reportado y requiere backtest temporal propio porque V13 MPS tuvo diferencias elevadas en U2–U4. V11 permanece activo en el visor.
+La reproducción final V14 en MPS, basada en el checkpoint V13 MPS, tardó **510,58 s** y verificó el CSV completo. M1 y U5 dieron predicciones cercanas en NumPy y PyTorch. El puntaje público informado para V14 corresponde a otro ajuste.
 
 La validación causal MPS de la rama U3 de V12 terminó en cinco ventanas, incluido el corte adicional. La mezcla por canal `U3_unet24_anclado|w0.15|todos` ganó **12/12** comparaciones; el delta medio fue **+0,0042389** y el mínimo **+0,0015899** frente a V11. Es una medición local de desarrollo, no un puntaje Kaggle ni un CSV de envío nuevo.
 
@@ -320,9 +311,9 @@ En el corte principal, el RMSE de RH subió de **8,34028 a 8,36583 pp**. En el c
 
 La calibración de U con estadísticos por celda y penalización de PyTorch corrigió más tramos que el selector V15. En las 12 comparaciones, ganó 10 y empató dos. Las otras tres variables conservan los valores del CSV V14 MPS. En el corte principal de junio, el RMSE de U bajó **0,00081 m/s** y el skill global subió **0,00009105**. La ganancia más alta de skill fue **+0,00028788** en el horario CSV del 1 de junio. El CSV conserva la validación de formato y el orden de IDs. [Resultados y hashes](CONTINUIDAD.md#candidato-v16-mps)
 
-## Estado actual del modelo y plan de mejora · 7 de diciembre de 2026
+## Resultados de V17 y plan de mejora del 7 de diciembre de 2026
 
-El equipo reporta **0,50664** para V17, frente a **0,50315** para V16 y **0,50378** para V14. El primer puesto reportado es **0,53397**, una diferencia de **0,02733**; el equipo figura **39/82**. Faltan recibos de Kaggle en el repositorio. Estos valores son *skill score* del leaderboard, normalizados frente a la climatología; no equivalen a RMSE local. El leaderboard público y la evaluación privada tampoco son la misma medición.
+El equipo reportó **0,50664** público para V17, frente a **0,50315** para V16 y **0,50378** para V14. [Registro de Kaggle](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo)
 
 ### Arquitectura observada
 
@@ -338,7 +329,7 @@ El resultado 12/12 de V17 es desarrollo: sus ventanas ya se usaron para explorar
 
 `train.npz` termina en `2024063023` y `test.npz` empieza en `2024070200`. La función `ventanas()` busca las horas anteriores dentro del archivo que recibe; cuando faltan, repite la entrada actual. El primer timestamp de envío (`2024070200`) carece de sus dos GFS previos y afecta 2 450 filas de las 646 800. No se ha medido el efecto en el score. Debe confirmarse si hay una fuente oficial autorizada para completar esas entradas; si no, el fallback debe quedar explícito y cubierto por una prueba automatizada.
 
-El exportador mapea los resultados al orden de `sample_submission.csv`, redondea a tres decimales y la verificación registrada para V17 comprobó filas, encabezado, IDs, finitud y rango de RH. No hay evidencia actual de que el orden o formato del CSV explique la diferencia con el líder. El visor sigue ejecutando V11; un CSV y un archivo de corrección V17 no despliegan esa versión por sí solos.
+El exportador mapea los resultados al orden de `sample_submission.csv` y redondea a tres decimales. La verificación registrada para V17 comprobó filas, encabezado, IDs, finitud y rango de RH.
 
 El proceso reproducible, límites de la evidencia y próximos pasos están en la [guía del flujo del modelo](docs/FLUJO_MODELO_Y_MEJORA.md) y el estado medido en [CONTINUIDAD.md](CONTINUIDAD.md#candidato-v17-mps--7-de-diciembre-de-2026). Actualiza este reporte al verificar un nuevo resultado o integrar un candidato; no reemplaces métricas locales por puntajes de leaderboard.
 

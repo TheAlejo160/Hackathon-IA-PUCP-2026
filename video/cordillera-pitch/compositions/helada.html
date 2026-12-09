@@ -1,0 +1,48 @@
+<template>
+  <style>
+.lienzo { position:absolute; inset:0; transform-origin:50% 45%; }
+#root { position:absolute; inset:0; background:var(--crema); color:var(--tinta); font-family:var(--sans); overflow:hidden; }
+.kicker { font:600 30px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--verde); }
+.titulo { font:600 84px/1.02 var(--serif); letter-spacing:-.01em; color:var(--bosque); }
+.texto { font:400 34px/1.35 var(--sans); color:var(--tinta-suave); }
+.ventana { position:absolute; border-radius:18px; overflow:hidden; background:#fff;
+  box-shadow:0 30px 80px rgba(19,58,47,.22), 0 0 0 1px rgba(19,58,47,.12); }
+.ventana video, .ventana img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; }
+.barra { position:absolute; left:0; right:0; top:0; height:40px; background:#e8ece4; border-bottom:1px solid rgba(19,58,47,.12);
+  font:500 18px/40px var(--mono); color:#5a6b62; padding-left:96px; }
+.barra::before { content:""; position:absolute; left:20px; top:14px; width:12px; height:12px; border-radius:50%;
+  background:#d1d7cf; box-shadow:20px 0 #d1d7cf, 40px 0 #d1d7cf; }
+.pantalla { position:absolute; left:0; right:0; top:40px; bottom:0; }
+.nota { position:absolute; background:var(--bosque); color:#fff; border-radius:14px; padding:20px 26px;
+  font:500 30px/1.3 var(--sans); box-shadow:0 16px 40px rgba(19,58,47,.3); }
+.nota b { color:#b9e4c9; font-weight:700; }
+</style>
+  <div id="root" data-composition-id="helada" data-width="1920" data-height="1080" data-duration="34.00">
+    <div id="helada-lienzo" class="lienzo">
+
+    <div id="h-ventana" class="ventana" style="left:96px;top:70px;width:1728px;height:1012px">
+      <div class="barra" data-layout-ignore>127.0.0.1:8000 · Cordillera</div>
+      <div class="pantalla">
+        <video id="h-v1" class="clip" src="assets/demo/celda.mp4" muted playsinline data-start="0.30" data-duration="9.67" data-playback-rate="1.0" data-track-index="1" ></video>
+        <video id="h-v2" class="clip" src="assets/demo/helada.mp4" muted playsinline data-start="9.97" data-duration="23.73" data-playback-rate="1.0" data-track-index="1" ></video>
+      </div>
+    </div>
+    <div id="h-n1" class="nota" style="left:150px;top:860px">1 · Elegimos una <b>celda</b> en el mapa</div>
+    <div id="h-n2" class="nota" style="left:1120px;top:150px">2 · Preguntamos en <b>lenguaje natural</b></div>
+    <div id="h-n3" class="nota" style="left:150px;top:860px">3 · La <b>tabla horaria</b> muestra cada valor</div>
+
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#helada-lienzo", { scale: 1 }, { scale: 1.03, duration: 34.00, ease: "none" }, 0);
+    tl.fromTo("#h-ventana", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.00);
+    tl.fromTo("#h-n1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 2.00);
+    tl.to("#h-n1", { opacity: 0, duration: 0.4, ease: "power2.in" }, 9.40);
+    tl.fromTo("#h-n2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 11.00);
+    tl.to("#h-n2", { opacity: 0, duration: 0.4, ease: "power2.in" }, 19.50);
+    tl.fromTo("#h-n3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 24.00);
+    tl.to("#h-n3", { opacity: 0, duration: 0.4, ease: "power2.in" }, 33.40);
+    window.__timelines["helada"] = tl;
+  </script>
+</template>

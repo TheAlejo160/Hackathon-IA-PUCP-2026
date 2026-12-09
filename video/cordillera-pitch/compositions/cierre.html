@@ -1,0 +1,42 @@
+<template>
+  <style>
+.lienzo { position:absolute; inset:0; transform-origin:50% 45%; }
+#root { position:absolute; inset:0; background:var(--crema); color:var(--tinta); font-family:var(--sans); overflow:hidden; }
+.kicker { font:600 30px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--verde); }
+.titulo { font:600 84px/1.02 var(--serif); letter-spacing:-.01em; color:var(--bosque); }
+.texto { font:400 34px/1.35 var(--sans); color:var(--tinta-suave); }
+.ventana { position:absolute; border-radius:18px; overflow:hidden; background:#fff;
+  box-shadow:0 30px 80px rgba(19,58,47,.22), 0 0 0 1px rgba(19,58,47,.12); }
+.ventana video, .ventana img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; }
+.barra { position:absolute; left:0; right:0; top:0; height:40px; background:#e8ece4; border-bottom:1px solid rgba(19,58,47,.12);
+  font:500 18px/40px var(--mono); color:#5a6b62; padding-left:96px; }
+.barra::before { content:""; position:absolute; left:20px; top:14px; width:12px; height:12px; border-radius:50%;
+  background:#d1d7cf; box-shadow:20px 0 #d1d7cf, 40px 0 #d1d7cf; }
+.pantalla { position:absolute; left:0; right:0; top:40px; bottom:0; }
+.nota { position:absolute; background:var(--bosque); color:#fff; border-radius:14px; padding:20px 26px;
+  font:500 30px/1.3 var(--sans); box-shadow:0 16px 40px rgba(19,58,47,.3); }
+.nota b { color:#b9e4c9; font-weight:700; }
+</style>
+  <div id="root" data-composition-id="cierre" data-width="1920" data-height="1080" data-duration="21.50">
+    <div id="cierre-lienzo" class="lienzo">
+
+    <div id="c-fondo" style="position:absolute;inset:0;background:var(--bosque)"></div>
+    <div id="c-dato" style="position:absolute;left:150px;top:230px">
+      <div class="kicker" style="color:#9fd3b4">Tablero público de Kaggle · mejor envío</div>
+      <div id="c-num" style="font:600 190px/1 var(--serif);color:#fff;margin-top:24px">0,51022</div>
+      <div style="font:400 28px/1.4 var(--sans);color:#cfe3d7;margin-top:18px">Skill score público · aún no aprobado por todo nuestro control</div>
+    </div>
+    <h2 id="c-frase" style="position:absolute;left:150px;top:660px;width:1500px;font:600 72px/1.1 var(--serif);color:#fff">Qué parcela revisar primero, y a qué hora.</h2>
+    <div id="c-firma" style="position:absolute;left:150px;top:880px;font:500 28px/1.4 var(--mono);color:#9fd3b4">Cordillera · Machine Unlearning · github.com/TheAlejo160/Hackathon-IA-PUCP-2026</div>
+
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#cierre-lienzo", { scale: 1 }, { scale: 1.03, duration: 21.50, ease: "none" }, 0);
+    tl.fromTo("#c-dato", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 0.30);
+    tl.fromTo("#c-frase", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 8.87);
+    tl.fromTo("#c-firma", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 14.45);
+    window.__timelines["cierre"] = tl;
+  </script>
+</template>

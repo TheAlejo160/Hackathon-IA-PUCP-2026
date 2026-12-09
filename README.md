@@ -1,34 +1,89 @@
 # Cordillera
 
-Pronóstico de 3 km para agricultores y técnicos del Callejón de Huaylas. Elige una celda y pregunta por heladas, temperatura, viento o humedad. El visor muestra el valor pedido, el mapa y el pronóstico hora a hora en Lima.
+Cordillera convierte el pronóstico global GFS en mapas de 3 km para el Callejón de Huaylas. Los agricultores y técnicos pueden comparar celdas, consultar temperatura, humedad, viento o posibles heladas y ver a qué hora de Lima conviene revisar cada zona.
 
-El mejor envío público informado por el equipo es **V26h (0,51017)**: V18 con U4 geográfica y U5 ancha combinadas por canal y grupo horario mediante un apilado causal (ver [CONTINUIDAD.md](CONTINUIDAD.md)). V26h no aprobó el gate local completo. El visor sigue sirviendo V18 (**0,50886**). El paquete `cordillera-v18-pesos.tar.gz` contiene las ocho semillas adicionales. Para usar esos pesos también necesitas V10, V11, V14 MPS y la corrección V17. El visor sirve V18 con NumPy (`python -m app.servidor --modelo v18`). El [cuaderno de V18](train/candidato_v18.ipynb) reproduce desde los pesos las 646 800 filas del envío y comprueba su SHA-256. `train/submission_notebook.ipynb` conserva la reproducción histórica de V17. [Resultados, pesos y archivos del equipo](salidas/README.md)
+## Integrantes
 
-## Arranque local
+**Machine Unlearning**, equipo de la Hackathon IA PUCP 2026.
 
-Coloca el archivo oficial `static.npz` en `data/`. El visor carga los pesos incluidos en `models/cordillera.npz` y obtiene el GFS actual de Open-Meteo.
+- Rodrigo Apcho, líder ([@TheAlejo160](https://github.com/TheAlejo160)).
+- Joaquin Cárdenas.
+- Juan Bernedo.
+- Leonardo Becerra.
 
-**macOS o Linux**
+Video pitch: [enlace de YouTube]
+
+## Ejecución local
+
+El producto se ejecuta en local; no está desplegado en la nube. El visor usa NumPy y necesita conexión a internet para descargar el GFS actual de Open-Meteo.
+
+Clona o descarga el repositorio, abre una terminal en su raíz e instala Python 3.13. Descarga `static.npz` de la pestaña **Data** de la competencia en Kaggle y guárdalo en `data/static.npz`. [Instrucciones para obtener los datos oficiales](data/README.md)
+
+### Pesos del visor
+
+1. Descarga los artefactos de V18. Extrae `cordillera-v18-pesos.tar.gz` dentro de `salidas/candidato_v18_mps/` para que `estados/` quede allí y guarda `verificacion_v18.json` en esa misma carpeta. Coloca el checkpoint V14 MPS en `salidas/candidato_v14_mps/cordillera_v14.npz` y la corrección V17 en `salidas/candidato_v17_mps/correccion_v17.npz`. Los pesos V10 y V11 ya están en `models/`. [Release de artefactos hasta V18](https://github.com/TheAlejo160/Hackathon-IA-PUCP-2026/releases/tag/artefactos-2026-12-08)
+2. Para V26h, agrega `salidas/candidato_v25_mps/estados/` con los estados de U4 geográfica y U5 ancha, `salidas/candidato_v25_mps/verificacion_v25.json` y `salidas/candidato_v26h_mps/verificacion_v26h.json`. Conserva esas rutas al extraer los archivos. Puedes generarlos con los pasos de reproducibilidad en un Mac con MPS. La descarga de esos artefactos para el jurado queda pendiente. [Reproducibilidad](#reproducibilidad)
+
+### macOS
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-app.txt
-.venv/bin/python -m app.servidor
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-app.txt
+python -m app.servidor --modelo v26h
 ```
 
-**Windows (PowerShell con Python 3.13)**
+### Windows (PowerShell)
 
 ```powershell
 py -3.13 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements-app.txt
-.venv\Scripts\python.exe -m app.servidor
+.\.venv\Scripts\python.exe -m pip install -r requirements-app.txt
+.\.venv\Scripts\python.exe -m app.servidor --modelo v26h
 ```
 
-Abre [Cordillera en localhost](http://127.0.0.1:8000). Si falta un pronóstico vigente, la primera consulta espera el GFS y calcula hasta 48 horas. Puedes preguntar por las 24 horas de mañana en Lima. Con un pronóstico guardado, puedes seguir consultando mientras el servidor lo renueva. El visor incorpora la nueva descarga sin recargar la página.
+Abre [Cordillera en localhost](http://127.0.0.1:8000). La primera consulta espera la descarga y el cálculo si todavía no hay un pronóstico vigente. El visor incorpora las actualizaciones sin recargar la página.
 
-**iPad**
+Si solo descargaste los artefactos de V18, usa `python -m app.servidor --modelo v18` en macOS o `.\.venv\Scripts\python.exe -m app.servidor --modelo v18` en PowerShell.
 
-Inicia el servidor en el Mac o PC con `--host 0.0.0.0`. Con los dos equipos en la misma red, abre `http://IP-DEL-SERVIDOR:8000` en Safari. La inferencia se ejecuta en el servidor.
+### iPad
+
+Conecta el iPad y el Mac o PC a la misma red. Agrega `--host 0.0.0.0` al comando de arranque del servidor. Consulta la IP local del servidor en los ajustes de red del Mac o con `ipconfig` en Windows. En Safari abre `http://IP-DEL-SERVIDOR:8000` con esa IP. La inferencia se ejecuta en el Mac o PC.
+
+## Resultados
+
+| Candidato | Puntaje público de Kaggle informado por el equipo |
+| --- | ---: |
+| V14 | 0,50378 |
+| V17 | 0,50664 |
+| V18 | 0,50886 |
+| V25 | 0,50961 |
+| V26 | 0,51012 |
+| V26h | **0,51017** |
+
+V26h obtuvo el mayor puntaje público informado. V25, V26 y V26h quedaron fuera de la aprobación del protocolo local. El *skill* de la validación temporal y el puntaje público de Kaggle se calculan en conjuntos distintos. El puntaje privado sigue pendiente. [Registro del equipo](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo) · [Capturas de envíos en `docs/evidencia/`](docs/evidencia/)
+
+## Reproducibilidad
+
+El ajuste, la validación y la exportación para Kaggle usan solo archivos oficiales. Coloca `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `data/`. Instala `requirements.txt` en el entorno de Python 3.13 para usar los cuadernos y los exportadores. [Dependencias de entrenamiento](requirements.txt) · [Dependencias del visor](requirements-app.txt)
+
+**V18.** Con los pesos del release en sus rutas, inicia Jupyter con `python -m jupyter notebook train/candidato_v18.ipynb` y ejecuta todas las celdas. El cuaderno utiliza `static.npz`, `test.npz` y `sample_submission.csv` para reconstruir `salidas/reproduccion_v18/submission_v18.csv` y verificar su SHA-256. El cuaderno histórico `train/submission_notebook.ipynb` corresponde a V17. [Cuaderno de V18](train/candidato_v18.ipynb) · [Cuaderno histórico de V17](train/submission_notebook.ipynb)
+
+**V26h.** Para exportar en Mac, reutiliza los estados finales y el manifiesto de V25. Si faltan, el primer comando los genera con el conjunto oficial de entrenamiento y requiere MPS. El segundo usa la mezcla horaria registrada en `resultados_v26h.json` y genera `salidas/candidato_v26h_mps/submission_v26h.csv` y `verificacion_v26h.json`. Ejecuta los exportadores desde la raíz de una copia sin los CSV de esas versiones si ya tienes exportaciones que conservar. [Mezcla y evaluación de V26h](salidas/experimentos_v26h_mps/resultados_v26h.json) · [Exportador de V25](train/exportar_v25_autorizado.py) · [Exportador de V26h](train/exportar_v26_autorizado.py)
+
+```bash
+python -m train.exportar_v25_autorizado
+python -m train.exportar_v26_autorizado --experimento v26h
+```
+
+Los CSV verificados tienen 646 800 filas, el encabezado `id,RH,T,U,V`, los IDs en el orden oficial y valores finitos. Compara el SHA-256 de los archivos generados con las huellas registradas. [Registro de verificación](CONTINUIDAD.md)
+
+| Archivo | SHA-256 |
+| --- | --- |
+| `cordillera-v18-pesos.tar.gz` | `eab8dbddfb14cce52feb5a20d525c8dfd1acbb971ce88515ad82377e0e849b34` |
+| `submission_v18.csv` | `df1a5d78978caa16280fa95bcefe8be99d1169af4e0bb160fd16e95723b1fc8b` |
+| `submission_v25.csv` | `00e3244ec9dd6839ce04030581927df4c23802141587667ac3215ae2a2e860dc` |
+| `submission_v26.csv` | `c19f04fe7948c7e1d77f272f34692e9f57346a03f730785dc586e1d65335098a` |
+| `submission_v26h.csv` | `e731f844cc48cf8031ba4dc81afcbd564b5f2b24ea22b8a79ecdcdcfa4af4062` |
 
 ## Qué puedes preguntar
 
@@ -62,8 +117,8 @@ flowchart LR
     M --> VC["Validar filas, IDs y valores<br/>registrar hashes"]
     VC --> K["CSV de Kaggle"]
     O["Open-Meteo<br/>GFS global de hasta 48 h"] --> WP["Ventanas t−2, t−1 y t"]
-    P -. "integrar y validar" .-> A["Checkpoint activo del visor<br/>hoy V11"]
-    A --> IP["Inferencia meteorológica<br/>NumPy o MLX"]
+    P --> A["Pesos y mezcla del envío V26h"]
+    A --> IP["Inferencia meteorológica<br/>NumPy"]
     WP --> IP
     IP --> C["Caché de mapas de 3 km<br/>Temperatura, humedad, U y V"]
     Q["Pregunta en español o selección en el mapa"] --> R["Clasificador y decisión<br/>consultar, comparar o priorizar"]
@@ -73,28 +128,22 @@ flowchart LR
     CALC --> VIEW["Mapa, serie horaria y primeras celdas bajo 0 °C"]
 ```
 
-El CSV se genera al final de la ruta de Kaggle: se congelan los pesos, se infiere sobre `test.npz`, se mapean las predicciones a los IDs de `sample_submission.csv` y se validan filas, valores y hashes. Los pesos no son el CSV; son la configuración que la inferencia necesita para producirlo. La rama del producto usa su checkpoint activo, que sigue en V11 hasta que otro candidato se integre y valide.
+El exportador aplica los pesos y la mezcla de V26h a `test.npz`, ordena las predicciones según los IDs de `sample_submission.csv` y verifica filas, valores y hashes. El visor carga los mismos pesos y coeficientes con `--modelo v26h` y aplica la inferencia a GFS actual.
 
-El clasificador local y las reglas de consulta producen una decisión de un catálogo cerrado, siguiendo el enfoque de decisiones tipadas de Laya. Los cálculos consultan los mapas numéricos y la elevación oficial. El ajuste meteorológico y la interpretación de preguntas tienen pesos y entrenamientos independientes. En la entrega, el visor debe cargar el candidato elegido para Kaggle; hoy sigue con V11 y V17 aún no está integrado. [Proyecto Laya](https://github.com/NandhaKishorM/laya)
+El clasificador local y las reglas de consulta producen una decisión de un catálogo cerrado, siguiendo el enfoque de decisiones tipadas de Laya. Los cálculos consultan los mapas numéricos y la elevación oficial. El ajuste meteorológico y la interpretación de preguntas tienen pesos y entrenamientos independientes. [Proyecto Laya](https://github.com/NandhaKishorM/laya)
 
-## MLX en Apple Silicon
+## MLX en Apple Silicon para checkpoints históricos
 
 ```bash
 .venv/bin/python -m pip install mlx==0.32.5
 .venv/bin/python -m app.servidor --motor mlx
 ```
 
-MLX y NumPy cargan los mismos pesos. Para comparar tiempos y verificar la equivalencia numérica, ejecuta `.venv/bin/python -m train.medir --mlx` con los datos oficiales.
+Los comandos de esta sección usan el checkpoint histórico predeterminado. Puedes comparar sus motores con `.venv/bin/python -m train.medir --mlx` y los datos oficiales. V26h y V18 requieren NumPy en el visor.
 
-## Entrenamiento para Kaggle
+## Historial de entrenamiento para Kaggle
 
-El entrenamiento del candidato usa **PyTorch** para ajustar los pesos. El visor ejecuta esos pesos con NumPy o MLX. [Entrenamiento e inferencia en la guía](docs/GUIA_EQUIPO.md#dónde-se-usa-pytorch)
-
-1. Coloca los [cuatro archivos oficiales](data/README.md) juntos en `data/`.
-2. Con Python 3.13, instala `requirements.txt` en un entorno virtual y abre [submission_notebook.ipynb](train/submission_notebook.ipynb).
-3. Ejecuta todas las celdas. Se generan `train/submission.csv` y `models/cordillera.npz`. El notebook verifica el orden de los 646 800 IDs y registra los SHA-256. En Kaggle o Colab, asigna `PUCP_REPO` a la raíz de una copia completa del repo, `PUCP_DATOS` a la carpeta con los datos oficiales y `PUCP_SALIDA` a una carpeta con permisos de escritura.
-
-El equipo reporta **0,49718 con v12**, **0,49978 con v13**, **0,50378 con v14**, **0,50315 con v16** y **0,50664 con v17 MPS** en Kaggle. V17 mejora **0,00286** sobre V14; el primer puesto reportado es **0,53397**, y el equipo figura **39 de 82**. Falta adjuntar los recibos de Kaggle. Conservamos V11 en el visor hasta integrar y validar otro checkpoint. [Resultados y artefactos](CONTINUIDAD.md)
+El equipo ajustó los pesos con PyTorch. Esta sección conserva las variantes anteriores y los comandos para repetir sus experimentos. [Entrenamiento e inferencia en la guía](docs/GUIA_EQUIPO.md#dónde-se-usa-pytorch)
 
 ### Candidato v2 para probar en Kaggle
 
@@ -107,7 +156,7 @@ python -m train.mejorar
 python -m app.servidor --pesos models/cordillera_v2.npz --puerto 8001
 ```
 
-El primero genera `salidas/candidato_v2/submission_v2.csv` y sus pesos. El CSV tiene encabezado y 646 800 filas en el orden del archivo oficial. El segundo permite revisar la v2 con GFS actual. El arranque habitual en el puerto 8000 usa los pesos del envío que obtuvo 0,37420.
+El primero genera `salidas/candidato_v2/submission_v2.csv` y sus pesos. El CSV tiene encabezado y 646 800 filas en el orden del archivo oficial. El segundo permite revisar V2 con GFS actual.
 
 ### Cordillera v3 · candidato de repunte
 
@@ -230,8 +279,7 @@ python -m app.servidor --pesos models/cordillera_v10.npz --puerto 8012
 
 ## Entrega del equipo
 
-- Equipo **Machine Unlearning**. Líder: Rodrigo Apcho ([@TheAlejo160](https://github.com/TheAlejo160)). Integrantes: Joaquin Cárdenas, Juan Bernedo y Leonardo Becerra.
-- [Reporte del producto](REPORTE_PRODUCTO.md), [guía del equipo](docs/GUIA_EQUIPO.md) y [auditoría de requisitos](docs/AUDITORIA_HACKATHON.md). [Guion del video pitch](docs/GUION_PITCH.md). Grabación y URL pública pendientes.
+- [Reporte del producto](REPORTE_PRODUCTO.md), [lista de entrega](docs/GUIA_EQUIPO.md#entrega-y-fechas-en-hora-de-lima) y [auditoría de requisitos](docs/AUDITORIA_HACKATHON.md). [Guion del video pitch](docs/GUION_PITCH.md).
 - [AGENTS.md](AGENTS.md) reúne las reglas y las comprobaciones para trabajar en el repositorio.
 - [Contexto del proyecto](docs/CONTEXTO_PROYECTO.md) reúne la arquitectura, el protocolo de validación y los pasos de entrega para el equipo.
 - [Starter de la plantilla](train/starter_notebook.ipynb) y [copia del notebook de Kaggle](train/starter-notebook.ipynb). [Sesión original en Kaggle](https://www.kaggle.com/code/danielmalcalpez/starter-notebook?cellIds=1&kernelSessionId=372736433)
@@ -250,7 +298,7 @@ El [notebook v11](train/candidato_v11.ipynb) reproduce `salidas/candidato_v11/su
 
 ### Candidatos v12, v13 y v14
 
-V12, V13 y V14 se reproducen con los cuatro archivos oficiales de `data/`. Sus experimentos guardan cachés y resultados en `salidas/`, sin sustituir el checkpoint v11 que usa el visor. V17 MPS combina una corrección Ridge espacial para H0 con un RFF que aprende residuos de V10 para H>0 y se aplica sobre V14. Ganó 12/12 tramos locales de desarrollo, aunque esas ventanas ya se usaron para explorar la corrección. El equipo reporta **0,50664 en Kaggle**; falta el recibo y una validación independiente antes de promoverlo. La diferencia entre la base que enseña el RFF y la base a la que se suma es un riesgo conocido, descrito en la [guía del flujo](docs/FLUJO_MODELO_Y_MEJORA.md).
+V12, V13 y V14 se reproducen con los cuatro archivos oficiales de `data/`. Sus experimentos guardan cachés y resultados en `salidas/`. V17 MPS combina una corrección Ridge espacial para H0 con un RFF que aprende residuos de V10 para H>0 y se aplica sobre V14. Ganó 12/12 tramos de desarrollo ya usados para explorar la corrección. La diferencia entre la base que enseña el RFF y la base a la que se suma es un riesgo conocido. [Guía del flujo](docs/FLUJO_MODELO_Y_MEJORA.md)
 
 En el backtest MPS, U3 al 15 % de V12 ganó **12/12** tramos frente a V11, con delta medio de **+0,004239**. El ensamble previsto de V13 ganó **12/12** frente a V12, con delta medio de **+0,002455**. Son resultados de validación temporal local. [Continuidad de V15](CONTINUIDAD.md#reanudación-con-codex--7-de-diciembre-de-2026)
 
@@ -280,7 +328,7 @@ El último comando produce `salidas/candidato_v15_mps/submission_v15.csv` solo d
 
 ### Dispositivos y pruebas de rendimiento
 
-El M4 Pro ejecuta en la GPU de MLX los rasgos espaciales del GFS, la CNN y el corrector neuronal. El lookup exacto de expertos sigue en NumPy. El selector del viento usa una máscara de altitud calculada al cargar los pesos. El visor de Windows conserva NumPy y el iPad usa Safari como cliente. El acceso al Neural Engine se evaluaría como otra implementación con Core ML. [Apple Core ML](https://developer.apple.com/documentation/coreml/mlcomputeunits)
+En las versiones históricas con soporte MLX, el M4 Pro ejecuta en GPU los rasgos espaciales del GFS, la CNN y el corrector neuronal. La búsqueda exacta de expertos usa NumPy. El selector del viento usa una máscara de altitud calculada al cargar los pesos. [Apple Core ML](https://developer.apple.com/documentation/coreml/mlcomputeunits)
 
 Para reproducir exactamente una corrida histórica, fija `CORDILLERA_TORCH_DEVICE=cpu` y usa una carpeta de caché nueva si cambias de dispositivo. CUDA/ROCm, MPS y CPU entrenan con PyTorch; MLX sigue siendo una ruta aparte de inferencia, y el Neural Engine/otras NPU aún no tienen adaptador de entrenamiento. La selección automática comprueba disponibilidad, no estima si cada modelo cabe en la memoria libre. El hardware de entrenamiento probado aquí es el M4 Pro; CUDA/ROCm deben validarse en la máquina que los ejecute. [PyTorch CUDA](https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_available.html) · [Instalación MLX](https://ml-explore.github.io/mlx/build/html/install.html)
 
@@ -295,10 +343,10 @@ python -m train.experimento_v16
 python -m train.experimento_v16 --exportar
 ```
 
-El [notebook V16](train/candidato_v16.ipynb) usa los cuatro archivos oficiales, las cachés causales de V12–V14 y el checkpoint V14 MPS. El CSV de 646 800 filas se guarda en `salidas/candidato_v16_mps/`. El equipo reporta **0,50315 en Kaggle**; falta adjuntar el recibo.
+El [notebook V16](train/candidato_v16.ipynb) usa los cuatro archivos oficiales, las cachés causales de V12–V14 y el checkpoint V14 MPS. El CSV de 646 800 filas se guarda en `salidas/candidato_v16_mps/`. El equipo reporta **0,50315** público en Kaggle. [Continuidad](CONTINUIDAD.md#estado-de-kaggle-registrado-por-el-equipo)
 
 ### Estado de V17 y siguiente mejora
 
 V17 es una corrección de salida, no un reentrenamiento integral de V14. Para H0 predice con Ridge y U5; para H>0 aprende residuos contra V10 y los suma a V14. La próxima comparación debería aprender `WRF − V14` con predicciones causales *out-of-fold* de V14 y reservar fechas no usadas para ajustar el corrector. Diagnostica RH, T, U y V por separado, con extremos de humedad y viento: una mejora promedio no basta si oculta regresiones.
 
-El exportador respeta los IDs oficiales y verifica las 646 800 filas. Hay un caso de borde aún no cuantificado: el último GFS de entrenamiento es `2024063023` y el test empieza `2024070200`; `ventanas()` rellena con la hora actual las entradas previas que faltan. Solo el primer timestamp del CSV coincide con ese borde, pero su impacto no se ha medido. El visor sigue con V11 hasta integrar y probar explícitamente el checkpoint y corrector elegidos. El [registro](CONTINUIDAD.md#candidato-v17-mps--7-de-diciembre-de-2026) conserva el estado y la [guía de flujo](docs/FLUJO_MODELO_Y_MEJORA.md) define las reglas.
+El exportador respeta los IDs oficiales y verifica las 646 800 filas. El último GFS de entrenamiento es `2024063023` y el test empieza en `2024070200`. En el primer timestamp del CSV, `ventanas()` rellena con la hora actual las entradas previas que faltan. Su impacto en el puntaje está pendiente de medir. [Registro de V17](CONTINUIDAD.md#candidato-v17-mps--7-de-diciembre-de-2026) · [Guía de flujo](docs/FLUJO_MODELO_Y_MEJORA.md)

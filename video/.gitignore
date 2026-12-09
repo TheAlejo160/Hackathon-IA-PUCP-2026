@@ -1,0 +1,6 @@
+# Artefactos pesados o regenerables del video
+cordillera-pitch/renders/
+cordillera-pitch/.hyperframes/
+pitch/assets/demo/*.webm
+pitch/assets/voz_original/
+pitch/assets/voz/

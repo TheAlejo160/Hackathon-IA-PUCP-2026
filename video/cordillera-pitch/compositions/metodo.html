@@ -1,0 +1,60 @@
+<template>
+  <style>
+.lienzo { position:absolute; inset:0; transform-origin:50% 45%; }
+#root { position:absolute; inset:0; background:var(--crema); color:var(--tinta); font-family:var(--sans); overflow:hidden; }
+.kicker { font:600 30px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--verde); }
+.titulo { font:600 84px/1.02 var(--serif); letter-spacing:-.01em; color:var(--bosque); }
+.texto { font:400 34px/1.35 var(--sans); color:var(--tinta-suave); }
+.ventana { position:absolute; border-radius:18px; overflow:hidden; background:#fff;
+  box-shadow:0 30px 80px rgba(19,58,47,.22), 0 0 0 1px rgba(19,58,47,.12); }
+.ventana video, .ventana img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; }
+.barra { position:absolute; left:0; right:0; top:0; height:40px; background:#e8ece4; border-bottom:1px solid rgba(19,58,47,.12);
+  font:500 18px/40px var(--mono); color:#5a6b62; padding-left:96px; }
+.barra::before { content:""; position:absolute; left:20px; top:14px; width:12px; height:12px; border-radius:50%;
+  background:#d1d7cf; box-shadow:20px 0 #d1d7cf, 40px 0 #d1d7cf; }
+.pantalla { position:absolute; left:0; right:0; top:40px; bottom:0; }
+.nota { position:absolute; background:var(--bosque); color:#fff; border-radius:14px; padding:20px 26px;
+  font:500 30px/1.3 var(--sans); box-shadow:0 16px 40px rgba(19,58,47,.3); }
+.nota b { color:#b9e4c9; font-weight:700; }
+
+#g-grid { display:grid; grid-template-columns:repeat(6, 1fr); gap:18px; }
+.tramo { height:150px; border-radius:14px; background:#fff; box-shadow:0 0 0 2px rgba(19,58,47,.15); position:relative; }
+.tramo span { position:absolute; left:18px; top:14px; font:600 30px/1 var(--mono); color:var(--tinta-suave); }
+.tramo::after { content:"✓"; position:absolute; right:18px; bottom:10px; font:700 56px/1 var(--sans); color:var(--verde); opacity:var(--ok, 0); }
+.regla { font:400 32px/1.3 var(--sans); color:var(--tinta-suave); margin-bottom:26px; padding-left:26px; border-left:5px solid var(--verde); }
+.regla b { color:var(--bosque); }
+</style>
+  <div id="root" data-composition-id="metodo" data-width="1920" data-height="1080" data-duration="43.05">
+    <div id="metodo-lienzo" class="lienzo">
+
+    <div id="g-kicker" class="kicker" style="position:absolute;left:150px;top:110px">Solo datos oficiales · validación causal</div>
+    <h2 id="g-titulo" class="titulo" style="position:absolute;left:150px;top:160px;width:1600px">Una mejora tiene que ganar en todas partes</h2>
+    <div id="g-grid" style="position:absolute;left:150px;top:360px;width:900px"><div class="tramo" id="g-t0"><span>1</span></div><div class="tramo" id="g-t1"><span>2</span></div><div class="tramo" id="g-t2"><span>3</span></div><div class="tramo" id="g-t3"><span>4</span></div><div class="tramo" id="g-t4"><span>5</span></div><div class="tramo" id="g-t5"><span>6</span></div><div class="tramo" id="g-t6"><span>7</span></div><div class="tramo" id="g-t7"><span>8</span></div><div class="tramo" id="g-t8"><span>9</span></div><div class="tramo" id="g-t9"><span>10</span></div><div class="tramo" id="g-t10"><span>11</span></div><div class="tramo" id="g-t11"><span>12</span></div></div>
+    <div id="g-reglas" style="position:absolute;left:1120px;top:360px;width:660px">
+      <p id="g-r1" class="regla"><b>12 tramos</b> de validación: cada uno gana por más de 0,0005</p>
+      <p id="g-r2" class="regla">Ningún canal ni extremo empeora más de <b>0,5 %</b>: humedad &lt;30 %, ≥90 % y viento ≥8 m/s</p>
+      <p id="g-r3" class="regla">Un bloque de fechas <b>no usado</b> para ajustar</p>
+      <p id="g-r4" class="regla">Si empata, se queda el <b>modelo anterior</b></p>
+    </div>
+    <div id="g-fallos" class="nota" style="left:150px;top:800px;width:900px;background:#fff;color:var(--tinta)">
+      Publicamos lo que falla: <b style="color:var(--rojo)">pérdida de presión de vapor</b> rechazada · <b style="color:var(--rojo)">variante que perdió en abril</b> rechazada</div>
+    <div id="g-comb" class="nota" style="left:1120px;top:800px;width:660px">Combinador: <b>pesos por canal y hora UTC</b>, aprendidos solo de periodos anteriores</div>
+
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#metodo-lienzo", { scale: 1 }, { scale: 1.03, duration: 43.05, ease: "none" }, 0);
+    tl.fromTo("#g-kicker", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.20);
+    tl.fromTo("#g-titulo", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 0.35);
+    tl.fromTo("#g-grid", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 5.47);
+    tl.fromTo(".tramo", { "--ok": 0, backgroundColor: "#ffffff" }, { "--ok": 1, backgroundColor: "#e3f1e8", duration: 0.25, stagger: 0.12 }, 7.13);
+    tl.fromTo("#g-r1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 6.30);
+    tl.fromTo("#g-r2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 11.69);
+    tl.fromTo("#g-r3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 20.40);
+    tl.fromTo("#g-r4", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 23.71);
+    tl.fromTo("#g-fallos", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 27.03);
+    tl.fromTo("#g-comb", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 35.32);
+    window.__timelines["metodo"] = tl;
+  </script>
+</template>

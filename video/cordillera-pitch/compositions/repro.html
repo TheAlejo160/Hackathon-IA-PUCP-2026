@@ -1,0 +1,55 @@
+<template>
+  <style>
+.lienzo { position:absolute; inset:0; transform-origin:50% 45%; }
+#root { position:absolute; inset:0; background:var(--crema); color:var(--tinta); font-family:var(--sans); overflow:hidden; }
+.kicker { font:600 30px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--verde); }
+.titulo { font:600 84px/1.02 var(--serif); letter-spacing:-.01em; color:var(--bosque); }
+.texto { font:400 34px/1.35 var(--sans); color:var(--tinta-suave); }
+.ventana { position:absolute; border-radius:18px; overflow:hidden; background:#fff;
+  box-shadow:0 30px 80px rgba(19,58,47,.22), 0 0 0 1px rgba(19,58,47,.12); }
+.ventana video, .ventana img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; }
+.barra { position:absolute; left:0; right:0; top:0; height:40px; background:#e8ece4; border-bottom:1px solid rgba(19,58,47,.12);
+  font:500 18px/40px var(--mono); color:#5a6b62; padding-left:96px; }
+.barra::before { content:""; position:absolute; left:20px; top:14px; width:12px; height:12px; border-radius:50%;
+  background:#d1d7cf; box-shadow:20px 0 #d1d7cf, 40px 0 #d1d7cf; }
+.pantalla { position:absolute; left:0; right:0; top:40px; bottom:0; }
+.nota { position:absolute; background:var(--bosque); color:#fff; border-radius:14px; padding:20px 26px;
+  font:500 30px/1.3 var(--sans); box-shadow:0 16px 40px rgba(19,58,47,.3); }
+.nota b { color:#b9e4c9; font-weight:700; }
+
+.item { font:400 31px/1.3 var(--sans); color:var(--tinta-suave); margin-top:28px; }
+.item b { color:var(--bosque); }
+.item code { font:500 28px/1.4 var(--mono); background:var(--bosque); color:#e8f4ec; padding:8px 12px; border-radius:8px; }
+</style>
+  <div id="root" data-composition-id="repro" data-width="1920" data-height="1080" data-duration="28.38">
+    <div id="repro-lienzo" class="lienzo">
+
+    <div id="r-ventana" class="ventana" style="left:96px;top:150px;width:1000px;height:600px">
+      <div class="barra" data-layout-ignore>Variables y vistas del mapa</div>
+      <div class="pantalla"><video id="r-v1" class="clip" src="assets/demo/capas.mp4" muted playsinline data-start="0.20" data-duration="28.08" data-playback-rate="0.755" data-track-index="1" ></video></div>
+    </div>
+    <div id="r-lista" style="position:absolute;left:1170px;top:150px;width:650px">
+      <div class="kicker">En el repositorio</div>
+      <p id="r-1" class="item">Código, comandos y métricas por tramo</p>
+      <p id="r-2" class="item">Notebook que reproduce el CSV de Kaggle y su <b>SHA-256</b></p>
+      <p id="r-3" class="item"><code>python -m app.servidor --modelo v26h</code></p>
+      <p id="r-4" class="item">Corre en local: <b>Mac, Windows</b> y <b>iPad</b> en la misma red</p>
+    </div>
+    <div id="r-limite" class="nota" style="left:96px;top:820px;width:1724px;background:#fff;color:var(--tinta)">
+      Límite: una celda representa <b style="color:var(--rojo)">3 km</b>. Sirve para priorizar una inspección; una parcela puntual puede diferir.</div>
+
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#repro-lienzo", { scale: 1 }, { scale: 1.03, duration: 28.38, ease: "none" }, 0);
+    tl.fromTo("#r-ventana", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.00);
+    tl.fromTo("#r-lista .kicker", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.40);
+    tl.fromTo("#r-1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 1.04);
+    tl.fromTo("#r-2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 4.52);
+    tl.fromTo("#r-3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 10.14);
+    tl.fromTo("#r-4", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 11.75);
+    tl.fromTo("#r-limite", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 18.17);
+    window.__timelines["repro"] = tl;
+  </script>
+</template>

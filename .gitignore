@@ -66,3 +66,12 @@ venv/
 kaggle.json
 .kaggle/
 .DS_Store
+!/salidas/experimentos_v27_mps/
+/salidas/experimentos_v27_mps/*
+!/salidas/experimentos_v27_mps/*.json
+!/salidas/experimentos_v27h_mps/
+/salidas/experimentos_v27h_mps/*
+!/salidas/experimentos_v27h_mps/*.json
+!/salidas/experimentos_v27g2_mps/
+/salidas/experimentos_v27g2_mps/*
+!/salidas/experimentos_v27g2_mps/*.json
