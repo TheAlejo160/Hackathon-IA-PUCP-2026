@@ -12,6 +12,14 @@ V26h pasó 10 de 12 tramos de desarrollo. En el corte del 23 de junio quedó por
 
 V26h parte de V18, un ensamble que promedia tres semillas de cada rama U2, U3, U4 y U5. Conserva la recuperación de análogos M1 y la corrección de V17. V26h mezcla U4 con U4 geográfica y U5 con U5 ancha mediante coeficientes por variable y grupo horario UTC ajustados con bloques anteriores. La entrada contiene GFS de `t−2`, `t−1` y `t`. La salida estima humedad relativa, temperatura y las componentes U y V del viento en la grilla WRF de 3 km. [Arquitectura y evaluación](CONTINUIDAD.md#ciclo-posterior-a-v18--control-causal-y-viento)
 
+| | |
+|---|---|
+| Arquitectura | Ensamble V18 (ramas U2–U5 con tres semillas, análogos M1 y corrección V17) con mezcla horaria V26h; GFS `t−2..t` y relieve |
+| Parámetros / tamaño de los pesos | ≈ 130 MB en NumPy: base V14 110 MB, estados V18 y V25 18 MB, corrección V17 1 MB |
+| Score en el leaderboard público | V26h **0,51017**; V27g2 **0,51022**; V29c **0,51042** (informados por el equipo) |
+| Score en tu validación local | V26h *skill* **0,40308** en todas las horas desde el 16 de junio de 2024 (V18: 0,40206) |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | **3,4 s** con NumPy en CPU, Apple M4 Pro; carga de pesos 1,0 s |
+
 El equipo usó PyTorch con MPS para entrenar las ramas con GFS y WRF oficiales. Los coeficientes horarios de V26h se ajustaron con predicciones causales. El exportador y el visor ejecutan la mezcla en NumPy. [Reproducción y SHA-256](README.md#reproducibilidad)
 
 ## 2. ¿Para quién es y qué problema le resuelve?

@@ -350,3 +350,7 @@ El [notebook V16](train/candidato_v16.ipynb) usa los cuatro archivos oficiales, 
 V17 es una corrección de salida, no un reentrenamiento integral de V14. Para H0 predice con Ridge y U5; para H>0 aprende residuos contra V10 y los suma a V14. La próxima comparación debería aprender `WRF − V14` con predicciones causales *out-of-fold* de V14 y reservar fechas no usadas para ajustar el corrector. Diagnostica RH, T, U y V por separado, con extremos de humedad y viento: una mejora promedio no basta si oculta regresiones.
 
 El exportador respeta los IDs oficiales y verifica las 646 800 filas. El último GFS de entrenamiento es `2024063023` y el test empieza en `2024070200`. En el primer timestamp del CSV, `ventanas()` rellena con la hora actual las entradas previas que faltan. Su impacto en el puntaje está pendiente de medir. [Registro de V17](CONTINUIDAD.md#candidato-v17-mps--7-de-diciembre-de-2026) · [Guía de flujo](docs/FLUJO_MODELO_Y_MEJORA.md)
+
+## Referencia de la data
+
+Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
