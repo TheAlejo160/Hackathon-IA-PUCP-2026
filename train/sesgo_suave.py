@@ -6,6 +6,7 @@ un filtro gaussiano (σ = 2 celdas) por canal y se resta λ·sesgo con λ = [0, 
 modos celda/encogido/día-noche); es un resultado de desarrollo, no una validación ciega. El CSV final usa el
 sesgo de los siete bloques. Uso: python -m train.sesgo_suave
 """
+import argparse
 import hashlib
 import json
 
@@ -18,15 +19,23 @@ from train import experimento_v18_bagging as v18
 from train import experimento_v26_apilado as v26
 from train import sesgo as sg
 
-SIGMA, LAM = 2.0, np.array([0.0, 0.25, 0.25, 0.25])
+SIGMA, LAM = np.array([2.0, 2.0, 2.0, 2.0]), np.array([0.0, 0.25, 0.25, 0.25])  # V30; --sigma/--lam por canal
 
 
 def suavizar(mapa):
     m = mapa.reshape(70, 35, 4)
-    return np.stack([gaussian_filter(m[..., c], SIGMA, mode="nearest") for c in range(4)], -1).reshape(2450, 4)
+    return np.stack([gaussian_filter(m[..., c], SIGMA[c], mode="nearest") for c in range(4)], -1).reshape(2450, 4)
 
 
 def main():
+    global SIGMA, LAM
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sigma", type=float, nargs=4, help="σ por canal RH T U V")
+    parser.add_argument("--lam", type=float, nargs=4, help="λ por canal RH T U V")
+    parser.add_argument("--nombre", default="v30")
+    args = parser.parse_args()
+    if args.sigma: SIGMA = np.array(args.sigma)
+    if args.lam: LAM = np.array(args.lam)
     ap.GRUPOS = 2
     datos = (v18.ROOT / "data").resolve()
     piezas, t = v26.piezas_desarrollo(datos)
@@ -51,13 +60,13 @@ def main():
     muestra = pd.read_csv(datos / "sample_submission.csv", usecols=["id"])
     assert len(base) == 646800 and (base["id"].to_numpy() == muestra["id"].to_numpy()).all()
     assert np.isfinite(base[["RH", "T", "U", "V"]].to_numpy()).all()
-    salida = v18.SALIDAS / "candidato_v30_mps" / "submission_v30.csv"
+    salida = v18.SALIDAS / f"candidato_{args.nombre}_mps" / f"submission_{args.nombre}.csv"
     salida.parent.mkdir(parents=True, exist_ok=True)
     base.to_csv(salida, index=False)
     sha = hashlib.sha256(salida.read_bytes()).hexdigest()
-    np.savez_compressed(salida.parent / "sesgo_v30.npz", sesgo=sesgo.astype(np.float32), lam=LAM, sigma=SIGMA)
-    (salida.parent / "verificacion_v30.json").write_text(json.dumps(
-        {"csv_sha256": sha, "filas": len(base), "ids_exactos": True, "finitos": True, "sigma": SIGMA,
+    np.savez_compressed(salida.parent / f"sesgo_{args.nombre}.npz", sesgo=sesgo.astype(np.float32), lam=LAM, sigma=SIGMA)
+    (salida.parent / f"verificacion_{args.nombre}.json").write_text(json.dumps(
+        {"csv_sha256": sha, "filas": len(base), "ids_exactos": True, "finitos": True, "sigma": SIGMA.tolist(),
          "lambda": LAM.tolist(), "base": "v27g2", "horas_sesgo": n}, indent=1))
     print(salida, "| SHA-256", sha)
 
